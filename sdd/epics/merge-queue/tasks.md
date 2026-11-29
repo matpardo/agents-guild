@@ -101,3 +101,10 @@ updated: 2026-09-29
 
 **Acceptance:**
 - [x] A mixed failure set stays red; old `main.status_synced` events replay as red.
+
+## T14 — Pin before suggesting another merge order
+
+**Depends on:** T03
+**Status:** [x] done
+
+**What:** the agent rules and the `merge-queue` docs say the human merges top to bottom and a session never suggests an order other than the queue's: it pins the order it wants first, then gives the queue order.

@@ -591,6 +591,7 @@ Waiting and ready actions are followed by order notes in parentheses (`ready, ch
 
 **Pins.** `pin <a> --before <b>` records that `a` merges before `b` (event `merge_queue.pinned`, with the author party or `human`; projection `merge_queue_pins`). `unpin` removes it (`merge_queue.unpinned`) and still works after a PR merges.
 
+- The queue is the order the human follows, top to bottom. A session that wants another order pins it before suggesting it, so its advice and the queue never differ.
 - Both PRs must be tracked and open to pin.
 - Who may pin: when both PRs belong to members of the same raid, any active member of that raid or the human. Otherwise only the party that owns both PRs, or the human. The human is a session-less terminal. A bound session acts as its party. An unbound session is refused.
 - A pin that would close a cycle with pins, stacks or task dependencies is rejected naming the cycle (`pin would create a cycle: a -> b -> a`). A duplicate pin and an `unpin` of a missing pin are errors.
