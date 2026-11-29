@@ -211,3 +211,13 @@ updated: 2026-11-11
 **Acceptance:**
 - [x] In a raid view every party pill is colored and the same party always gets the same color.
 - [x] In a party view only the viewed party's pills are colored, and every PR of the raid queue still shows.
+
+## T28 — Show the merge queue state as a pill
+
+**Depends on:** T27
+**Status:** [x] done
+
+**What:** each web merge queue entry shows its state (`ready`, `waiting`, `blocked`) as a pill instead of plain text: `ready` filled green, `waiting` outlined amber, `blocked` outlined red, so a ready PR stands out in the queue.
+
+**Acceptance:**
+- [x] The state of a queue entry renders as a pill whose class names the state.

@@ -2988,7 +2988,7 @@ realmDoctorLines: [],
     if (entry.next_action) {
       summary.appendChild(document.createTextNode("\u25b6 next action: "));
     }
-    summary.appendChild(explain(textEl("span", entry.state), "queueState", entry.state));
+    summary.appendChild(explain(classedText("span", entry.state, "pill queue-state-" + entry.state), "queueState", entry.state));
     summary.appendChild(document.createTextNode(" \u00b7 unblocks " + entry.unblocks + " \u2014 "));
     summary.appendChild(explain(textEl("span", entry.action), "queueAction", actionKind(entry.action)));
     return summary;
