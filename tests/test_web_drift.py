@@ -304,7 +304,7 @@ class WebQueueBlockBehaviorTests(unittest.TestCase):
         }
         return _render(dict(_BOARD, merge_queues=[queue]), "all", "all", "merge-queues", "text")
 
-    def _human_text(self, **overrides):
+    def _human_board(self, **overrides):
         entry = {
             "ref": "o/r#1",
             "repo": "o/r",
@@ -342,7 +342,22 @@ class WebQueueBlockBehaviorTests(unittest.TestCase):
             "main": [],
             "queue": [entry],
         }
-        return _render(dict(_BOARD, merge_queues=[queue]), "all", "all", "merge-queues", "text")
+        return dict(_BOARD, merge_queues=[queue])
+
+    def _human_text(self, **overrides):
+        return _render(self._human_board(**overrides), "all", "all", "merge-queues", "text")
+
+    def _state_pills(self, state):
+        tree = json.loads(
+            _render(self._human_board(state=state, human_state=state), "all", "all", "merge-queues", "tree")
+        )
+        return [node["className"] for node in _walk_tree(tree) if node["text"] == state and node["tag"] == "span"]
+
+    def test_ready_state_renders_as_a_pill(self):
+        self.assertIn("pill queue-state-ready", self._state_pills("ready"))
+
+    def test_waiting_state_renders_as_a_pill(self):
+        self.assertIn("pill queue-state-waiting", self._state_pills("waiting"))
 
     def test_unseen_comments_offer_the_ack_button(self):
         text = self._human_text(unseen_comments=2, gates=["2 review comments since last read (guild pr ack o/r#1)"])

@@ -481,6 +481,22 @@ li.queue-waiting > .queue-reason {
   font-size: 0.85rem;
 }
 
+.queue-state-ready {
+  background: var(--lifecycle-ready-bg);
+  color: var(--lifecycle-ready-fg);
+  font-weight: 600;
+}
+
+.queue-state-waiting {
+  border: 1px solid var(--amber);
+  color: var(--amber);
+}
+
+.queue-state-blocked {
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+
 li.pr {
   display: flex;
   gap: 0.5rem;
