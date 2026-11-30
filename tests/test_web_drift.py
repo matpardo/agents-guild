@@ -1425,6 +1425,21 @@ class WebReviveBehaviorTests(unittest.TestCase):
         party = dict(_BOARD["parties"][0], revivable=True)
         self.assertEqual(self._revive_all([party], [], "Revive all").strip(), "Confirm revive all")
 
+    def test_revive_starred_hidden_without_a_starred_revivable_party(self):
+        plain = dict(_BOARD["parties"][0], revivable=True, starred=False)
+        starred = dict(_BOARD["parties"][0], revivable=False, starred=True)
+        self.assertEqual(self._revive_all([plain, starred], [], None).strip(), "Revive all")
+
+    def test_revive_starred_shown_beside_revive_all(self):
+        party = dict(_BOARD["parties"][0], revivable=True, starred=True)
+        self.assertIn("Revive starred", self._revive_all([party], [], None))
+
+    def test_revive_starred_asks_for_confirmation_without_arming_revive_all(self):
+        party = dict(_BOARD["parties"][0], revivable=True, starred=True)
+        text = self._revive_all([party], [], "Revive starred")
+        self.assertIn("Confirm revive starred", text)
+        self.assertNotIn("Confirm revive all", text)
+
     def _adventurer_revive_status(self, message):
         request = {
             "src": str(_APP_JS_PATH),
@@ -1450,7 +1465,7 @@ class WebReviveBehaviorTests(unittest.TestCase):
         self.assertNotIn("tmux attach", text)
 
     def test_revive_writes_go_through_send_post(self):
-        self.assertIn('sendPost("/api/revive", {})', _APP_JS)
+        self.assertIn('"/api/revive/starred"', _APP_JS)
         self.assertIn("sendPost(url, {})", _APP_JS)
 
 

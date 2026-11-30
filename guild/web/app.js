@@ -115,7 +115,7 @@ realmDoctorLines: [],
     partyReviveBusy: {},
     adventurerReviveStatuses: {},
     adventurerReviveBusy: {},
-    reviveAll: { confirm: false, busy: false, status: "", result: "" },
+    reviveAll: { confirm: "", busy: false, status: "", result: "" },
     partyParkOpen: {},
     partyParkDrafts: {},
     partyParkStatuses: {},
@@ -360,6 +360,7 @@ realmDoctorLines: [],
       ctx: "Context used by the leader session / the percentage at which it is nudged to run guild handoff.",
       remaining: "Tasks not done in the party's active quests plus open PRs outside them; the tooltip lists done/total per quest.",
       allDone: "Every task of the party's active quests is done and no open PR is left outside them.",
+      reviveStarred: "Relaunch every starred party that has no live session, each in its own tmux window. Open them with tmux attach -t guild.",
       reviveAll: "Relaunch every active party and stopped adventurer that has no live session, each in its own tmux window. Open them with tmux attach -t guild.",
       reviveParty: "Relaunch this party in a tmux window; it resumes its session or starts the next generation. Open it with tmux attach -t guild.",
       reviveAdventurer: "Relaunch this stopped adventurer in a tmux window by resuming its session. Open it with tmux attach -t guild.",
@@ -586,18 +587,18 @@ realmDoctorLines: [],
     });
   }
 
-  function postReviveAll() {
+  function postReviveAll(url) {
     if (sessionToken === null) {
       state.reviveAll.status = NO_SESSION_MESSAGE;
       fetchBoard();
       return;
     }
-    state.reviveAll.confirm = false;
+    state.reviveAll.confirm = "";
     state.reviveAll.busy = true;
     state.reviveAll.status = "sending...";
     state.reviveAll.result = "";
     fetchBoard();
-    sendPost("/api/revive", {}).then(function (result) {
+    sendPost(url, {}).then(function (result) {
       state.reviveAll.busy = false;
       if (result.ok) {
         state.reviveAll.status = "";
@@ -5010,6 +5011,9 @@ realmDoctorLines: [],
     });
     return {
       revivable: any,
+      starredRevivable: data.parties.some(function (party) {
+        return party.starred && party.revivable;
+      }),
       confirm: state.reviveAll.confirm,
       busy: state.reviveAll.busy,
       status: state.reviveAll.status,
@@ -5017,22 +5021,31 @@ realmDoctorLines: [],
     };
   }
 
+  function reviveButton(model, kind, label, confirmLabel, tooltipKey, url) {
+    var button = explain(textEl("button", model.confirm === kind ? confirmLabel : label), "ui", tooltipKey);
+    button.type = "button";
+    button.disabled = model.busy;
+    button.addEventListener("click", function () {
+      if (state.reviveAll.confirm !== kind) {
+        state.reviveAll.confirm = kind;
+        fetchBoard();
+        return;
+      }
+      postReviveAll(url);
+    });
+    return button;
+  }
+
   function renderReviveAll(model) {
     var section = document.getElementById("revive-all");
     clear(section);
     if (model.revivable) {
-      var button = explain(textEl("button", model.confirm ? "Confirm revive all" : "Revive all"), "ui", "reviveAll");
-      button.type = "button";
-      button.disabled = model.busy;
-      button.addEventListener("click", function () {
-        if (!state.reviveAll.confirm) {
-          state.reviveAll.confirm = true;
-          fetchBoard();
-          return;
-        }
-        postReviveAll();
-      });
-      section.appendChild(button);
+      section.appendChild(reviveButton(model, "all", "Revive all", "Confirm revive all", "reviveAll", "/api/revive"));
+    }
+    if (model.starredRevivable) {
+      section.appendChild(
+        reviveButton(model, "starred", "Revive starred", "Confirm revive starred", "reviveStarred", "/api/revive/starred")
+      );
     }
     if (model.status !== "") {
       section.appendChild(classedText("span", model.status, "ask-status"));

@@ -69,3 +69,14 @@ updated: 2026-11-09
 
 **Acceptance:**
 - [x] A starred party shows in the starred sidebar group and in its normal group; starring a closed party or twice is refused.
+
+## T07 — Revive starred parties
+
+**Depends on:** T06
+**Status:** [x] done
+
+**What:** `guild revive --starred` and the web `Revive starred` button relaunch only the starred parties; adventurers are never starred, so they are left out.
+
+**Acceptance:**
+- [x] `--starred` launches only starred parties and answers `no starred party to revive` when none is starred.
+- [x] `POST /api/revive/starred` runs the same command; the button shows only when a starred party is revivable and asks for a second click.

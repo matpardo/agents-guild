@@ -141,6 +141,7 @@ class TooltipCoverageTests(unittest.TestCase):
                 "ctxHigh",
                 "resumeCommand",
                 "reviveAll",
+                "reviveStarred",
                 "reviveParty",
                 "reviveAdventurer",
                 "remaining",

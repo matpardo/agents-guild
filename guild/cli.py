@@ -76,6 +76,7 @@ def _handle_revive(ctx, args):
             args.party,
             args.adventurer,
             args.all,
+            args.starred,
             args.list,
             paths.claude_projects_dir(),
             tmux_windows.Tmux(),
@@ -1937,6 +1938,7 @@ def _add_revive_parser(subparsers):
         "--adventurer", action="append", default=[], type=int, help="relaunch this stopped adventurer; repeatable"
     )
     revive.add_argument("--all", action="store_true", help="relaunch every active party and stopped adventurer")
+    revive.add_argument("--starred", action="store_true", help="relaunch every starred party")
     revive.add_argument("--list", action="store_true", help="print copy-paste commands instead of launching")
     revive.set_defaults(handler=_handle_revive)
 
