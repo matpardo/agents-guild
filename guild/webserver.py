@@ -60,6 +60,7 @@ _PARTY_HANDOFF_RE = re.compile(r"^/api/parties/([^/]+)/hand-off$")
 _PARTY_REVIVE_RE = re.compile(r"^/api/parties/([^/]+)/revive$")
 _PARTY_GOAL_RE = re.compile(r"^/api/parties/([^/]+)/goal$")
 _PARTY_PARK_RE = re.compile(r"^/api/parties/([^/]+)/(park|unpark)$")
+_PARTY_STAR_RE = re.compile(r"^/api/parties/([^/]+)/(star|unstar)$")
 _IDEA_ACTION_RE = re.compile(r"^/api/ideas/([^/]+)/(edit|delete|link|unlink|unexport)$")
 _IDEA_CREATE_PATH = "/api/ideas/create"
 _IDEA_EXPORT_PATH = "/api/ideas/export"
@@ -361,6 +362,16 @@ def _run_party_goal_action(party, payload):
     ctx = _action_context()
     try:
         return party_commands.set_goal(ctx, party, payload.get("goal"), payload.get("done_when"))
+    finally:
+        ctx.conn.close()
+
+
+def _run_party_star_action(action, party):
+    ctx = _action_context()
+    try:
+        if action == "star":
+            return party_commands.star(ctx, party)
+        return party_commands.unstar(ctx, party)
     finally:
         ctx.conn.close()
 
@@ -738,6 +749,10 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if party_park_match is not None:
             party, action = party_park_match.groups()
             return self._post_action(action, lambda payload: _run_party_park_action(action, party, payload))
+        party_star_match = _PARTY_STAR_RE.match(path)
+        if party_star_match is not None:
+            party, action = party_star_match.groups()
+            return self._post_action(action, lambda payload: _run_party_star_action(action, party))
         task_move_match = _TASK_MOVE_RE.match(path)
         if task_move_match is not None:
             quest, tid = task_move_match.groups()

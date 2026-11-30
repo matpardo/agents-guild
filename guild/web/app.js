@@ -119,6 +119,8 @@ realmDoctorLines: [],
     partyParkOpen: {},
     partyParkDrafts: {},
     partyParkStatuses: {},
+    partyStarStatuses: {},
+    partyStarBusy: {},
     partyParkBusy: {},
     partyGoalOpen: {},
     partyGoalDrafts: {},
@@ -624,6 +626,26 @@ realmDoctorLines: [],
         delete state.partyParkStatuses[partyName];
       } else {
         state.partyParkStatuses[partyName] = errorMessage(result.body);
+      }
+      fetchBoard();
+    });
+  }
+
+  function postPartyStarAction(partyName, action) {
+    if (sessionToken === null) {
+      state.partyStarStatuses[partyName] = NO_SESSION_MESSAGE;
+      fetchBoard();
+      return;
+    }
+    state.partyStarBusy[partyName] = true;
+    state.partyStarStatuses[partyName] = "sending...";
+    fetchBoard();
+    sendPost("/api/parties/" + partyName + "/" + action, {}).then(function (result) {
+      delete state.partyStarBusy[partyName];
+      if (result.ok) {
+        delete state.partyStarStatuses[partyName];
+      } else {
+        state.partyStarStatuses[partyName] = errorMessage(result.body);
       }
       fetchBoard();
     });
@@ -3693,6 +3715,20 @@ realmDoctorLines: [],
     return controls;
   }
 
+  function renderPartyStarControls(party) {
+    var controls = el("span");
+    controls.className = "pr-block-controls";
+    var button = textEl("button", party.starred ? "Unstar" : "Star");
+    button.type = "button";
+    button.disabled = state.partyStarBusy[party.name] === true;
+    button.addEventListener("click", function () {
+      postPartyStarAction(party.name, party.starred ? "unstar" : "star");
+    });
+    controls.appendChild(button);
+    controls.appendChild(classedText("span", state.partyStarStatuses[party.name] || "", "ask-status"));
+    return controls;
+  }
+
   function renderPartyGoalInput(party, field, placeholder) {
     var input = el("input");
     input.type = "text";
@@ -3843,6 +3879,7 @@ realmDoctorLines: [],
     }
     if (party.state !== "closed") {
       details.appendChild(renderPartyParkControls(party));
+      details.appendChild(renderPartyStarControls(party));
       details.appendChild(renderPartyGoalControls(party));
     }
 
@@ -4716,6 +4753,7 @@ realmDoctorLines: [],
       }).length,
       ctxHigh: Boolean(party.ctx && party.ctx.high),
       stoppedWithoutReport: Boolean(party.stopped_without_report),
+      starred: Boolean(party.starred),
     };
   }
 
@@ -4730,6 +4768,14 @@ realmDoctorLines: [],
       blocked: data.blocked.length,
       waitingHuman: waitingHumanParties(data.parties).length,
       ctxHigh: ctxHighCount(data.parties),
+      starred: data.parties
+        .map(function (party) {
+          return rows[party.name];
+        })
+        .filter(function (row) {
+          return row.starred;
+        })
+        .sort(byAttention),
       raids: data.raids.map(function (raid) {
         return {
           name: raid.name,
@@ -4788,7 +4834,11 @@ realmDoctorLines: [],
   }
 
   function sidebarPartyItem(row, currentHash) {
-    var item = sidebarItem(sidebarLink("party/" + row.name, row.name, currentHash));
+    var item = el("li");
+    if (row.starred) {
+      item.appendChild(classedText("span", "★ ", "sidebar-star"));
+    }
+    item.appendChild(sidebarLink("party/" + row.name, row.name, currentHash));
     var badges = el("div");
     badges.className = "sidebar-badges";
     badges.appendChild(renderStatusBadge(row.status));
@@ -4886,6 +4936,13 @@ realmDoctorLines: [],
     top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
+    if (model.starred.length > 0) {
+      var starred = el("li");
+      starred.className = "sidebar-group";
+      starred.appendChild(textEl("h3", "★ starred"));
+      starred.appendChild(sidebarPartyList(model.starred, currentHash));
+      top.appendChild(starred);
+    }
     appendAll(
       top,
       model.raids.map(function (raid) {

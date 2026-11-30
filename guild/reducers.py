@@ -118,6 +118,18 @@ def _party_unparked(conn, event):
     )
 
 
+def _party_starred(conn, event):
+    conn.execute(
+        "UPDATE parties SET starred = 1, updated_at = ? WHERE name = ?", (event["ts"], event["payload"]["party"])
+    )
+
+
+def _party_unstarred(conn, event):
+    conn.execute(
+        "UPDATE parties SET starred = 0, updated_at = ? WHERE name = ?", (event["ts"], event["payload"]["party"])
+    )
+
+
 def _handoff_pruned(conn, event):
     payload = event["payload"]
     conn.execute(
@@ -1023,6 +1035,8 @@ _REDUCERS = {
     "party.handed_off": _party_handed_off,
     "party.parked": _party_parked,
     "party.unparked": _party_unparked,
+    "party.starred": _party_starred,
+    "party.unstarred": _party_unstarred,
     "party.goal_set": _party_goal_set,
     "handoff.pruned": _handoff_pruned,
     "leader.located": _leader_located,
@@ -1125,6 +1139,8 @@ _REQUIRED_KEYS = {
     "party.handed_off": ("party", "handoff_path", "generation"),
     "party.parked": ("party", "reason"),
     "party.unparked": ("party",),
+    "party.starred": ("party",),
+    "party.unstarred": ("party",),
     "party.goal_set": ("party",),
     "handoff.pruned": ("party", "generation"),
     "leader.located": ("cwd", "permission_mode", "party", "generation"),

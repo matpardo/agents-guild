@@ -283,6 +283,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "goal",
                 "done_when",
                 "parked",
+                "starred",
                 "from_adventurer",
                 "dates",
                 "status",

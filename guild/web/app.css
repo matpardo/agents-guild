@@ -262,6 +262,10 @@ main {
   padding-left: 0.75rem;
 }
 
+.sidebar-star {
+  color: var(--accent);
+}
+
 .solo-tabs {
   display: flex;
   flex-wrap: wrap;

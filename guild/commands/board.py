@@ -931,7 +931,7 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
     lines = [
         "{} {}  {}".format(
             painter.paint("━━", "cyan"),
-            painter.paint(party_row["name"], "bold"),
+            painter.paint("★ " * bool(party_row["starred"]) + party_row["name"], "bold"),
             painter.paint(_leader_label(ctx, party_row), "dim"),
         )
     ]
@@ -1307,7 +1307,7 @@ def render_board(ctx, party_filter, raid_filter, color, width):
     lines.extend(_bases_lines(ctx, _bases_projects(projects_by_name, party_rows, party_filter, raid_filter)))
     lines.extend(_project_lines(ctx, painter, party_rows, projects_by_name))
     lines.extend(_quest_board_lines(ctx, painter, projects_by_name))
-    for party_row in party_rows:
+    for party_row in sorted(party_rows, key=lambda row: not row["starred"]):
         lines.extend(_party_section(ctx, repo_clones, painter, party_row, projects_by_name.get(party_row["project"])))
     return lines
 
@@ -1574,6 +1574,7 @@ def _party_model(ctx, repo_clones, party_row, project_config):
         "goal": _optional_text(party_row["goal"]),
         "done_when": _optional_text(party_row["done_when"]),
         "parked": _optional_text(party_row["parked"]),
+        "starred": bool(party_row["starred"]),
         "from_adventurer": party_row["from_adventurer"],
         "dates": _party_dates(ctx.conn, party_row),
         "status": _status_model(ctx, party_row),
