@@ -18,7 +18,23 @@ function mk(tag) {
   Object.defineProperty(o, "firstChild", { get() { return o.children[0] || null; } });
   return o;
 }
-const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, attrs: { role: n.role, "aria-selected": n.ariaSelected } });
+const SVG_LENGTHTYPE_PX = 5;
+function svgLength(relative) {
+  let value = 0;
+  return {
+    get value() { return value; },
+    set value(v) { if (relative) throw new Error("NotSupportedError: Could not resolve relative length."); value = v; },
+    newValueSpecifiedUnits(unit, v) { if (unit !== SVG_LENGTHTYPE_PX) throw new Error("unexpected unit " + unit); relative = false; value = v; },
+  };
+}
+function svgNode(tag) {
+  const o = mk(tag);
+  for (const k of ["x", "y", "width", "height"]) o[k] = { baseVal: svgLength(tag === "svg" && (k === "width" || k === "height")) };
+  o.classList = { add(c) { o.className = (o.className ? o.className + " " : "") + c; } };
+  return o;
+}
+const geometry = (n) => (n.x ? { x: n.x.baseVal.value, y: n.y.baseVal.value, width: n.width.baseVal.value, height: n.height.baseVal.value } : null);
+const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, attrs: { role: n.role, "aria-selected": n.ariaSelected }, geometry: geometry(n), aria: n.ariaLabel || "" });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const walk = (n) => [n].concat(...n.children.map(walk));
 async function openDetails(root, summaries) {
@@ -35,13 +51,13 @@ async function render({ src, data, hash, outId, mode, responses, open, click, st
   byId = {};
   const doc = {
     getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : "div")),
-    createElement: mk, createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
+    createElement: mk, createElementNS: (ns, tag) => svgNode(tag), createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
     addEventListener: (n, f) => { doc.h = f; },
     activeElement: null, querySelector: () => null, querySelectorAll: () => [],
   };
   const intervals = [];
   const clipboardWrites = [];
-  const ctx = { document: doc, window: {}, location: { hash }, addEventListener(n, f) { ctx.hashchange = f; }, console, Blob: class { constructor(parts) { this.text = parts[0]; } }, ClipboardItem: class { constructor(items) { this.items = items; } },
+  const ctx = { document: doc, window: {}, SVGLength: { SVG_LENGTHTYPE_PX }, location: { hash }, addEventListener(n, f) { ctx.hashchange = f; }, console, Blob: class { constructor(parts) { this.text = parts[0]; } }, ClipboardItem: class { constructor(items) { this.items = items; } },
     navigator: { clipboard: { write: (items) => { clipboardWrites.push(items[0].items); return Promise.resolve(); } } }, setInterval(f) { intervals.push(f); }, setTimeout() {}, sessionStorage: { getItem: () => token || null },
     fetch: (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? data : { token: "t" }) }) };
   ctx.window = ctx;

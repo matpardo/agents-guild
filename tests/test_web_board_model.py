@@ -267,6 +267,16 @@ class BoardModelShapeTests(BoardModelTestCase):
         self.assertEqual(notice["scope"], "guild")
         self.assertIs(notice["flagged"], False)
 
+    def test_guild_activity_shape(self):
+        ctx = self._ctx()
+        model = board_commands.board_model(ctx)
+        ctx.conn.close()
+        activity = model["guild_activity"]
+        self.assertEqual(set(activity), {"days", "contributors"})
+        self.assertEqual(len(activity["days"]), 15)
+        self.assertEqual(set(activity["days"][0]), {"day", "created", "done", "active", "existed"})
+        self.assertIsInstance(activity["contributors"], list)
+
     def test_party_and_quest_and_task_shape(self):
         ctx = self._ctx()
         model = board_commands.board_model(ctx)

@@ -3,7 +3,7 @@ epic: board-views
 type: tasks
 title: Sidebar and views on the web board
 status: done
-updated: 2026-10-28
+updated: 2026-11-30
 ---
 
 # Tasks: Sidebar and views on the web board
@@ -70,3 +70,10 @@ updated: 2026-10-28
 **Status:** [x] done
 
 **What:** `guild/commands/board.py`, `guild/web/app.js`: each tasks-per-day entry carries `existed`, false for a day before the party's first leader started; such a day shows `x` instead of `-` in the CLI rows (with a legend line) and in the web table (with a tooltip), and a raid day exists when any member existed.
+
+## T10 — Guild-wide tasks per day and activity chart
+
+**Depends on:** T09
+**Status:** [x] done
+
+**What:** `guild/commands/board.py`, `guild/web/app.js`, `app.css`, `index.html`: the board model carries `guild_activity`, the tasks created and done per local day over the last 15 days across every quest (closed parties and quests with no party, counted as `adventurers`, included) and the done counts per contributor; the `needs you` view shows the same table, a new `activity` view adds a stacked bar chart of tasks done per day by contributor, and the unfiltered `guild board` prints `GUILD TASKS PER DAY` with a done row per contributor.

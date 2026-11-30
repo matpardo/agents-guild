@@ -278,7 +278,7 @@ guild board [--party <name> | --raid <name>]
 - A party block prints `waits on:` after `status:` when its open work waits: `checks pending (N)`, `checks failing (N)`, `merge conflict`, `behind base`, `changes requested`, `N unresolved threads`, `human review`, `merge`, `green draft: mark ready`, the fix request tag, `ask #N open`, `ask #N answered`, `notice #N unread`, and `resets HH:MM` or `reset: resume by hand` when the live leader hit a usage limit. The reset label names the limit (`5h limit, resets 14:30`, `weekly limit, resets Dec 01 09:00`) and shows the date when the reset is not today. Only open PRs count and closed parties show nothing. The model key is `waits` (`kind`, `subject`, `label`).
 - A party block ends with its raids (`raids: ci (5h left)`, `PAUSED` for a paused raid, and a `raid <name> PAUSED` header with `--raid`).
 - `--party` and `--raid` print `PROGRESS · <done>/<total> tasks done (<pct>%)` (model key `blocked_groups` per party; totals come from `remaining`) and `TASKS PER DAY · last 15 days` (model key `daily_tasks`), described under [Web board](#web-board).
-- Other sections: `NEEDS YOU`, `READY FOR YOU` (see [`guild review-md`](#guild-review-md)), `READY FOR REVIEW` (see [`guild board`](#guild-board)), `NOTICES · N active (M new)` (also with `--party` and `--raid`), and the adventurer, `HEALTH JOBS` and `SOLO PLAYERS` sections, hidden with `--party` and `--raid`.
+- Other sections: `NEEDS YOU`, `READY FOR YOU` (see [`guild review-md`](#guild-review-md)), `READY FOR REVIEW` (see [`guild board`](#guild-board)), `NOTICES · N active (M new)` (also with `--party` and `--raid`), and the adventurer, `HEALTH JOBS` and `SOLO PLAYERS` sections, hidden with `--party` and `--raid`. The unfiltered board prints `GUILD TASKS PER DAY · last 15 days` in place of `PROGRESS` and `TASKS PER DAY`, with a done row per contributor.
 - It also shows a local base line per clone (see [`guild base`](#guild-base)), a dim `N behind <base>` under each PR (see [`guild pr`](#guild-pr)) and the PR's full branch name. The branch comes from `pr track` and `guild sync`; a PR with no known branch shows nothing. The branch also ends its `guild merge-queue` line and shows on the web.
 
 ### `guild memory`
@@ -947,16 +947,17 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 
 | Hash | View |
 |---|---|
-| `#needs-you` (default) | open asks, ready for you, ready for review, answered asks |
+| `#needs-you` (default) | open asks, ready for you, ready for review, answered asks, guild tasks per day |
 | `#party/<name>` | one party |
 | `#raid/<name>` | asks, merge queue, tasks per day, parties, memory |
 | `#adventurers` | adventurers and health jobs |
 | `#solo-players` | solo players, one tab per project, each with its players and then its channel. `#solo-players/<project>` opens that tab, `#solo-players` the first |
 | `#ideas` | ideas |
 | `#quests` | quest board |
+| `#activity` | guild tasks per day and a chart of tasks done per day |
 | `#overview` | notices, raids, drift, projects |
 
-- The menu lists needs you, adventurers, solo players, ideas, quest board and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- The menu lists needs you, adventurers, solo players, ideas, quest board, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
 - A party view shows the whole merge queue of its raids, or its own queue when it has no raid. The header keeps the PR state filter.
@@ -968,6 +969,8 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 - `-` marks a day with no session of the party and no task created or done. `0` means a session ran but created or finished nothing (model key `active`). A session idle across midnight leaves no event on the second day, so that day also shows `-` (the web cell's tooltip and a line under the CLI rows say so).
 - `x` marks a day before the party's first leader started (model key `existed`).
 - A raid view sums its member parties, and a day is active (or existed) when any member was. `guild board` prints the same rows as `TASKS PER DAY · last 15 days`.
+
+**Guild tasks per day.** The `needs you` and `activity` views show the same table for the whole guild (model key `guild_activity`, `days` and `contributors`). It counts every task of every quest, closed parties included; a task of a quest with no party counts for `adventurers`. The `activity` view adds a stacked bar chart of the tasks done per day over the last 15 days, one segment per contributor (a party or `adventurers`, biggest total first; a segment's tooltip reads `name · N done · MM-DD`), with a legend. Colours cycle after 8 contributors. With no task done in the window it reads `no task done in the last 15 days`. The unfiltered `guild board` prints `GUILD TASKS PER DAY · last 15 days` plus, under `done by party`, one row per contributor with its done count per day and its full name at the end.
 
 **Party waits.** Each party card shows a `waits on:` row with one pill per wait (model key `waits`), with a tooltip that explains the kind.
 

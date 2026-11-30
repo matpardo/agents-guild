@@ -97,6 +97,8 @@ _PANE_IDS = {
     "daily-tasks",
     "parties",
     "realm",
+    "guild-tasks",
+    "activity-chart",
 }
 
 
@@ -248,6 +250,66 @@ class WebViewBehaviorTests(unittest.TestCase):
     def test_raid_day_exists_when_any_member_existed(self):
         self.assertNotIn('"text": "x"', self._missing_day_tree("#raid/r").replace('":"', '": "'))
 
+    def _activity_board(self, contributors):
+        days = [
+            {"day": "2026-10-2{}".format(index), "created": 1, "done": 0, "active": True, "existed": True}
+            for index in (4, 5)
+        ]
+        for contributor in contributors:
+            for day, count in zip(days, contributor["done"], strict=True):
+                day["done"] += count
+        return dict(_VIEWS_BOARD, guild_activity={"days": days, "contributors": contributors})
+
+    def _walk_tree(self, board, out_id):
+        nodes = []
+
+        def walk(node):
+            nodes.append(node)
+            for child in node["children"]:
+                walk(child)
+
+        walk(json.loads(_render(board, "#activity", out_id, "tree")))
+        return nodes
+
+    def test_needs_you_shows_the_guild_tasks_table(self):
+        board = self._activity_board([{"name": "alpha", "done": [2, 0]}])
+        text = _render(board, "", "guild-tasks", "text").split()
+        self.assertEqual(
+            text, ["guild", "tasks", "per", "day", "day", "10-24", "10-25", "created", "1", "1", "done", "2", "0"]
+        )
+
+    def test_activity_chart_stacks_one_segment_per_contributor_and_day(self):
+        board = self._activity_board([{"name": "alpha", "done": [3, 1]}, {"name": "adventurers", "done": [1, 0]}])
+        nodes = self._walk_tree(board, "activity-chart")
+        rects = [node for node in nodes if node["tag"] == "rect"]
+        self.assertEqual([rect["className"] for rect in rects], ["series-0", "series-1", "series-0"])
+        self.assertEqual([rect["geometry"]["height"] for rect in rects], [90, 30, 30])
+        self.assertEqual([rect["geometry"]["y"] for rect in rects], [30, 0, 90])
+        titles = [node["text"] for node in nodes if node["tag"] == "title"]
+        self.assertEqual(titles, ["alpha · 3 done · 10-24", "adventurers · 1 done · 10-24", "alpha · 1 done · 10-25"])
+
+    def test_activity_chart_is_labelled_and_lists_a_legend_and_day_labels(self):
+        board = self._activity_board([{"name": "alpha", "done": [3, 1]}])
+        nodes = self._walk_tree(board, "activity-chart")
+        svg = next(node for node in nodes if node["tag"] == "svg")
+        self.assertEqual(svg["attrs"]["role"], "img")
+        self.assertIn("tasks done per day", svg["aria"])
+        text = _render(board, "#activity", "activity-chart", "text").split()
+        self.assertEqual(text[-3:], ["10-24", "10-25", "alpha"])
+
+    def test_activity_chart_colors_cycle_beyond_the_palette(self):
+        contributors = [{"name": "p{}".format(index), "done": [1, 0]} for index in range(9)]
+        rects = [
+            node
+            for node in self._walk_tree(self._activity_board(contributors), "activity-chart")
+            if node["tag"] == "rect"
+        ]
+        self.assertEqual(rects[8]["className"], "series-0")
+
+    def test_activity_chart_says_so_when_nothing_was_done(self):
+        text = _render(self._activity_board([]), "#activity", "activity-chart", "text")
+        self.assertIn("no task done in the last 2 days", text)
+
     def test_sidebar_puts_raids_then_parties_after_the_fixed_items(self):
         text = _render(_VIEWS_BOARD, "", "sidebar", "text")
         self.assertEqual(text.count("raid r"), 2)
@@ -326,7 +388,7 @@ class WebViewBehaviorTests(unittest.TestCase):
                 self.assertIn(pair, pairs)
 
     def test_needs_you_is_the_default_for_empty_and_unknown_hashes(self):
-        expected = _PANE_IDS - {"asks", "ready-for-you", "ready-for-review", "answered-asks"}
+        expected = _PANE_IDS - {"asks", "ready-for-you", "ready-for-review", "answered-asks", "guild-tasks"}
         for hash_value in ("", "#nonsense", "#party", "#party/"):
             with self.subTest(hash=hash_value):
                 self.assertEqual(self._hidden(hash_value), expected)
@@ -343,6 +405,7 @@ class WebViewBehaviorTests(unittest.TestCase):
             "#solo-players": {"solo-players"},
             "#ideas": {"ideas"},
             "#quests": {"quest-board"},
+            "#activity": {"guild-tasks", "activity-chart"},
             "#overview": {"notices", "raids", "drift", "projects", "realm"},
             "#raid/r": {"asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"},
         }

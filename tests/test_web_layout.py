@@ -24,6 +24,8 @@ class BoardLayoutTests(unittest.TestCase):
                 "ready-for-you",
                 "ready-for-review",
                 "answered-asks",
+                "guild-tasks",
+                "activity-chart",
                 "merge-queues",
                 "progress",
                 "daily-tasks",

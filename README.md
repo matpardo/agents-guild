@@ -140,7 +140,7 @@ Without tmux, `guild revive --list` prints one command per party to paste in you
 A few commands help from the terminal too:
 
 ```
-guild board                       # what every party is doing
+guild board                       # what every party is doing, and guild tasks per day
 guild asks                        # open decisions waiting for you
 guild asks <id> --share           # one ask as text to paste in a doc or message
 guild answer <id> "<text>"        # answer an ask, from your own terminal

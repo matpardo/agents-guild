@@ -3289,15 +3289,7 @@ realmDoctorLines: [],
     return row;
   }
 
-  function renderDailyTasks(parties) {
-    var section = document.getElementById("daily-tasks");
-    clear(section);
-    section.appendChild(textEl("h2", "tasks per day"));
-    var days = summedDailyTasks(parties);
-    if (days.length === 0) {
-      section.appendChild(textEl("p", "no party in view"));
-      return;
-    }
+  function dailyTasksTable(days) {
     var head = el("tr");
     head.appendChild(textEl("th", "day"));
     days.forEach(function (day, index) {
@@ -3311,7 +3303,133 @@ realmDoctorLines: [],
     var scroller = el("div");
     scroller.className = "table-scroll";
     scroller.appendChild(table);
+    return scroller;
+  }
+
+  function renderDailyTasks(parties) {
+    var section = document.getElementById("daily-tasks");
+    clear(section);
+    section.appendChild(textEl("h2", "tasks per day"));
+    var days = summedDailyTasks(parties);
+    if (days.length === 0) {
+      section.appendChild(textEl("p", "no party in view"));
+      return;
+    }
+    section.appendChild(dailyTasksTable(days));
+  }
+
+  function renderGuildTasks(activity) {
+    var section = document.getElementById("guild-tasks");
+    clear(section);
+    section.appendChild(textEl("h2", "guild tasks per day"));
+    section.appendChild(dailyTasksTable(activity.days));
+  }
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var CHART_SERIES_COUNT = 8;
+  var CHART_BAR_STEP = 40;
+  var CHART_BAR_WIDTH = 28;
+  var CHART_PLOT_HEIGHT = 120;
+
+  function svgEl(tag) {
+    return document.createElementNS(SVG_NS, tag);
+  }
+
+  function seriesClass(index) {
+    return "series-" + (index % CHART_SERIES_COUNT);
+  }
+
+  function chartSegment(contributor, series, geometry, label) {
+    var rect = svgEl("rect");
+    rect.classList.add(seriesClass(series));
+    rect.x.baseVal.value = geometry.x;
+    rect.y.baseVal.value = geometry.y;
+    rect.width.baseVal.value = CHART_BAR_WIDTH;
+    rect.height.baseVal.value = geometry.height;
+    var title = svgEl("title");
+    title.textContent = contributor.name + " · " + geometry.count + " done · " + label;
+    rect.appendChild(title);
+    return rect;
+  }
+
+  function chartBar(activity, index, scale) {
+    var x = index * CHART_BAR_STEP + (CHART_BAR_STEP - CHART_BAR_WIDTH) / 2;
+    var label = activity.days[index].day.slice(5);
+    var bottom = CHART_PLOT_HEIGHT;
+    var segments = [];
+    activity.contributors.forEach(function (contributor, series) {
+      var count = contributor.done[index];
+      if (count === 0) {
+        return;
+      }
+      var height = count * scale;
+      bottom -= height;
+      segments.push(chartSegment(contributor, series, { x: x, y: bottom, height: height, count: count }, label));
+    });
+    return segments;
+  }
+
+  function chartLegend(contributors) {
+    var legend = el("ul");
+    legend.className = "chart-legend";
+    contributors.forEach(function (contributor, series) {
+      var item = el("li");
+      item.appendChild(classedText("span", "", "chart-swatch " + seriesClass(series)));
+      item.appendChild(textEl("span", contributor.name));
+      legend.appendChild(item);
+    });
+    return legend;
+  }
+
+  function chartDayLabels(days) {
+    var row = el("div");
+    row.className = "chart-days";
+    days.forEach(function (day) {
+      row.appendChild(textEl("span", day.day.slice(5)));
+    });
+    return row;
+  }
+
+  function activityChart(activity, max) {
+    var scale = CHART_PLOT_HEIGHT / max;
+    var svg = svgEl("svg");
+    svg.classList.add("activity-chart");
+    svg.role = "img";
+    svg.ariaLabel = "tasks done per day, last " + activity.days.length + " days, stacked by contributor";
+    svg.width.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX, activity.days.length * CHART_BAR_STEP);
+    svg.height.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX, CHART_PLOT_HEIGHT);
+    activity.days.forEach(function (day, index) {
+      chartBar(activity, index, scale).forEach(function (rect) {
+        svg.appendChild(rect);
+      });
+    });
+    return svg;
+  }
+
+  function renderActivityChart(activity) {
+    var section = document.getElementById("activity-chart");
+    clear(section);
+    section.appendChild(textEl("h2", "tasks done per day"));
+    if (activity.contributors.length === 0) {
+      section.appendChild(textEl("p", "no task done in the last " + activity.days.length + " days"));
+      return;
+    }
+    var max = Math.max.apply(
+      null,
+      activity.days.map(function (day) {
+        return day.done;
+      })
+    );
+    section.appendChild(textEl("p", "most done in one day: " + max));
+    var plot = el("div");
+    plot.className = "chart-plot";
+    plot.appendChild(activityChart(activity, max));
+    plot.appendChild(chartDayLabels(activity.days));
+    var scroller = el("div");
+    scroller.className = "table-scroll";
+    scroller.appendChild(plot);
     section.appendChild(scroller);
+    section.appendChild(chartLegend(activity.contributors));
   }
 
   function prMatchesStateFilter(pr) {
@@ -4717,7 +4835,8 @@ realmDoctorLines: [],
   }
 
   var VIEW_SECTIONS = {
-    "needs-you": ["asks", "ready-for-you", "ready-for-review", "answered-asks"],
+    "needs-you": ["asks", "ready-for-you", "ready-for-review", "answered-asks", "guild-tasks"],
+    activity: ["guild-tasks", "activity-chart"],
     party: ["asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"],
     raid: ["asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"],
     adventurers: ["adventurers", "health-jobs"],
@@ -4729,6 +4848,7 @@ realmDoctorLines: [],
   var ALL_SECTION_IDS = [
     "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
     "memory", "raids", "drift", "projects", "quest-board", "merge-queues", "progress", "daily-tasks", "parties", "realm",
+    "guild-tasks", "activity-chart",
   ];
   var DEFAULT_VIEW = { kind: "needs-you", name: "", hash: "needs-you" };
 
@@ -4981,6 +5101,7 @@ realmDoctorLines: [],
     top.appendChild(sidebarSoloMenu(model, currentHash));
     top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
+    top.appendChild(sidebarItem(sidebarLink("activity", "activity", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
     if (model.starred.length > 0) {
       var starred = el("li");
@@ -5138,6 +5259,8 @@ realmDoctorLines: [],
     );
     renderSection("progress", [filtered.parties], renderProgress, onlyIfChanged);
     renderSection("daily-tasks", [filtered.parties], renderDailyTasks, onlyIfChanged);
+    renderSection("guild-tasks", [data.guild_activity], renderGuildTasks, onlyIfChanged);
+    renderSection("activity-chart", [data.guild_activity], renderActivityChart, onlyIfChanged);
     renderSection("drift", [filtered.drift], renderDrift, onlyIfChanged);
     renderSection("projects", [filtered.projects], renderProjects, onlyIfChanged);
     renderSection("quest-board", [data.quest_boards], renderQuestBoard, onlyIfChanged);
