@@ -77,3 +77,10 @@ updated: 2026-11-30
 **Status:** [x] done
 
 **What:** `guild/commands/board.py`, `guild/web/app.js`, `app.css`, `index.html`: the board model carries `guild_activity`, the tasks created and done per local day over the last 15 days across every quest (closed parties and quests with no party, counted as `adventurers`, included) and the done counts per contributor; the `needs you` view shows the same table, a new `activity` view adds a stacked bar chart of tasks done per day by contributor, and the unfiltered `guild board` prints `GUILD TASKS PER DAY` with a done row per contributor.
+
+## T11 — No-party contributor label cannot clash with a party
+
+**Depends on:** T10
+**Status:** [x] done
+
+**What:** `guild/commands/board.py`: the tasks of quests with no party count under the contributor `(adventurers)`, a label the party name rule never allows, so a party named `adventurers` keeps its own row and chart segment.

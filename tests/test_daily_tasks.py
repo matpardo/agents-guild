@@ -149,7 +149,15 @@ class DailyTasksTests(QuestBoardTestCase):
         activity = self.guild_activity()
         self.assertEqual(sum(day["done"] for day in activity["days"]), 3)
         self.assertTrue(all(day["existed"] for day in activity["days"]))
-        self.assertEqual([c["name"] for c in activity["contributors"]], ["alpha", "adventurers"])
+        self.assertEqual([c["name"] for c in activity["contributors"]], ["alpha", "(adventurers)"])
+
+    def test_partyless_tasks_stay_apart_from_a_party_named_adventurers(self):
+        self.ctx().conn.execute("UPDATE quests SET party = 'adventurers' WHERE slug = 'old'")
+        self.add_partyless_quest()
+        activity = self.guild_activity()
+        self.assertEqual(
+            [(c["name"], sum(c["done"])) for c in activity["contributors"]], [("adventurers", 2), ("(adventurers)", 1)]
+        )
 
     def test_guild_activity_contributors_sorted_by_total_then_name_and_skip_zero(self):
         self.add_partyless_quest()
