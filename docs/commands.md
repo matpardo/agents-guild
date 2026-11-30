@@ -86,6 +86,8 @@ guild party resume <party> [--session <name>]
 guild party set <party> [--goal "<text>"] [--done-when "<text>"]
 guild party park <party> --reason "<what it waits on>"
 guild party unpark <party>
+guild party star <party>
+guild party unstar <party>
 guild party close [<party>] --pending "<text>" [--force]
 ```
 
@@ -97,6 +99,7 @@ guild party close [<party>] --pending "<text>" [--force]
 - `resume --session <name>` lets a human resume a party for an existing, never-bound session, found through `~/.claude/sessions` by its `/rename` name. It is refused inside a Claude Code session and fails clearly when the name is not found.
 - Plain `resume <party>` prints the previous generation's handoff plus one read-only, non-acknowledging `guild next` line. The next `SessionStart` (for example after `/clear`) shows them once more, then goes back to the normal brief.
 - `park` and `unpark` are for a human terminal or the web (Park and Unpark buttons). The mark clears when a session resumes the party.
+- `star` and `unstar` are the human's mark for the parties they are working on (Star and Unstar buttons in the web party view). The board text prints `★ ` before a starred party and lists it first; the board JSON carries `starred`. Both are refused on a closed party, and when the party already has (or lacks) the mark.
 - A party with no live session whose only work left is blocked tasks shows `blocked`, with the blocked count per reason.
 
 **Closing a party.** `party close` closes your own party. From a terminal, `party close <party>` closes any party.
@@ -951,6 +954,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 | `#overview` | notices, raids, drift, projects |
 
 - The menu lists needs you, adventurers, solo players, ideas, quest board and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
 - A party view shows the whole merge queue of its raids, or its own queue when it has no raid. The header keeps the PR state filter.
 

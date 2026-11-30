@@ -500,6 +500,7 @@ _COLUMN_MIGRATIONS = (
     ("parties", "reason", "TEXT"),
     ("parties", "parked", "TEXT"),
     ("parties", "parked_at", "TEXT"),
+    ("parties", "starred", "INTEGER"),
     ("parties", "from_adventurer", "INTEGER"),
     ("parties", "goal", "TEXT"),
     ("parties", "done_when", "TEXT"),

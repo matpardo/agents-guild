@@ -333,7 +333,7 @@ def close(ctx, name, force, pending, lifecycle_runner):
 
 def _active_party_row(conn, name):
     names.validate_name(name, "party name")
-    row = conn.execute("SELECT project, state, parked FROM parties WHERE name = ?", (name,)).fetchone()
+    row = conn.execute("SELECT project, state, parked, starred FROM parties WHERE name = ?", (name,)).fetchone()
     if row is None:
         raise GuildError("unknown party '{}'".format(name), 1)
     if row["state"] == "closed":
@@ -394,3 +394,23 @@ def unpark(ctx, name):
             {"party": name},
         )
     return "party '{}' unparked".format(name)
+
+
+def _set_starred(ctx, name, starred):
+    row = _active_party_row(ctx.conn, name)
+    if bool(row["starred"]) == starred:
+        raise GuildError("party '{}' is {}".format(name, "already starred" if starred else "not starred"), 1)
+    event_type = "party.starred" if starred else "party.unstarred"
+    with db.writing(ctx.conn):
+        events.record(
+            ctx.conn, ctx.now, ctx.origin, None, ctx.session_id, row["project"], event_type, "local", {"party": name}
+        )
+    return "party '{}' {}".format(name, "starred" if starred else "unstarred")
+
+
+def star(ctx, name):
+    return _set_starred(ctx, name, True)
+
+
+def unstar(ctx, name):
+    return _set_starred(ctx, name, False)

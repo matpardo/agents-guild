@@ -255,6 +255,24 @@ class WebViewBehaviorTests(unittest.TestCase):
         self.assertLess(text.index("raid r2"), text.index("parties"))
         self.assertEqual(text.count("paused"), 1)
 
+    def _starred_sidebar(self):
+        parties = [dict(party, starred=party["name"] == "b") for party in _VIEWS_BOARD["parties"]]
+        return json.loads(_render(dict(_VIEWS_BOARD, parties=parties), "", "sidebar", "tree"))
+
+    def test_sidebar_starred_group_sits_before_raids_and_keeps_the_party_in_its_raids(self):
+        tree = self._starred_sidebar()
+        headings = [node["text"] for node in _walk(tree, []) if node["tag"] == "h3"]
+        self.assertEqual(headings[0], "★ starred")
+        stars = [node for node in _walk(tree, []) if node["className"] == "sidebar-star"]
+        self.assertEqual(len(stars), 3)
+        links = [node["text"] for node in _walk(tree, []) if node["tag"] == "a"]
+        self.assertEqual(links.count("b"), 3)
+
+    def test_sidebar_has_no_starred_group_without_stars(self):
+        tree = json.loads(_render(_VIEWS_BOARD, "", "sidebar", "tree"))
+        headings = [node["text"] for node in _walk(tree, []) if node["tag"] == "h3"]
+        self.assertNotIn("★ starred", headings)
+
     def test_sidebar_has_a_parties_heading_and_no_solo_group_heading(self):
         tree = json.loads(_render(_VIEWS_BOARD, "", "sidebar", "tree"))
         headings = [node["text"] for node in _walk(tree, []) if node["tag"] == "h3"]

@@ -127,6 +127,20 @@ def _handle_party_park(ctx, args):
     return 0
 
 
+def _handle_party_star(ctx, args):
+    from guild.commands import party as party_commands
+
+    _print(party_commands.star(ctx, args.name))
+    return 0
+
+
+def _handle_party_unstar(ctx, args):
+    from guild.commands import party as party_commands
+
+    _print(party_commands.unstar(ctx, args.name))
+    return 0
+
+
 def _handle_party_unpark(ctx, args):
     from guild.commands import party as party_commands
 
@@ -1169,6 +1183,14 @@ def _add_party_parser(subparsers):
     unpark = actions.add_parser("unpark", help="clear the parked mark of a party")
     unpark.add_argument("name")
     unpark.set_defaults(handler=_handle_party_unpark)
+
+    star = actions.add_parser("star", help="mark a party as one you are working on; the web pins it atop the sidebar")
+    star.add_argument("name")
+    star.set_defaults(handler=_handle_party_star)
+
+    unstar = actions.add_parser("unstar", help="clear the starred mark of a party")
+    unstar.add_argument("name")
+    unstar.set_defaults(handler=_handle_party_unstar)
 
     close = actions.add_parser(
         "close", help="close a party; refuses while quests are unfinished or asks or PRs are open unless --force"

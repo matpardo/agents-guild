@@ -59,3 +59,13 @@ updated: 2026-11-09
 **Acceptance:**
 - [x] Starting or promoting without both flags fails; a party started before this replays with no goal and the board says `no goal`.
 - [x] `task add` without `--reason` is refused on a party with a done condition.
+
+## T06 — Star parties
+
+**Depends on:** T05
+**Status:** [x] done
+
+**What:** `guild party star|unstar` and the web Star button mark the parties the human is working on; the web sidebar lists them in a `★ starred` group above the raids and the board text prints them first with `★`.
+
+**Acceptance:**
+- [x] A starred party shows in the starred sidebar group and in its normal group; starring a closed party or twice is refused.

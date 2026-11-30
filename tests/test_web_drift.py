@@ -1471,6 +1471,15 @@ class WebPartyParkBehaviorTests(unittest.TestCase):
         self.assertIn("legal answer", text)
         self.assertIn("Unpark", text)
 
+    def test_party_view_shows_star_or_unstar_button(self):
+        party = dict(_BOARD["parties"][0], name="a", state="active", starred=False)
+        text = _render(dict(_BOARD, parties=[party]), "all", "all", "parties", "text")
+        self.assertIn("Star", text)
+        self.assertNotIn("Unstar", text)
+        starred = dict(party, starred=True)
+        text = _render(dict(_BOARD, parties=[starred]), "all", "all", "parties", "text")
+        self.assertIn("Unstar", text)
+
     def test_blocked_party_shows_the_blocked_detail(self):
         status = {"name": "blocked", "label": "blocked", "detail": "2 blocked: 2 — ci"}
         self.assertIn("2 blocked: 2 — ci", self._rendered("active", None, status))
