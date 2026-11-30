@@ -50,7 +50,7 @@ from guild.realm import clientconfig
 
 _ANSWERED_PAGE_SIZE = 10
 _DAILY_TASK_DAYS = 15
-_ADVENTURERS_CONTRIBUTOR = "adventurers"
+_ADVENTURERS_CONTRIBUTOR = "(adventurers)"
 
 _STYLES = {
     "bold": "1",
