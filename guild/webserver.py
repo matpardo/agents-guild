@@ -72,6 +72,7 @@ _QUEST_CREATE_PATH = "/api/quests/create-open"
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
 _REVIVE_ALL_PATH = "/api/revive"
+_REVIVE_STARRED_PATH = "/api/revive/starred"
 _COMPACT_PATH = "/api/compact"
 _RESOURCES_COLLECT_PATH = "/api/resources/collect"
 _REALM_REFRESH_PATH = "/api/realm/refresh"
@@ -312,11 +313,19 @@ def _run_adventurer_dismiss(adventurer_id):
         ctx.conn.close()
 
 
-def _run_revive(party_names, adventurer_ids, select_all):
+def _run_revive(party_names, adventurer_ids, select_all, starred_only):
     ctx = _action_context()
     try:
         return revive_commands.run(
-            ctx, party_names, adventurer_ids, select_all, False, paths.claude_projects_dir(), tmux_windows.Tmux(), None
+            ctx,
+            party_names,
+            adventurer_ids,
+            select_all,
+            starred_only,
+            False,
+            paths.claude_projects_dir(),
+            tmux_windows.Tmux(),
+            None,
         )
     finally:
         ctx.conn.close()
@@ -702,17 +711,21 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
                 return self._not_found()
             return self._post_action("dismiss-adventurer", lambda payload: _run_adventurer_dismiss(int(adventurer_id)))
         if path == _REVIVE_ALL_PATH:
-            return self._post_action("revive-all", lambda payload: _run_revive([], [], True))
+            return self._post_action("revive-all", lambda payload: _run_revive([], [], True, False))
+        if path == _REVIVE_STARRED_PATH:
+            return self._post_action("revive-starred", lambda payload: _run_revive([], [], False, True))
         adventurer_revive_match = _ADVENTURER_REVIVE_RE.match(path)
         if adventurer_revive_match is not None:
             adventurer_id = adventurer_revive_match.group(1)
             if not _ASK_ID_RE.match(adventurer_id):
                 return self._not_found()
-            return self._post_action("revive-adventurer", lambda payload: _run_revive([], [int(adventurer_id)], False))
+            return self._post_action(
+                "revive-adventurer", lambda payload: _run_revive([], [int(adventurer_id)], False, False)
+            )
         party_revive_match = _PARTY_REVIVE_RE.match(path)
         if party_revive_match is not None:
             party = party_revive_match.group(1)
-            return self._post_action("revive-party", lambda payload: _run_revive([party], [], False))
+            return self._post_action("revive-party", lambda payload: _run_revive([party], [], False, False))
         if path == _COMPACT_PATH:
             return self._post_action("compact", lambda payload: _run_compact())
         if path == _RESOURCES_COLLECT_PATH:

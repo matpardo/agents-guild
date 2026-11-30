@@ -168,6 +168,7 @@ class ReviveBase(GuildTestCase):
             party_names,
             list(adventurer_ids),
             select_all,
+            False,
             list_only,
             self.claude_projects_dir,
             tmux,
@@ -362,6 +363,22 @@ class SelectionTests(ReviveBase):
         tmux = self._tmux()
         self._revive([], True, False, tmux, None)
         self.assertEqual(sorted(tmux.windows), ["alpha", "beta"])
+
+    def _revive_starred(self, tmux):
+        return revive.run(
+            _build_context(None, self.root), [], [], False, True, False, self.claude_projects_dir, tmux, None
+        )
+
+    def test_starred_launches_only_starred_parties(self):
+        self.run_cli(["party", "star", "beta"], None, None)
+        tmux = self._tmux()
+        self._revive_starred(tmux)
+        self.assertEqual(tmux.windows, ["beta"])
+
+    def test_starred_without_a_starred_party_launches_nothing(self):
+        tmux = self._tmux()
+        self.assertEqual(self._revive_starred(tmux), "no starred party to revive")
+        self.assertEqual(tmux.windows, [])
 
 
 class LaunchTests(ReviveBase):

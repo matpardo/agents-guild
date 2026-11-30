@@ -7,7 +7,7 @@ from guild.errors import GuildError
 
 TRANSCRIPT_LINE_LIMIT = 200
 _NO_SELECTION_HINT = (
-    "select with --party <name> or --adventurer <id> (repeatable), --all, or --list for copy-paste commands"
+    "select with --party <name> or --adventurer <id> (repeatable), --all, --starred, or --list for copy-paste commands"
 )
 _GOAL_REMINDER = "re-issue /goal in each revived session that used it: it is not restored"
 _TMUX_MISSING = "tmux not found: install tmux (e.g. sudo apt install tmux) or use --list"
@@ -31,6 +31,7 @@ class _PartyEntry:
         transcript,
         goal,
         live,
+        starred,
     ):
         self.party = party
         self.window = party
@@ -46,6 +47,7 @@ class _PartyEntry:
         self.mode = mode
         self.transcript = transcript
         self.goal = goal
+        self.starred = starred
 
     def resumable(self):
         return self.transcript is not None
@@ -239,6 +241,7 @@ def _entry(ctx, transcripts_dir, party):
         None if party["state"] == "awaiting-leader" else transcript,
         party["goal"],
         party_status.has_live_leader(ctx, party),
+        bool(party["starred"]),
     )
 
 
@@ -346,7 +349,7 @@ def _launch(ctx, tmux, selected):
     return lines
 
 
-def run(ctx, party_names, adventurer_ids, select_all, list_only, transcripts_dir, tmux, ask_numbers):
+def run(ctx, party_names, adventurer_ids, select_all, starred_only, list_only, transcripts_dir, tmux, ask_numbers):
     entries = _entries(ctx, transcripts_dir)
     if not entries:
         return "nothing to revive"
@@ -354,6 +357,10 @@ def run(ctx, party_names, adventurer_ids, select_all, list_only, transcripts_dir
         return "\n".join(_listing_lines(entries, True))
     if select_all:
         selected = entries
+    elif starred_only:
+        selected = [entry for entry in entries if isinstance(entry, _PartyEntry) and entry.starred]
+        if not selected:
+            return "no starred party to revive"
     elif party_names or adventurer_ids:
         selected = _select(entries, party_names, adventurer_ids)
     elif ask_numbers is not None:

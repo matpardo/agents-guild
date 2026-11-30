@@ -52,6 +52,18 @@ class WebReviveTests(WebWriteTestCase):
         self.assertEqual(sorted(self.tmux.windows), ["adventurer-1", "alpha"])
         self.assertIn("launched alpha", json.loads(payload)["message"])
 
+    def test_revive_starred_launches_only_starred_parties(self):
+        self.run_cli(["party", "star", "alpha"], None, None)
+        response, payload = self._post_revive("/api/revive/starred")
+        self.assertEqual(response.status, 200, payload)
+        self.assertEqual(self.tmux.windows, ["alpha"])
+
+    def test_revive_starred_without_a_starred_party_launches_nothing(self):
+        response, payload = self._post_revive("/api/revive/starred")
+        self.assertEqual(response.status, 200, payload)
+        self.assertEqual(self.tmux.windows, [])
+        self.assertEqual(json.loads(payload)["message"], "no starred party to revive")
+
     def test_revive_party_launches_only_that_party(self):
         response, payload = self._post_revive("/api/parties/alpha/revive")
         self.assertEqual(response.status, 200, payload)
@@ -79,7 +91,7 @@ class WebReviveTests(WebWriteTestCase):
     def test_missing_token_is_403_on_every_route(self):
         headers = self._good_headers()
         del headers["X-Guild-Token"]
-        for path in ("/api/revive", "/api/parties/alpha/revive", "/api/adventurers/1/revive"):
+        for path in ("/api/revive", "/api/revive/starred", "/api/parties/alpha/revive", "/api/adventurers/1/revive"):
             self.assertEqual(self._post_revive(path, headers)[0].status, 403, path)
         self.assertEqual(self.tmux.windows, [])
 
