@@ -133,6 +133,7 @@ _BOARD = {
     "blocked": [],
     "merge_queues": [],
     "ready_for_you": [],
+    "ready_for_review": [],
     "projects": [],
     "quest_boards": [],
     "realm": None,
@@ -1740,6 +1741,81 @@ class WebReadyForYouBehaviorTests(unittest.TestCase):
         notes = item["children"][-1]
         self.assertEqual((notes["tag"], notes["className"]), ("div", "ready-notes"))
         self.assertIn("note: CI label x not on the PR", json.dumps(notes))
+
+
+class WebReadyForReviewBehaviorTests(unittest.TestCase):
+    _ITEM = {
+        "ref": "o/r#4",
+        "title": "Add thing",
+        "url": "https://github.com/o/r/pull/4",
+        "party": "c",
+        "owner": "c",
+        "human_state": "waiting",
+        "missing": ["checks pending (1)"],
+        "checks": "1 pending",
+    }
+    _ADVENTURER = dict(_ITEM, ref="o/r#5", party=None, owner="adventurer 7", missing=[])
+
+    def _text(self, out_id, party_filter, raid_filter, items):
+        board = dict(
+            _BOARD,
+            ready_for_review=items,
+            raids=[{"name": "r", "members": ["c"]}, {"name": "other", "members": ["z"]}],
+        )
+        return _render(board, party_filter, raid_filter, out_id, "text")
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_row_shows_owner_state_checks_and_missing(self):
+        text = self._text("ready-for-review", "all", "all", [self._ITEM, self._ADVENTURER])
+        for expected in (
+            "ready for review (2)",
+            "o/r#4",
+            "Add thing",
+            "waiting",
+            "1 pending",
+            "missing: checks pending (1)",
+            "adventurer 7",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, text)
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_state_pill_takes_the_queue_state_colour(self):
+        for human_state, expected in (
+            ("blocked", "pill queue-state-blocked"),
+            ("waiting", "pill queue-state-waiting"),
+            ("ready (CI pending)", "pill queue-state-ready"),
+        ):
+            with self.subTest(human_state=human_state):
+                board = dict(_BOARD, ready_for_review=[dict(self._ITEM, human_state=human_state)])
+                tree = json.loads(_render(board, "all", "all", "ready-for-review", "tree"))
+                pills = [node["className"] for node in _walk_tree(tree) if node["text"] == human_state]
+                self.assertIn(expected, pills)
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_empty_text(self):
+        text = self._text("ready-for-review", "all", "all", [])
+        self.assertIn("ready for review (0)", text)
+        self.assertIn("no Ready PR waits for review", text)
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_party_and_raid_filters(self):
+        items = [self._ITEM, self._ADVENTURER]
+        for party_filter, raid_filter, shown, hidden in (
+            ("c", "all", "o/r#4", "o/r#5"),
+            ("all", "r", "o/r#4", "o/r#5"),
+            ("all", "other", None, "o/r#4"),
+        ):
+            with self.subTest(party=party_filter, raid=raid_filter):
+                text = self._text("ready-for-review", party_filter, raid_filter, items)
+                self.assertNotIn(hidden, text)
+                if shown is not None:
+                    self.assertIn(shown, text)
+
+    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    def test_sidebar_counts_the_items(self):
+        self.assertIn("2 review", self._text("sidebar", "all", "all", [self._ITEM, self._ADVENTURER]))
+        self.assertIn("0 review", self._text("sidebar", "all", "all", []))
 
 
 class WebSoloTodoBehaviorTests(unittest.TestCase):

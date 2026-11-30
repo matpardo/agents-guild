@@ -548,6 +548,40 @@ def ready_for_you(conn, projects_dir, scopes):
     return list(by_ref.values())
 
 
+def _owner_label(party, adventurer_id):
+    if party:
+        return party
+    return "adventurer {}".format(adventurer_id)
+
+
+def ready_for_review(conn, projects_dir, excluded_refs):
+    queue = merge_queue.compute(
+        pr_records.open_pr_records(conn), pr_records.load_pins(conn), main_status.red_rows(conn)
+    )["queue"]
+    adventurers = {
+        pr_records.ref_text(row["repo"], row["number"]): row["adventurer"]
+        for row in conn.execute("SELECT repo, number, adventurer FROM prs")
+    }
+    items = []
+    for entry in queue:
+        if entry["lifecycle"] != "ready" or entry["ref"] in excluded_refs:
+            continue
+        missing = list(dict.fromkeys(entry["human_missing"] + entry["reasons"]))
+        items.append(
+            {
+                "ref": entry["ref"],
+                "title": _pr_title(conn, entry),
+                "url": "https://github.com/{}/pull/{}".format(entry["repo"], entry["number"]),
+                "party": entry["party"] or None,
+                "owner": _owner_label(entry["party"], adventurers[entry["ref"]]),
+                "human_state": entry["human_state"],
+                "missing": [_one_line(text) for text in missing],
+                "checks": _checks_text(entry),
+            }
+        )
+    return items
+
+
 def _review_md_lines(item):
     lines = ["- [ ] {} {} — {}".format(item["ref"], item["title"], item["url"])]
     if item["review_first"]:

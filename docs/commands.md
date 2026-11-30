@@ -276,7 +276,7 @@ guild board [--party <name> | --raid <name>]
 - A party block prints `waits on:` after `status:` when its open work waits: `checks pending (N)`, `checks failing (N)`, `merge conflict`, `behind base`, `changes requested`, `N unresolved threads`, `human review`, `merge`, `green draft: mark ready`, the fix request tag, `ask #N open`, `ask #N answered`, `notice #N unread`, and `resets HH:MM` or `reset: resume by hand` when the live leader hit a usage limit. The reset label names the limit (`5h limit, resets 14:30`, `weekly limit, resets Dec 01 09:00`) and shows the date when the reset is not today. Only open PRs count and closed parties show nothing. The model key is `waits` (`kind`, `subject`, `label`).
 - A party block ends with its raids (`raids: ci (5h left)`, `PAUSED` for a paused raid, and a `raid <name> PAUSED` header with `--raid`).
 - `--party` and `--raid` print `PROGRESS · <done>/<total> tasks done (<pct>%)` (model key `blocked_groups` per party; totals come from `remaining`) and `TASKS PER DAY · last 15 days` (model key `daily_tasks`), described under [Web board](#web-board).
-- Other sections: `NEEDS YOU`, `READY FOR YOU` (see [`guild review-md`](#guild-review-md)), `NOTICES · N active (M new)` (also with `--party` and `--raid`), and the adventurer, `HEALTH JOBS` and `SOLO PLAYERS` sections, hidden with `--party` and `--raid`.
+- Other sections: `NEEDS YOU`, `READY FOR YOU` (see [`guild review-md`](#guild-review-md)), `READY FOR REVIEW` (see [`guild board`](#guild-board)), `NOTICES · N active (M new)` (also with `--party` and `--raid`), and the adventurer, `HEALTH JOBS` and `SOLO PLAYERS` sections, hidden with `--party` and `--raid`.
 - It also shows a local base line per clone (see [`guild base`](#guild-base)), a dim `N behind <base>` under each PR (see [`guild pr`](#guild-pr)) and the PR's full branch name. The branch comes from `pr track` and `guild sync`; a PR with no known branch shows nothing. The branch also ends its `guild merge-queue` line and shows on the web.
 
 ### `guild memory`
@@ -612,6 +612,7 @@ guild review-md [--raid <name> | --party <name>]
 - Each PR is `- [ ] <owner/repo>#<n> <title> — <url>` followed by indented lines: `review: human first` for the human-review action, `checks: <n> passing` (also failing and pending counts) and one `note: <x>` per note of `guild pr ready-check`.
 - With nothing to list it prints `Nothing is ready for you.` It exits 0 either way. The output carries no tool-internal names, so it can be pasted outside the CLI.
 - On the board: `guild board` prints a `READY FOR YOU` section right after `NEEDS YOU`, and `guild web` shows a "ready for you" section under the open asks (model key `ready_for_you`). Both use the same rule, in the board's queue order (raid queues first, then one per party outside raids), each PR once: `<ref> <title> · <party>`, `· review first` for the human-review action, and one indented `note:` line per note. With none it prints `READY FOR YOU · nothing` (web: `nothing is ready for you`).
+- `READY FOR REVIEW · N` follows it: every other open Ready (non-draft) tracked PR, of parties (closed ones too), adventurers and solo players, whether or not it can merge now, minus the PRs already under `READY FOR YOU` (web: "ready for review (N)", model key `ready_for_review`, `no Ready PR waits for review` when empty). Each line is `<ref> <title> · <owner> · <state>` (the owner of an adventurer PR reads `adventurer <id>`) and a dim `missing: ...` line with what keeps it from being ready. `--party` and `--raid` keep the PRs of that party or of the raid's members. With none it prints `READY FOR REVIEW · nothing`.
 - `guild board --party` and the web party view keep that party's PRs. `guild board --raid` and the web raid view keep every PR whose queue is in that raid, so a PR shows under each raid whose queue contains it. `guild review-md --party X` recomputes the queue over that party alone, while `guild board --party X` filters the board's list, so cross-party pins can make them differ.
 
 ### Lifecycle commands
@@ -944,7 +945,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 
 | Hash | View |
 |---|---|
-| `#needs-you` (default) | open asks, ready for you, answered asks |
+| `#needs-you` (default) | open asks, ready for you, ready for review, answered asks |
 | `#party/<name>` | one party |
 | `#raid/<name>` | asks, merge queue, tasks per day, parties, memory |
 | `#adventurers` | adventurers and health jobs |
@@ -971,7 +972,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 **What it shows.**
 
 - Open asks: question, party, options, refs, how many refs still block it, a collapsible context, a `detail` control that loads `GET /api/asks/<id>`, and a collapsed "answered asks" section.
-- Active notices, and a "ready for you" list ([`guild review-md`](#guild-review-md)).
+- Active notices, and a "ready for you" list and a "ready for review" list ([`guild review-md`](#guild-review-md)).
 - The merge queue: one card per raid, plus one per party outside raids that has open PRs. It has a `MAIN RED` row per red main, then numbered PR links with label pills (`draft`, `converging`), the human-ready pill (`ready` or `ready (CI pending)`), checks, the party as a colored pill (one fixed color per party name), task, the state as a pill (`ready` filled green, `waiting` amber, `blocked` red), `unblocks N`, the action and the `next action` marker, the reasons as pills, a collapsible ready-check detail per PR (the same content as `guild pr ready-check`) and a `next to merge: <ref> (<party>)` line, or `no PR ready to merge`, matching `guild merge-queue --head`. It is read-only, in the order of `guild merge-queue`, with `synced N min ago`. The party view shows the whole queue of its raids (or its own) and colors only its own PRs' party pill, the other parties' names stay dim; the raid view shows only that raid's card. The model key is `merge_queues`.
 - Drift findings for the default scope, grouped by rule, one block per project resolved from the parties shown (parties without a project are skipped). Each finding carries its owning `party` when known. The party and raid views keep only their parties' findings and hide findings with no party.
 - A "projects" section (model key `projects`): one card per project of the parties shown, with `open PRs N/cap` and the `wait:` text of `guild next` when `max_open_prs` is reached, `hot files` touched by at least `max_open_prs_per_file` open PRs with their refs, `finding classes` with PR count and threshold marking classes at or above `finding_guard_threshold`, and `sdd synced Xm ago, tracker synced Ym ago`. Lists are hidden when the feature is off or empty. Each party also shows `open PRs N/cap` and its `wait:` text when `max_open_prs_per_party` is set (model key `caps`).

@@ -80,6 +80,7 @@ _VIEWS_BOARD = dict(
 _PANE_IDS = {
     "asks",
     "ready-for-you",
+    "ready-for-review",
     "answered-asks",
     "notices",
     "ideas",
@@ -325,7 +326,7 @@ class WebViewBehaviorTests(unittest.TestCase):
                 self.assertIn(pair, pairs)
 
     def test_needs_you_is_the_default_for_empty_and_unknown_hashes(self):
-        expected = _PANE_IDS - {"asks", "ready-for-you", "answered-asks"}
+        expected = _PANE_IDS - {"asks", "ready-for-you", "ready-for-review", "answered-asks"}
         for hash_value in ("", "#nonsense", "#party", "#party/"):
             with self.subTest(hash=hash_value):
                 self.assertEqual(self._hidden(hash_value), expected)

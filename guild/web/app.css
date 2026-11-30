@@ -299,6 +299,11 @@ main {
   color: var(--lifecycle-ready-fg);
 }
 
+#sidebar .needs-review {
+  background: var(--lifecycle-converging-bg);
+  color: var(--lifecycle-converging-fg);
+}
+
 #sidebar .needs-blocked {
   background: var(--lifecycle-blocked-external-bg);
   color: var(--lifecycle-blocked-external-fg);
