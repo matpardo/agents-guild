@@ -118,6 +118,7 @@ def _project(name):
 _MISSING = object()
 _BOARD = {
     "generated_at": "now",
+    "guild_activity": {"days": [], "contributors": []},
     "asks": [],
     "notices": [],
     "ideas": [],

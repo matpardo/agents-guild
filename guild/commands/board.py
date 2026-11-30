@@ -50,6 +50,7 @@ from guild.realm import clientconfig
 
 _ANSWERED_PAGE_SIZE = 10
 _DAILY_TASK_DAYS = 15
+_ADVENTURERS_CONTRIBUTOR = "adventurers"
 
 _STYLES = {
     "bold": "1",
@@ -1103,9 +1104,20 @@ def _count_on_local_day(counts, iso_text):
         counts[day] += 1
 
 
-def _daily_tasks(conn, now, party_name):
+def _window_days(now):
     today = now.astimezone().date()
-    days = [today - timedelta(days=offset) for offset in range(_DAILY_TASK_DAYS - 1, -1, -1)]
+    return [today - timedelta(days=offset) for offset in range(_DAILY_TASK_DAYS - 1, -1, -1)]
+
+
+def _session_event_days(event_rows, days):
+    session_events = dict.fromkeys(days, 0)
+    for row in event_rows:
+        _count_on_local_day(session_events, row["ts"])
+    return session_events
+
+
+def _daily_tasks(conn, now, party_name):
+    days = _window_days(now)
     created = dict.fromkeys(days, 0)
     done = dict.fromkeys(days, 0)
     rows = conn.execute(
@@ -1117,13 +1129,11 @@ def _daily_tasks(conn, now, party_name):
         _count_on_local_day(created, row["created_at"])
         if row["state"] == "done":
             _count_on_local_day(done, row["updated_at"])
-    session_events = dict.fromkeys(days, 0)
     event_rows = conn.execute(
         "SELECT ts FROM events WHERE party = ? AND session_id IS NOT NULL AND ts >= ?",
         (party_name, timeutil.to_iso(now - timedelta(days=_DAILY_TASK_DAYS))),
     ).fetchall()
-    for row in event_rows:
-        _count_on_local_day(session_events, row["ts"])
+    session_events = _session_event_days(event_rows, days)
     start_day = _party_start_day(conn, party_name)
     return [
         {
@@ -1135,6 +1145,46 @@ def _daily_tasks(conn, now, party_name):
         }
         for day in days
     ]
+
+
+def _guild_activity(ctx):
+    days = _window_days(ctx.now)
+    created = dict.fromkeys(days, 0)
+    done_by_contributor = {}
+    rows = ctx.conn.execute(
+        "SELECT t.state, t.created_at, t.updated_at, q.party FROM quest_tasks t JOIN quests q ON q.slug = t.quest"
+    ).fetchall()
+    for row in rows:
+        _count_on_local_day(created, row["created_at"])
+        if row["state"] != "done":
+            continue
+        contributor = row["party"] if row["party"] is not None else _ADVENTURERS_CONTRIBUTOR
+        counts = done_by_contributor.setdefault(contributor, dict.fromkeys(days, 0))
+        _count_on_local_day(counts, row["updated_at"])
+    event_rows = ctx.conn.execute(
+        "SELECT ts FROM events WHERE session_id IS NOT NULL AND ts >= ?",
+        (timeutil.to_iso(ctx.now - timedelta(days=_DAILY_TASK_DAYS)),),
+    ).fetchall()
+    session_events = _session_event_days(event_rows, days)
+    contributors = [
+        {"name": name, "done": [counts[day] for day in days]}
+        for name, counts in done_by_contributor.items()
+        if any(counts.values())
+    ]
+    contributors.sort(key=lambda contributor: (-sum(contributor["done"]), contributor["name"]))
+    return {
+        "days": [
+            {
+                "day": day.isoformat(),
+                "created": created[day],
+                "done": sum(counts[day] for counts in done_by_contributor.values()),
+                "active": session_events[day] > 0,
+                "existed": True,
+            }
+            for day in days
+        ],
+        "contributors": contributors,
+    }
 
 
 def _party_start_day(conn, party_name):
@@ -1168,12 +1218,12 @@ def _daily_cell(day, key):
     return day[key]
 
 
-def _daily_task_lines(painter, days):
+def _daily_task_lines(painter, title, days):
     if not days:
         return []
     cells = [day["day"][8:] for day in days]
     return [
-        painter.paint("TASKS PER DAY · last {} days".format(len(days)), "bold"),
+        painter.paint("{} · last {} days".format(title, len(days)), "bold"),
         "  {:<8}".format("day") + " ".join("{:>3}".format(cell) for cell in cells),
         "  {:<8}".format("created") + " ".join("{:>3}".format(_daily_cell(day, "created")) for day in days),
         "  {:<8}".format("done") + " ".join("{:>3}".format(_daily_cell(day, "done")) for day in days),
@@ -1183,6 +1233,21 @@ def _daily_task_lines(painter, days):
         ),
         "",
     ]
+
+
+def _guild_activity_lines(ctx, painter):
+    activity = _guild_activity(ctx)
+    lines = _daily_task_lines(painter, "GUILD TASKS PER DAY", activity["days"])
+    if not lines:
+        return lines
+    footer = lines.pop()
+    if activity["contributors"]:
+        lines.append("  done by party")
+    for contributor in activity["contributors"]:
+        cells = " ".join("{:>3}".format(n) for n in contributor["done"])
+        lines.append("  {:<8}{}  {}".format("", cells, contributor["name"]))
+    lines.append(footer)
+    return lines
 
 
 def _progress_lines(ctx, painter, party_rows):
@@ -1322,7 +1387,9 @@ def render_board(ctx, party_filter, raid_filter, color, width):
         lines.extend(_raid_next_to_merge_lines(ctx, painter, party_names))
     if party_names is not None:
         lines.extend(_progress_lines(ctx, painter, party_rows))
-        lines.extend(_daily_task_lines(painter, _summed_daily_tasks(ctx, party_rows)))
+        lines.extend(_daily_task_lines(painter, "TASKS PER DAY", _summed_daily_tasks(ctx, party_rows)))
+    else:
+        lines.extend(_guild_activity_lines(ctx, painter))
     lines.extend(render_asks(ctx, party_names, color, width, False))
     lines.extend(_ready_for_you_lines(ctx, painter, party_filter, raid_filter))
     lines.extend(_ready_for_review_lines(ctx, painter, party_filter, raid_filter, party_names))
@@ -1691,6 +1758,7 @@ def board_model(ctx):
         "memory": [
             _memory_item_model(item) for item in memory_commands.all_items(None) if item["party"] in live_party_names
         ],
+        "guild_activity": _guild_activity(ctx),
         "parties": [
             _party_model(ctx, repo_clones, party_row, projects_by_name.get(party_row["project"]))
             for party_row in party_rows

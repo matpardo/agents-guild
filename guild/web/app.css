@@ -1071,6 +1071,112 @@ main.history-main {
   font-weight: 600;
 }
 
+.chart-plot {
+  width: max-content;
+}
+
+.activity-chart {
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.chart-days {
+  display: flex;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.chart-days span {
+  width: 40px;
+  text-align: center;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+
+rect.series-0 {
+  fill: var(--party-0-fg);
+}
+
+.chart-swatch.series-0 {
+  background: var(--party-0-fg);
+}
+
+rect.series-1 {
+  fill: var(--party-1-fg);
+}
+
+.chart-swatch.series-1 {
+  background: var(--party-1-fg);
+}
+
+rect.series-2 {
+  fill: var(--party-2-fg);
+}
+
+.chart-swatch.series-2 {
+  background: var(--party-2-fg);
+}
+
+rect.series-3 {
+  fill: var(--party-3-fg);
+}
+
+.chart-swatch.series-3 {
+  background: var(--party-3-fg);
+}
+
+rect.series-4 {
+  fill: var(--party-4-fg);
+}
+
+.chart-swatch.series-4 {
+  background: var(--party-4-fg);
+}
+
+rect.series-5 {
+  fill: var(--party-5-fg);
+}
+
+.chart-swatch.series-5 {
+  background: var(--party-5-fg);
+}
+
+rect.series-6 {
+  fill: var(--party-6-fg);
+}
+
+.chart-swatch.series-6 {
+  background: var(--party-6-fg);
+}
+
+rect.series-7 {
+  fill: var(--party-7-fg);
+}
+
+.chart-swatch.series-7 {
+  background: var(--party-7-fg);
+}
+
 .quest-title {
   font-weight: 600;
 }

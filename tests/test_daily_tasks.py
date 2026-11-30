@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
+from guild import timeutil
 from guild.commands import board as board_commands
 from tests.test_quest_board import QuestBoardTestCase
 
@@ -118,8 +119,46 @@ class DailyTasksTests(QuestBoardTestCase):
         )
         self.assertNotIn("x", created_line.split()[1:])
 
-    def test_full_board_has_no_daily_rows(self):
-        self.assertNotIn("TASKS PER DAY", self.board([]))
+    def guild_activity(self):
+        with mock.patch("guild.timeutil.utcnow", return_value=_NOW):
+            return board_commands.board_model(self.ctx())["guild_activity"]
+
+    def add_partyless_quest(self):
+        self.ok(
+            ["quest", "add", "loose", "--open", "--no-epic", "--title", "loose", "--tasks", "T01", "--titles", "one"],
+            None,
+        )
+        self.ctx().conn.execute(
+            "UPDATE quest_tasks SET state = 'done', updated_at = ? WHERE quest = 'loose'", (timeutil.to_iso(_NOW),)
+        )
+        self.ctx().conn.commit()
+
+    def test_full_board_prints_guild_rows_and_a_done_row_per_contributor(self):
+        out = self.board([])
+        self.assertIn("GUILD TASKS PER DAY · last 15 days", out)
+        lines = out.splitlines()
+        done_line = next(line for line in lines if line.strip().startswith("done "))
+        self.assertEqual(done_line.split()[1:], ["-"] * 11 + ["1", "-", "-", "1"])
+        by_party = lines.index("  done by party")
+        self.assertEqual(lines[by_party + 1].split()[-1], "alpha")
+        self.assertEqual(lines[by_party + 1].split()[:-1], ["0"] * 11 + ["1", "0", "0", "1"])
+
+    def test_guild_activity_counts_closed_party_and_partyless_tasks(self):
+        self.ctx().conn.execute("UPDATE parties SET state = 'closed' WHERE name = 'alpha'")
+        self.add_partyless_quest()
+        activity = self.guild_activity()
+        self.assertEqual(sum(day["done"] for day in activity["days"]), 3)
+        self.assertTrue(all(day["existed"] for day in activity["days"]))
+        self.assertEqual([c["name"] for c in activity["contributors"]], ["alpha", "adventurers"])
+
+    def test_guild_activity_contributors_sorted_by_total_then_name_and_skip_zero(self):
+        self.add_partyless_quest()
+        self.ctx().conn.execute("UPDATE quest_tasks SET updated_at = '2020-01-01T00:00:00Z' WHERE quest = 'loose'")
+        self.ctx().conn.commit()
+        activity = self.guild_activity()
+        self.assertEqual([c["name"] for c in activity["contributors"]], ["alpha"])
+        self.assertEqual(sum(activity["contributors"][0]["done"]), 2)
+        self.assertEqual(len(activity["contributors"][0]["done"]), 15)
 
 
 class ProgressLinesTests(DailyTasksTests):

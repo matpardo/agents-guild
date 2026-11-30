@@ -200,6 +200,7 @@ class BoardEndpointTests(WebServerTestCase):
                 "new_notice_count",
                 "parties",
                 "drift",
+                "guild_activity",
                 "raids",
                 "merge_queues",
                 "ready_for_you",
