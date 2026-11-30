@@ -3115,6 +3115,43 @@ realmDoctorLines: [],
     section.appendChild(list);
   }
 
+  function renderReviewStatePill(humanState) {
+    var pill = classedText("span", humanState, "pill queue-state-" + humanState.split(" ")[0]);
+    return explain(pill, "queueState", humanState);
+  }
+
+  function renderReviewItem(item) {
+    var row = el("li");
+    row.className = "ready-item";
+    row.appendChild(link(item.url, item.ref));
+    row.appendChild(textEl("span", item.title));
+    row.appendChild(textEl("span", item.owner));
+    row.appendChild(renderReviewStatePill(item.human_state));
+    if (item.checks) {
+      row.appendChild(classedText("span", item.checks, "muted"));
+    }
+    var notes = el("div");
+    notes.className = "ready-notes";
+    item.missing.forEach(function (text) {
+      notes.appendChild(classedText("p", "missing: " + text, "muted"));
+    });
+    row.appendChild(notes);
+    return row;
+  }
+
+  function renderReadyForReview(items) {
+    var section = document.getElementById("ready-for-review");
+    clear(section);
+    section.appendChild(textEl("h2", "ready for review (" + items.length + ")"));
+    if (items.length === 0) {
+      section.appendChild(textEl("p", "no Ready PR waits for review"));
+      return;
+    }
+    var list = el("ol");
+    appendAll(list, items.map(renderReviewItem));
+    section.appendChild(list);
+  }
+
   function renderMergeQueues(queues, highlightParty) {
     var section = document.getElementById("merge-queues");
     clear(section);
@@ -3996,6 +4033,9 @@ realmDoctorLines: [],
       ready_for_you: data.ready_for_you.filter(function (item) {
         return item.party === state.partyFilter;
       }),
+      ready_for_review: data.ready_for_review.filter(function (item) {
+        return item.party === state.partyFilter;
+      }),
     };
   }
 
@@ -4057,6 +4097,9 @@ realmDoctorLines: [],
       }),
       ready_for_you: data.ready_for_you.filter(function (item) {
         return item.scopes.indexOf(scope) !== -1;
+      }),
+      ready_for_review: data.ready_for_review.filter(function (item) {
+        return members.indexOf(item.party) !== -1;
       }),
     };
   }
@@ -4673,7 +4716,7 @@ realmDoctorLines: [],
   }
 
   var VIEW_SECTIONS = {
-    "needs-you": ["asks", "ready-for-you", "answered-asks"],
+    "needs-you": ["asks", "ready-for-you", "ready-for-review", "answered-asks"],
     party: ["asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"],
     raid: ["asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"],
     adventurers: ["adventurers", "health-jobs"],
@@ -4683,7 +4726,7 @@ realmDoctorLines: [],
     overview: ["notices", "raids", "drift", "projects", "realm"],
   };
   var ALL_SECTION_IDS = [
-    "asks", "ready-for-you", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
+    "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
     "memory", "raids", "drift", "projects", "quest-board", "merge-queues", "progress", "daily-tasks", "parties", "realm",
   ];
   var DEFAULT_VIEW = { kind: "needs-you", name: "", hash: "needs-you" };
@@ -4765,6 +4808,7 @@ realmDoctorLines: [],
     return {
       asks: data.asks.length,
       ready: data.ready_for_you.length,
+      review: data.ready_for_review.length,
       blocked: data.blocked.length,
       waitingHuman: waitingHumanParties(data.parties).length,
       ctxHigh: ctxHighCount(data.parties),
@@ -4895,6 +4939,7 @@ realmDoctorLines: [],
     appendAll(counts, [
       needsCount(model.asks, "asks", "asks"),
       needsCount(model.ready, "ready", "ready"),
+      needsCount(model.review, "review", "review"),
       needsCount(model.blocked, "blocked", "blocked"),
       needsCount(model.waitingHuman, "waiting human", "waiting-human"),
       needsCount(model.ctxHigh, "context high", "ctx-high"),
@@ -5049,6 +5094,7 @@ realmDoctorLines: [],
       onlyIfChanged
     );
     renderSection("ready", [filtered.ready_for_you], renderReadyForYou, onlyIfChanged);
+    renderSection("ready-review", [filtered.ready_for_review], renderReadyForReview, onlyIfChanged);
     renderSection("notices", [filtered.notices, filtered.projects, filtered.raids], renderNotices, onlyIfChanged);
     renderSection(
       "ideas",

@@ -1252,10 +1252,19 @@ def _solo_ready_model(entry):
     }
 
 
-def _ready_for_you_lines(ctx, painter, party_filter, raid_filter):
+def _live_scopes(ctx):
     party_rows = ctx.conn.execute("SELECT name FROM parties WHERE state != 'closed'").fetchall()
-    scopes = merge_queue_commands.board_scopes(ctx.conn, ctx.now, {row["name"] for row in party_rows})
-    items = merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, scopes)
+    return merge_queue_commands.board_scopes(ctx.conn, ctx.now, {row["name"] for row in party_rows})
+
+
+def _ready_for_you_refs(ctx):
+    items = merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, _live_scopes(ctx))
+    solo = _solo_ready_items(ctx, None, None)
+    return {item["ref"] for item in items} | {entry["ref"] for entry in solo}
+
+
+def _ready_for_you_lines(ctx, painter, party_filter, raid_filter):
+    items = merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, _live_scopes(ctx))
     if party_filter is not None:
         items = [item for item in items if item["party"] == party_filter]
     if raid_filter is not None:
@@ -1268,6 +1277,25 @@ def _ready_for_you_lines(ctx, painter, party_filter, raid_filter):
         lines.extend(_ready_item_lines(painter, item))
     for entry in solo:
         lines.extend(painter.wrap("{} {} · from {}".format(entry["ref"], entry["title"], entry["name"]), "  "))
+    lines.append("")
+    return lines
+
+
+def _ready_for_review_lines(ctx, painter, party_filter, raid_filter, party_names):
+    items = merge_queue_commands.ready_for_review(ctx.conn, ctx.projects_dir, _ready_for_you_refs(ctx))
+    if party_filter is not None:
+        items = [item for item in items if item["party"] == party_filter]
+    if raid_filter is not None:
+        items = [item for item in items if item["party"] in party_names]
+    if not items:
+        return [painter.paint("READY FOR REVIEW · nothing", "green"), ""]
+    lines = [painter.paint("READY FOR REVIEW · {}".format(len(items)), "bold")]
+    for item in items:
+        head = "{} {} · {} · {}".format(item["ref"], item["title"], item["owner"], item["human_state"])
+        lines.extend(painter.wrap(head, "  "))
+        if item["missing"]:
+            missing = painter.wrap("missing: {}".format("; ".join(item["missing"])), "    ")
+            lines.extend(painter.paint(line, "dim") for line in missing)
     lines.append("")
     return lines
 
@@ -1297,6 +1325,7 @@ def render_board(ctx, party_filter, raid_filter, color, width):
         lines.extend(_daily_task_lines(painter, _summed_daily_tasks(ctx, party_rows)))
     lines.extend(render_asks(ctx, party_names, color, width, False))
     lines.extend(_ready_for_you_lines(ctx, painter, party_filter, raid_filter))
+    lines.extend(_ready_for_review_lines(ctx, painter, party_filter, raid_filter, party_names))
     lines.extend(_notices_section(ctx, painter, notice_rows))
     projects_by_name = {project["name"]: project for project in config.load_all_projects(ctx.projects_dir)}
     repo_clones = localbase.repo_clones(projects_by_name.values())
@@ -1643,6 +1672,9 @@ def board_model(ctx):
     live_party_names = {row["name"] for row in party_rows}
     live_ids = session_info.live_session_ids(ctx.sessions_dir)
     scopes = merge_queue_commands.board_scopes(ctx.conn, ctx.now, live_party_names)
+    ready_for_you = merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, scopes) + [
+        _solo_ready_model(entry) for entry in solo_players.ready_to_merge(ctx.conn, projects_by_name)
+    ]
     return {
         "generated_at": timeutil.to_iso(ctx.now),
         "asks": [_ask_model(ctx.conn, row) for row in ask_rows],
@@ -1667,8 +1699,10 @@ def board_model(ctx):
         "drift": [drift_commands.board_findings(ctx, project_name) for project_name in project_names],
         "raids": _raid_models(ctx.conn, ctx.now),
         "merge_queues": merge_queue_commands.board_models(ctx.projects_dir, ctx.now, scopes),
-        "ready_for_you": merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, scopes)
-        + [_solo_ready_model(entry) for entry in solo_players.ready_to_merge(ctx.conn, projects_by_name)],
+        "ready_for_you": ready_for_you,
+        "ready_for_review": merge_queue_commands.ready_for_review(
+            ctx.conn, ctx.projects_dir, {item["ref"] for item in ready_for_you}
+        ),
         "solo_pending": solo_players.needs_human(ctx.conn, ctx.now, projects_by_name, live_ids),
         "projects": _project_models(ctx, party_rows, projects_by_name),
         "bases": _bases_model(ctx, [projects_by_name[name] for name in sorted(projects_by_name)]),

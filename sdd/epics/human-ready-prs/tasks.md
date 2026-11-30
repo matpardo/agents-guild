@@ -111,3 +111,14 @@ updated: 2026-10-24
 - [x] ready-check picks up comments posted after the last sync; on a `gh` failure it prints `note: state as of last sync` and keeps the stored state.
 - [x] Unread comments are a gate: ready-check exits 1 and the web detail lists it; `pr ack` clears it.
 - [x] The web never calls `gh` and shows the ack button only when comments are unread.
+
+## T11 — Ready for review list in needs you
+
+**Depends on:** T08
+**Status:** [x] done
+
+**What:** The board (CLI and web) lists every open Ready tracked PR under "ready for review", right after "ready for you" and without the PRs already there, each with its owner (party, adventurer or solo player), its state and what is missing.
+
+**Acceptance:**
+- [x] Drafts, merged and closed PRs and the PRs of "ready for you" are left out; Ready PRs that cannot merge yet are listed with what is missing.
+- [x] CLI and web show the same PRs, honor the party and raid filters, and the web sidebar counts them.

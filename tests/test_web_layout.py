@@ -22,6 +22,7 @@ class BoardLayoutTests(unittest.TestCase):
             [
                 "asks",
                 "ready-for-you",
+                "ready-for-review",
                 "answered-asks",
                 "merge-queues",
                 "progress",

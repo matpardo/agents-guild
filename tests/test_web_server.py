@@ -203,6 +203,7 @@ class BoardEndpointTests(WebServerTestCase):
                 "raids",
                 "merge_queues",
                 "ready_for_you",
+                "ready_for_review",
                 "blocked",
                 "projects",
                 "bases",
