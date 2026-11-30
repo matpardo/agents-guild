@@ -153,7 +153,7 @@ class DailyTasksTests(QuestBoardTestCase):
 
     def test_guild_activity_contributors_sorted_by_total_then_name_and_skip_zero(self):
         self.add_partyless_quest()
-        self.ctx().conn.execute("UPDATE quest_tasks SET updated_at = '2020-01-01T00:00:00Z' WHERE quest = 'loose'")
+        self.ctx().conn.execute("UPDATE quest_tasks SET updated_at = '2020-01-01T00:00:00+00:00' WHERE quest = 'loose'")
         self.ctx().conn.commit()
         activity = self.guild_activity()
         self.assertEqual([c["name"] for c in activity["contributors"]], ["alpha"])
