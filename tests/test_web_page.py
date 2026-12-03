@@ -105,13 +105,22 @@ class HtmlCspComplianceTests(unittest.TestCase):
         self.assertIn('href="/app.css"', index)
         self.assertIn('src="/app.js"', index)
 
+    def test_every_page_loads_the_theme_script_and_has_a_toggle(self):
+        for name in _PAGES:
+            source = (_WEB_DIR / name).read_text()
+            with self.subTest(page=name):
+                self.assertIn('<script src="/theme.js"></script>', source)
+                self.assertIn('id="theme-toggle"', source)
+
 
 class AppCssTests(unittest.TestCase):
     def setUp(self):
         self.source = (_WEB_DIR / "app.css").read_text()
 
-    def test_supports_dark_mode_via_prefers_color_scheme(self):
-        self.assertIn("prefers-color-scheme: dark", self.source)
+    def test_dark_is_the_default_and_light_is_opt_in(self):
+        self.assertNotIn("prefers-color-scheme", self.source)
+        self.assertTrue(self.source.startswith(":root {\n  color-scheme: dark;"))
+        self.assertIn(':root[data-theme="light"] {\n  color-scheme: light;', self.source)
 
     def test_is_responsive_down_to_phone_width(self):
         self.assertIn("@media (max-width:", self.source)

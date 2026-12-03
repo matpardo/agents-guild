@@ -1114,8 +1114,9 @@ realmDoctorLines: [],
     return area;
   }
 
-  function renderActionButton(ask, label, handler) {
+  function renderActionButton(ask, label, variant, handler) {
     var button = textEl("button", label);
+    button.className = variant;
     button.type = "button";
     button.disabled = state.busy[ask.id] === true;
     button.addEventListener("click", handler);
@@ -1138,7 +1139,7 @@ realmDoctorLines: [],
   }
 
   function renderCopyButton(ask, onDone) {
-    var button = renderActionButton(ask, "Copy", function () {
+    var button = renderActionButton(ask, "Copy", "", function () {
       copyShare(ask.share, onDone);
     });
     button.title = "Copy question, context, options and recommendation to paste in a doc or message";
@@ -1161,12 +1162,12 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "ask-actions";
     actions.appendChild(
-      renderActionButton(ask, "Answer", function () {
+      renderActionButton(ask, "Answer", "btn-primary", function () {
         submitAnswer(ask.id);
       })
     );
     actions.appendChild(
-      renderActionButton(ask, "Dismiss", function () {
+      renderActionButton(ask, "Dismiss", "btn-danger", function () {
         submitDismiss(ask.id);
       })
     );
@@ -1721,7 +1722,7 @@ realmDoctorLines: [],
         state.noticeForm.ttl = value;
       })
     );
-    var button = textEl("button", "Create notice");
+    var button = classedText("button", "Create notice", "btn-primary");
     button.type = "button";
     button.disabled = state.noticeFormBusy;
     button.addEventListener("click", postNoticeCreate);
@@ -1905,8 +1906,9 @@ realmDoctorLines: [],
     return area;
   }
 
-  function ideaActionButton(label, busy, handler) {
+  function ideaActionButton(label, variant, busy, handler) {
     var button = textEl("button", label);
+    button.className = variant;
     button.type = "button";
     button.disabled = busy;
     button.addEventListener("click", handler);
@@ -1921,7 +1923,7 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "notice-actions";
     actions.appendChild(
-      ideaActionButton("Add idea", busy, function () {
+      ideaActionButton("Add idea", "btn-primary", busy, function () {
         postIdea("/api/ideas/create", ideaPayload(state.ideaForm), "new", function () {
           state.ideaForm = { title: "", description: "", requester: "", deadline: "", project: "" };
         });
@@ -1972,7 +1974,7 @@ realmDoctorLines: [],
       return item;
     }
     item.appendChild(
-      ideaActionButton("Unlink", busy, function () {
+      ideaActionButton("Unlink", "btn-danger", busy, function () {
         postIdea("/api/ideas/" + idea.id + "/unlink", unlinkPayload, idea.id, function () {});
       })
     );
@@ -2063,7 +2065,7 @@ realmDoctorLines: [],
     var select = renderIdeaLinkSelect(idea, ideaHolderChoices(idea, partyNames, adventurerIds), busy);
     links.appendChild(select);
     links.appendChild(
-      ideaActionButton("Link", select.disabled, function () {
+      ideaActionButton("Link", "btn-primary", select.disabled, function () {
         var choice = state.ideaLinkChoices[idea.id] || select.value;
         postIdea("/api/ideas/" + idea.id + "/link", ideaLinkPayload(choice), idea.id, function () {
           delete state.ideaLinkChoices[idea.id];
@@ -2089,7 +2091,7 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "notice-actions";
     actions.appendChild(
-      ideaActionButton("Edit", busy, function () {
+      ideaActionButton("Edit", "", busy, function () {
         state.ideaDrafts[idea.id] = {
           title: idea.title,
           description: idea.description,
@@ -2100,11 +2102,11 @@ realmDoctorLines: [],
         fetchBoard();
       })
     );
-    actions.appendChild(ideaActionButton("Export", busy, function () {
+    actions.appendChild(ideaActionButton("Export", "", busy, function () {
       exportIdea(idea);
     }));
     actions.appendChild(
-      ideaActionButton("Delete", busy, function () {
+      ideaActionButton("Delete", "btn-danger", busy, function () {
         postIdea("/api/ideas/" + idea.id + "/delete", {}, idea.id, function () {});
       })
     );
@@ -2119,14 +2121,14 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "notice-actions";
     actions.appendChild(
-      ideaActionButton("Save", busy, function () {
+      ideaActionButton("Save", "btn-primary", busy, function () {
         postIdea("/api/ideas/" + idea.id + "/edit", ideaPayload(draft), idea.id, function () {
           delete state.ideaDrafts[idea.id];
         });
       })
     );
     actions.appendChild(
-      ideaActionButton("Cancel", busy, function () {
+      ideaActionButton("Cancel", "", busy, function () {
         delete state.ideaDrafts[idea.id];
         fetchBoard();
       })
@@ -2155,14 +2157,14 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "notice-actions";
     actions.appendChild(
-      ideaActionButton("Unexport", busy, function () {
+      ideaActionButton("Unexport", "", busy, function () {
         postIdea("/api/ideas/" + idea.id + "/unexport", {}, idea.id, function (body) {
           state.ideaNotes.transfer = body.message;
         });
       })
     );
     actions.appendChild(
-      ideaActionButton("Delete", busy, function () {
+      ideaActionButton("Delete", "btn-danger", busy, function () {
         postIdea("/api/ideas/" + idea.id + "/delete", {}, idea.id, function () {});
       })
     );
@@ -2201,7 +2203,7 @@ realmDoctorLines: [],
       ideaTransferRow([
         ideaInput(exportDraft, "transfer", "destination", "text", "export destination", busy),
         ideaProjectSelect(exportDraft, projectNames, busy),
-        ideaActionButton("Export project", busy, function () {
+        ideaActionButton("Export project", "", busy, function () {
           postIdea(
             "/api/ideas/export-project",
             { project: exportDraft.project, destination: exportDraft.destination },
@@ -2218,7 +2220,7 @@ realmDoctorLines: [],
     panel.appendChild(
       ideaTransferRow([
         ideaProjectSelect(importDraft, projectNames, busy),
-        ideaActionButton("Import", busy, function () {
+        ideaActionButton("Import", "", busy, function () {
           var payload = { text: importDraft.text, project: importDraft.project === "" ? null : importDraft.project };
           postIdea("/api/ideas/import", payload, "transfer", function (body) {
             importDraft.text = "";
@@ -2231,7 +2233,7 @@ realmDoctorLines: [],
     panel.appendChild(ideaTextArea(confirmDraft, "confirm", "paste an idea receipt file", busy));
     panel.appendChild(
       ideaTransferRow([
-        ideaActionButton("Confirm export", busy, function () {
+        ideaActionButton("Confirm export", "", busy, function () {
           if (!window.confirm("Delete the exported ideas listed in this receipt? This cannot be undone.")) {
             return;
           }
@@ -2286,7 +2288,7 @@ realmDoctorLines: [],
   function renderAdventurerDismiss(adventurer) {
     var actions = el("div");
     actions.className = "notice-actions";
-    var button = textEl("button", "Dismiss");
+    var button = classedText("button", "Dismiss", "btn-danger");
     button.type = "button";
     button.disabled = state.adventurerBusy[adventurer.id] === true;
     button.addEventListener("click", function () {
@@ -2316,9 +2318,16 @@ realmDoctorLines: [],
     return actions;
   }
 
+  function adventurerStateClass(adventurer) {
+    if (adventurer.stopped_without_report) {
+      return " is-blocked";
+    }
+    return adventurer.state === "done" ? " is-ready" : "";
+  }
+
   function renderAdventurer(adventurer) {
     var article = el("article");
-    article.className = "card adventurer";
+    article.className = "card adventurer" + adventurerStateClass(adventurer);
     article.appendChild(textEl("h3", "adventurer " + adventurer.id + " " + adventurer.job));
     article.appendChild(classedText("p", adventurerMeta(adventurer), "muted"));
     if (adventurer.reason !== null) {
@@ -2576,7 +2585,7 @@ realmDoctorLines: [],
     article.appendChild(textEl("p", item.text));
     var actions = el("div");
     actions.className = "notice-actions";
-    var button = textEl("button", "Remove");
+    var button = classedText("button", "Remove", "btn-danger");
     button.type = "button";
     button.disabled = state.memoryBusy[item.id] === true;
     button.addEventListener("click", function () {
@@ -2708,7 +2717,7 @@ realmDoctorLines: [],
     });
     actions.appendChild(select);
     actions.appendChild(
-      ideaActionButton("Assign", select.disabled, function () {
+      ideaActionButton("Assign", "", select.disabled, function () {
         var party = state.questTakeChoices[quest.slug] || select.value;
         postQuest("/api/quests/" + quest.slug + "/take", { party: party }, quest.slug, function () {
           delete state.questTakeChoices[quest.slug];
@@ -2801,7 +2810,7 @@ realmDoctorLines: [],
     actions.appendChild(questFormInput(form, formKey, "slug", "quest slug", busy));
     actions.appendChild(questFormInput(form, formKey, "title", "title", busy));
     actions.appendChild(
-      ideaActionButton("Create open quest", busy, function () {
+      ideaActionButton("Create open quest", "btn-primary", busy, function () {
         var tids = entry.tasks
           .map(function (task) {
             return task.tid;
@@ -3026,7 +3035,7 @@ realmDoctorLines: [],
     }
     if (depth === 0 && dungeon.state === "open") {
       row.appendChild(
-        ideaActionButton("Unlink", busy, function () {
+        ideaActionButton("Unlink", "btn-danger", busy, function () {
           postDungeon(
             "/api/dungeons/" + dungeon.slug + "/unlink",
             { ref: node.kind + ":" + node.ref },
@@ -3066,7 +3075,7 @@ realmDoctorLines: [],
     actions.appendChild(questFormInput(form, "link-" + dungeon.slug, "ref", "kind:ref", busy));
     actions.appendChild(questFormInput(form, "link-" + dungeon.slug, "note", "note (items)", busy));
     actions.appendChild(
-      ideaActionButton("Link piece", busy, function () {
+      ideaActionButton("Link piece", "btn-primary", busy, function () {
         var payload = { ref: form.ref, note: form.note === "" ? null : form.note };
         postDungeon("/api/dungeons/" + dungeon.slug + "/link", payload, dungeon.slug, function () {
           delete state.dungeonForms["link-" + dungeon.slug];
@@ -3084,7 +3093,7 @@ realmDoctorLines: [],
 
   function renderDungeonClear(dungeon) {
     var busy = state.dungeonBusy[dungeon.slug] === true;
-    return ideaActionButton("Clear dungeon", busy, function () {
+    return ideaActionButton("Clear dungeon", "btn-danger", busy, function () {
       var open = dungeonOpenPieces(dungeon);
       if (open > 0 && !window.confirm("Clear " + dungeon.slug + " with " + open + " open pieces?")) {
         return;
@@ -3180,7 +3189,7 @@ realmDoctorLines: [],
       actions.appendChild(questFormInput(form, "add", field, field.replace("_", " "), busy));
     });
     actions.appendChild(
-      ideaActionButton("Add dungeon", busy || projectNames.length === 0, function () {
+      ideaActionButton("Add dungeon", "btn-primary", busy || projectNames.length === 0, function () {
         var payload = {
           project: form.project || projectNames[0],
           slug: form.slug,
@@ -3851,9 +3860,18 @@ realmDoctorLines: [],
     return checks;
   }
 
+  var PR_STATE_CLASSES = {
+    "fixes-main": "is-blocked",
+    "needs-ask-answer": "is-blocked",
+    "blocked-external": "is-blocked",
+    converging: "is-waiting",
+    "needs-human-pr-review": "is-waiting",
+    ready: "is-ready",
+  };
+
   function renderPr(pr) {
     var row = el("li");
-    row.className = "pr";
+    row.className = PR_STATE_CLASSES[pr.lifecycle] ? "pr " + PR_STATE_CLASSES[pr.lifecycle] : "pr";
     row.appendChild(link(pr.url, pr.repo + "#" + pr.number));
     var lifecycle = textEl("span", pr.lifecycle);
     lifecycle.className = "pill lifecycle-" + pr.lifecycle;
@@ -3963,7 +3981,7 @@ realmDoctorLines: [],
     appendAll(forceLabel, [force, textEl("span", "force")]);
     controls.appendChild(forceLabel);
     controls.appendChild(
-      ideaActionButton("Discard", false, function () {
+      ideaActionButton("Discard", "btn-danger", false, function () {
         var reason = window.prompt("Why is " + task.tid + " discarded?");
         if (reason === null || reason.trim() === "") {
           return;
@@ -3987,7 +4005,7 @@ realmDoctorLines: [],
     item.appendChild(head);
     item.appendChild(classedText("p", "discarded by " + task.by + " on " + shortLocalDate(task.at) + ": " + task.reason, "muted"));
     item.appendChild(
-      ideaActionButton("Restore", false, function () {
+      ideaActionButton("Restore", "", false, function () {
         postTaskDiscard(quest.slug, task.tid, "restore", {});
       })
     );
@@ -4092,7 +4110,7 @@ realmDoctorLines: [],
     var actions = el("div");
     actions.className = "notice-actions";
     actions.appendChild(
-      ideaActionButton("Release", state.questBusy[quest.slug] === true, function () {
+      ideaActionButton("Release", "", state.questBusy[quest.slug] === true, function () {
         postQuest("/api/quests/" + quest.slug + "/release", {}, quest.slug, function () {});
       })
     );
@@ -4375,7 +4393,7 @@ realmDoctorLines: [],
 
   function renderParty(party) {
     var details = el("details");
-    details.className = "party";
+    details.className = party.stopped_without_report ? "party is-blocked" : "party";
     details.open = partyOpen(party.name);
     details.addEventListener("toggle", function () {
       state.openParties[party.name] = details.open;
@@ -5603,8 +5621,11 @@ realmDoctorLines: [],
     section.appendChild(textEl("h2", "bases"));
     bases.forEach(function (entry) {
       var line = el("p");
+      line.className = "base-row";
       var pillClass = entry.paused ? "pill lifecycle-blocked-external" : "pill res-" + (entry.warn ? "warn" : "ok");
-      line.appendChild(classedText("span", entry.text, pillClass));
+      var pill = classedText("span", entry.text, pillClass);
+      pill.title = entry.text;
+      line.appendChild(pill);
       var action = entry.paused ? "resume" : "pause";
       var button = textEl("button", action);
       button.type = "button";
@@ -5691,9 +5712,17 @@ realmDoctorLines: [],
   function loadBoard(onlyIfChanged) {
     apiGet(BOARD_URL)
       .then(function (response) {
+        if (!response.ok) {
+          document.getElementById("generated-at").textContent =
+            response.status === 403 ? NO_SESSION_MESSAGE : "board unavailable (" + response.status + ")";
+          return null;
+        }
         return response.json();
       })
       .then(function (data) {
+        if (data === null) {
+          return;
+        }
         render(data, onlyIfChanged);
       })
       .catch(function (error) {

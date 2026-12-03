@@ -1027,7 +1027,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 - PR links open `https://github.com/<repo>/pull/<n>` in a new tab. PR cards show review pills (`N unresolved threads`, `changes requested`, `behind base`, `merge conflict`, the same reasons as the merge queue) and `on <base>` when the PR targets a branch other than `main` or `master`. A task links to its tracker card when the project configures `tracker.browse_url` (see [Configuration](configuration.md)).
 - A "bases" section ([`guild base`](#guild-base)) and a collapsible "resources" section at the bottom ([`guild resources`](#guild-resources)).
 
-**Colors.** CSS classes only (no inline style), with light and dark variants through `prefers-color-scheme`. Text labels stay, so color is never the only signal.
+**Colors.** CSS classes only (no inline style), dark by default, with a light variant. The button beside the page title (`light` / `dark`) switches theme on every page and remembers the choice in the browser (`localStorage` key `guild-theme`). Text labels stay, so color is never the only signal. Buttons, inputs and selects share one themed style; primary actions (Answer, Add, Link, Create) are filled and destructive ones (Dismiss, Delete, Unlink, Clear dungeon) are outlined red. Party, adventurer and PR cards get a left accent by state: red blocked, amber waiting, green ready.
 
 - PR lifecycle badge: `converging` amber, `ready` green, `draft` gray, `merged` purple, `closed` muted gray. The type is a neutral gray chip next to it.
 - Urgency marks and human flags: `fixes-main` red, `fixes-flaky` blue, `needs-ask-answer` red, `needs-human-pr-review` amber.

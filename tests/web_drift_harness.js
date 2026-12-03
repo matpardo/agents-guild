@@ -47,19 +47,21 @@ async function openDetails(root, summaries) {
     }
   }
 }
-async function render({ src, data, hash, outId, mode, responses, open, click, change, steps, token }) {
+async function render({ src, data, hash, outId, mode, responses, open, click, change, steps, token, boardStatus, theme }) {
   byId = {};
   const doc = {
-    getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : "div")),
+    getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : id === "theme-toggle" ? "button" : "div")),
     createElement: mk, createElementNS: (ns, tag) => svgNode(tag), createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
     addEventListener: (n, f) => { doc.h = f; },
-    activeElement: null, querySelector: () => null, querySelectorAll: () => [],
+    documentElement: mk("html"), activeElement: null, querySelector: () => null, querySelectorAll: () => [],
   };
   const intervals = [];
   const clipboardWrites = [];
+  let storedTheme = null;
   const ctx = { document: doc, window: {}, SVGLength: { SVG_LENGTHTYPE_PX }, location: { hash }, addEventListener(n, f) { ctx.hashchange = f; }, console, Blob: class { constructor(parts) { this.text = parts[0]; } }, ClipboardItem: class { constructor(items) { this.items = items; } },
     navigator: { clipboard: { write: (items) => { clipboardWrites.push(items[0].items); return Promise.resolve(); } } }, setInterval(f) { intervals.push(f); }, setTimeout() {}, sessionStorage: { getItem: () => token || null },
-    fetch: (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? data : { token: "t" }) }) };
+    localStorage: { getItem: () => theme || null, setItem: (k, v) => { storedTheme = k + "=" + v; } },
+    fetch: (url) => Promise.resolve({ ok: !(url === "/api/board" && boardStatus), status: url === "/api/board" && boardStatus ? boardStatus : 200, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? (boardStatus ? { error: "forbidden" } : data) : { token: "t" }) }) };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
@@ -85,6 +87,7 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     await tick();
   }
   if (mode === "clipboard") return JSON.stringify(Object.keys(clipboardWrites[0] || {}).sort().map((type) => [type, clipboardWrites[0][type].text]));
+  if (mode === "theme") return JSON.stringify({ theme: doc.documentElement.dataset.theme, stored: storedTheme, label: out._text });
   if (mode === "hash") return ctx.location.hash;
   if (mode === "hidden") return JSON.stringify(Object.keys(byId).filter((id) => byId[id].hidden === true).sort());
   return mode === "tree" ? JSON.stringify(tree(out)) : out.textContent;
