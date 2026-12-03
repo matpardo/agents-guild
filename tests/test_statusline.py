@@ -29,6 +29,12 @@ class StatuslineTests(GuildTestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, "")
 
+    def test_unbound_session_shows_project_of_its_folder(self):
+        repo_dir = self.register_project("acme", ["acme/app"])
+        code, out, err = self.run_cli(["statusline", "--session", "sess-9"], None, repo_dir)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "acme")
+
     def test_shows_open_asks_and_notices(self):
         repo_dir = self.register_project("acme", ["acme/app"])
         self.run_cli(
@@ -63,25 +69,25 @@ class StatuslineIdentityTests(GuildTestCase):
         return out.strip()
 
     def test_solo_bound_shows_generation_only(self):
-        self.assertEqual(self._statusline("sess-1"), "g1")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · g1")
 
     def test_solo_bound_appends_pending_parts_after_generation(self):
         self.run_cli(["notice", "create", "pipeline down", "--to", "guild", "--ttl", "2h"], None, None)
-        self.assertEqual(self._statusline("sess-1"), "g1 · 1 notice")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · g1 · 1 notice")
 
     def test_member_shows_raid_name(self):
         self.run_cli(["raid", "join", "infra", "--ttl", "2h"], "sess-1", self.repo_dir)
-        self.assertEqual(self._statusline("sess-1"), "⚔ infra · g1")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · ⚔ infra · g1")
 
     def test_paused_raid_shows_pause_marker(self):
         self.run_cli(["raid", "join", "infra", "--ttl", "2h"], "sess-1", self.repo_dir)
         self.run_cli(["raid", "pause", "infra"], "sess-1", self.repo_dir)
-        self.assertEqual(self._statusline("sess-1"), "⚔ infra ⏸ · g1")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · ⚔ infra ⏸ · g1")
 
     def test_multiple_raids_are_sorted_and_comma_joined(self):
         self.run_cli(["raid", "join", "zeta", "--ttl", "2h"], "sess-1", self.repo_dir)
         self.run_cli(["raid", "join", "infra", "--ttl", "2h"], "sess-1", self.repo_dir)
-        self.assertEqual(self._statusline("sess-1"), "⚔ infra, zeta · g1")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · ⚔ infra, zeta · g1")
 
     def test_unbound_session_is_unchanged(self):
         self.assertEqual(self._statusline("sess-unbound"), "")
@@ -129,9 +135,9 @@ class StatuslineBlockedTests(GuildTestCase):
 
     def test_counts_blocked_parties(self):
         self._block("sess-2")
-        self.assertEqual(self._statusline("sess-1"), "g1 · ⏸1 blocked")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · g1 · ⏸1 blocked")
         self._block("sess-1")
-        self.assertEqual(self._statusline("sess-1"), "g1 · ⏸2 blocked")
+        self.assertEqual(self._statusline("sess-1"), "acme/alpha · g1 · ⏸2 blocked")
 
     def test_closed_party_not_counted(self):
         self._block("sess-2")

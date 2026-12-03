@@ -1171,7 +1171,7 @@ guild hook subagent-start  # marks a running subagent
 guild hook subagent-stop
 guild hook pre-compact     # records the context percentage before an automatic compaction; bound sessions get summary instructions
 guild inbox --since-last
-guild statusline --session <id> [--ctx <pct>]   # bound: [⚔ <raid>[ ⏸], ...] · g<N> · ⚑<n> asks · <n> notices · ⏸<n> blocked
+guild statusline --session <id> [--ctx <pct>]   # bound: <project>/<party> · [⚔ <raid>[ ⏸], ...] · g<N> · ⚑<n> asks · <n> notices · ⏸<n> blocked; unbound: <project of the folder> first
 ```
 
 ### Data commands
