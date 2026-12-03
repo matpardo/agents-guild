@@ -6,6 +6,7 @@ from guild.errors import GuildError
 NOTICE_TEXT_MAX_LENGTH = 500
 ASK_QUESTION_MAX_LENGTH = 300
 IDEA_TITLE_MAX_LENGTH = 200
+DUNGEON_TEXT_MAX_LENGTH = 300
 ADVENTURER_JOB_MAX_LENGTH = 200
 REASON_MAX_LENGTH = 300
 IDEA_DESCRIPTION_MAX_LENGTH = 2000
@@ -22,7 +23,7 @@ BROADCAST_REMINDER = (
 )
 
 LOCAL_ONLY_REMINDER = (
-    "guild is local and optional: never mention guild, ask #N, notice #N, party, raid or quest"
+    "guild is local and optional: never mention guild, ask #N, notice #N, party, raid, quest or dungeon"
     ' in PRs, comments, commits, sdd-docs or cards; cite a decision as "decisión del dev" with its date'
 )
 

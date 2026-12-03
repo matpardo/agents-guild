@@ -49,6 +49,21 @@ Guild finds out who is acting from the session, not from a login.
 
 **Names.** Party, quest and project names are validated against a slug rule (`^[A-Za-z0-9][A-Za-z0-9._-]*$`, no `..` anywhere) before they can become a filesystem path (handoff files, project config files). This is defense against path traversal, not an identity boundary. A party name is never reused: `party start` and `adventurer promote` refuse a name that any party ever had, closed parties included, so a name always means one party and its history (tasks per day, leaders, events).
 
+## Dungeons
+
+A dungeon is a long-lived tracker for one large effort that spans several quests, epics, tasks, PRs and cards, often across parties and over weeks. It links pieces and shows their state in one place. It never assigns work, takes a task or writes SDD files or tracker cards.
+
+- **Pieces.** `quest`, `epic`, `task`, `pr`, `card` and `item`. A `task:<head>/<tid>` ref resolves `<head>` as a quest first, then as an epic of the dungeon's project. An item is a free note with a manual state: `todo`, `doing`, `waiting` or `done`. It is the only state a dungeon owns.
+- **States.** Every piece shows one of `done`, `doing`, `blocked`, `waiting`, `todo` or `unknown`. A piece that no longer exists is `unknown`.
+  - Task: a quest task maps `done`, `active` to doing, `blocked`, `queued` to todo; a discarded one is unknown. An SDD task covered by a quest takes the state and owner of the quest task; otherwise it is done when the SDD says so, else todo.
+  - Quest: done when finished, else the roll-up of its tasks (all done is done, any doing is doing, any blocked is blocked, some done is doing, else todo). Its children are its tasks and the PRs tracked on it.
+  - Epic: the same roll-up over its SDD tasks.
+  - PR: merged is done, closed without merge is unknown, a manual external block is blocked, draft and converging are doing, ready is waiting.
+  - Card: the status category of the synced card: done is done, new is todo, anything else is doing.
+- **Owner.** The party of a quest, task or PR, `adventurer <n>` for a task or PR an adventurer holds, or none. A quest, epic, task or PR that is not done and has no owner counts as `no owner` in the progress line. Items and cards have no owner and never count.
+- **Asks and next step.** Open asks that reference a task, PR or card show as `ask #n`; a quest or epic shows its children's asks. The next step is the blocked reason, else the open asks, else what a PR waits on.
+- **Cleared.** `guild dungeon clear` ends a dungeon and freezes it.
+
 ## Quest board
 
 Plan work before any party exists. `guild quest add <slug> --open ...` creates a quest with no party, from the human's terminal, a party or an adventurer. It runs the same checks as a plain `quest add`: the epic and tasks must be synced, and a task another quest, claim or adventurer holds is refused. A task inside an open quest counts as taken for every other quest, `task add` and claim.

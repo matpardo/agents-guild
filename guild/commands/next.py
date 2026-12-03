@@ -1,4 +1,4 @@
-from guild import raid_members, work_queue
+from guild import dungeon_tree, raid_members, work_queue
 from guild.commands import drift as drift_commands
 from guild.commands import pr as pr_commands
 
@@ -31,14 +31,18 @@ def _done_line(conn, project, party):
 def _open_quest_lines(conn, project):
     if project is None:
         return []
+    dungeons = dungeon_tree.dungeons_by_quest(conn)
     rows = conn.execute(
         "SELECT slug, title, left_by FROM quests WHERE project = ? AND party IS NULL AND state = 'active'"
         " ORDER BY rowid ASC",
         (project,),
     ).fetchall()
     return [
-        "open quest {} — {} ({})".format(
-            row["slug"], row["title"], "no author" if row["left_by"] is None else "left by {}".format(row["left_by"])
+        "open quest {} — {} ({}){}".format(
+            row["slug"],
+            row["title"],
+            "no author" if row["left_by"] is None else "left by {}".format(row["left_by"]),
+            dungeon_tree.quest_tag(dungeons, row["slug"]),
         )
         for row in rows
     ]

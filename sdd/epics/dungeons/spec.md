@@ -34,7 +34,7 @@ A large effort spans several quests, epics, tasks, PRs and cards, often across p
 ## Success criteria
 
 - [x] A party can order its quests and `guild next` follows the order.
-- [ ] A dungeon links pieces of every kind from the CLI.
+- [x] A dungeon links pieces of every kind from the CLI.
 - [ ] The web board shows the dungeon tree.
 
 ## Security and data
