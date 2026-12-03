@@ -1792,6 +1792,7 @@ def board_model(ctx):
         "project_names": sorted(projects_by_name),
         "quest_boards": quest_board.models(ctx, projects_by_name),
         "dungeons": dungeon_tree.models(ctx.conn, projects_by_name),
+        "dungeon_suggestions": dungeon_tree.suggestion_models(ctx.conn, projects_by_name),
         "realm": _realm_model(),
         "guild_name": config.load_global(paths.global_config_path()).get("name"),
         "version": version.describe(version.REPO_ROOT),

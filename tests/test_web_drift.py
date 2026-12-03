@@ -138,6 +138,7 @@ _BOARD = {
     "projects": [],
     "quest_boards": [],
     "dungeons": [],
+    "dungeon_suggestions": [],
     "realm": None,
     "new_notice_count": 0,
     "raids": [{"name": "r", "members": ["c"]}],
@@ -2360,10 +2361,10 @@ _DUNGEON = {
 }
 
 
-def _render_dungeons(dungeons, mode, **extra):
+def _render_dungeons(dungeons, mode, suggestions=(), **extra):
     request = {
         "src": str(_APP_JS_PATH),
-        "data": dict(_BOARD, dungeons=dungeons, project_names=["acme"]),
+        "data": dict(_BOARD, dungeons=dungeons, project_names=["acme"], dungeon_suggestions=list(suggestions)),
         "hash": "#dungeons",
         "outId": "dungeons",
         "mode": mode,
@@ -2375,6 +2376,21 @@ def _render_dungeons(dungeons, mode, **extra):
 class WebDungeonBehaviorTests(unittest.TestCase):
     def _text(self, **extra):
         return _render_dungeons([_DUNGEON], "text", **extra)
+
+    def test_suggestions_show_without_dungeons(self):
+        text = _render_dungeons(
+            [], "text", [{"project": "acme", "lines": ["possible dungeon: epic e spans parties a, b"]}]
+        )
+        self.assertIn("possible dungeon: epic e spans parties a, b", text)
+
+    def test_suggestions_show_with_dungeons_and_stay_literal(self):
+        suggestion = [{"project": "acme", "lines": ["ungrouped loose work: quest <b>x</b> (1 task)"]}]
+        self.assertIn("quest <b>x</b> (1 task)", _render_dungeons([_DUNGEON], "text", suggestion))
+        tags = {node["tag"] for node in _flatten(json.loads(_render_dungeons([_DUNGEON], "tree", suggestion)))}
+        self.assertNotIn("b", tags)
+
+    def test_no_suggestions_render_nothing_extra(self):
+        self.assertNotIn("possible dungeon", _render_dungeons([], "text"))
 
     def test_free_text_stays_literal(self):
         rendered = _render_dungeons([_DUNGEON], "tree")

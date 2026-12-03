@@ -63,6 +63,7 @@ A dungeon is a long-lived tracker for one large effort that spans several quests
 - **Owner.** The party of a quest, task or PR, `adventurer <n>` for a task or PR an adventurer holds, or none. A quest, epic, task or PR that is not done and has no owner counts as `no owner` in the progress line. Items and cards have no owner and never count.
 - **Asks and next step.** Open asks that reference a task, PR or card show as `ask #n`; a quest or epic shows its children's asks. The next step is the blocked reason, else the open asks, else what a PR waits on.
 - **Cleared.** `guild dungeon clear` ends a dungeon and freezes it.
+- **Hints.** `guild quest add` and `guild task add` tell when an open dungeon already covers the new piece or list the open dungeons to link it to. `guild dungeon suggest` proposes groups worth a dungeon, but only the human decides to create one.
 - **Tree.** `guild dungeon show <slug> --tree` prints the pieces with a glyph per state and their children (a quest shows tasks and PRs, an epic its tasks); `--open` hides what is done.
 
 ### Web dungeons

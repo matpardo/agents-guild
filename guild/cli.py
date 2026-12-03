@@ -254,6 +254,13 @@ def _handle_dungeon_list(ctx, args):
     return 0
 
 
+def _handle_dungeon_suggest(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print_lines(dungeon_commands.suggest(ctx, args.project))
+    return 0
+
+
 def _handle_dungeon_clear(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
@@ -1343,6 +1350,10 @@ def _add_dungeon_parser(subparsers):
     list_ = actions.add_parser("list", help="list the dungeons of a project")
     list_.add_argument("--project", help="project to list; default is the project of the current directory")
     list_.set_defaults(handler=_handle_dungeon_list)
+
+    suggest = actions.add_parser("suggest", help="list candidate groups for a new dungeon")
+    suggest.add_argument("--project", help="project to inspect; default is the project of the current directory")
+    suggest.set_defaults(handler=_handle_dungeon_suggest)
 
     clear = actions.add_parser("clear", help="mark a dungeon cleared; refuses while pieces are not done unless --force")
     clear.add_argument("slug")

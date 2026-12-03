@@ -182,6 +182,12 @@ def list_dungeons(ctx, project):
     return lines
 
 
+def suggest(ctx, project):
+    project_name = _resolve_project(ctx, project)
+    lines = dungeon_tree.suggestion_lines(dungeon_tree.suggestions(ctx.conn, project_name))
+    return lines or ["none"]
+
+
 def _open_pieces(ctx, slug):
     tree = dungeon_tree.build(ctx.conn, slug)
     return [
