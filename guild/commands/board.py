@@ -954,6 +954,9 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
     if waits:
         lines.append(painter.paint("  waits on: {}".format("; ".join(wait["label"] for wait in waits)), "yellow"))
     lines.append(_remaining_line(painter, party_progress.remaining(ctx.conn, party_row["name"])))
+    order = party_progress.quest_order(ctx.conn, party_row["name"])
+    if order is not None:
+        lines.append(painter.paint("  " + party_progress.quest_order_text(order), "dim"))
     lines.extend(_party_cap_lines(painter, _party_caps(ctx, party_row, project_config)))
     pressure = _ctx_model(ctx, party_row, project_config)
     if pressure is not None:
@@ -1595,7 +1598,7 @@ def _discarded_models(conn, quest_slug):
     ]
 
 
-def _quest_model(ctx, repo_clones, project, quest_row, prs_by_task, project_config):
+def _quest_model(ctx, repo_clones, project, quest_row, prs_by_task, project_config, sibling_slugs):
     task_rows = _open_task_rows(ctx.conn, quest_row["slug"])
     tasks = [
         _task_model(
@@ -1616,6 +1619,8 @@ def _quest_model(ctx, repo_clones, project, quest_row, prs_by_task, project_conf
         "move_targets": _move_targets(ctx.conn, quest_row),
         "close_blockers": _close_blockers(ctx, quest_row),
         "releasable": not quest_commands.release_blockers(ctx, quest_row),
+        "after": quest_row["after"],
+        "order_options": [slug for slug in sibling_slugs if slug != quest_row["slug"]],
         "tasks": tasks,
         "discarded": _discarded_models(ctx.conn, quest_row["slug"]),
     }
@@ -1656,7 +1661,15 @@ def _party_model(ctx, repo_clones, party_row, project_config):
     prs_by_task = _prs_by_task(pr_rows)
     quests = _active_quests(ctx.conn, party_row["name"])
     quest_models = [
-        _quest_model(ctx, repo_clones, party_row["project"], quest_row, prs_by_task, project_config)
+        _quest_model(
+            ctx,
+            repo_clones,
+            party_row["project"],
+            quest_row,
+            prs_by_task,
+            project_config,
+            [row["slug"] for row in quests],
+        )
         for quest_row in quests
     ]
     orphan_prs = _orphan_pr_rows(ctx, quests, pr_rows)
@@ -1675,6 +1688,7 @@ def _party_model(ctx, repo_clones, party_row, project_config):
         "dates": _party_dates(ctx.conn, party_row),
         "status": _status_model(ctx, party_row),
         "remaining": party_progress.remaining(ctx.conn, party_row["name"]),
+        "quest_order": party_progress.quest_order(ctx.conn, party_row["name"]),
         "waits": party_waits.for_party(ctx, party_row),
         "drift": _party_drift_model(ctx, party_row),
         "ctx": _ctx_model(ctx, party_row, project_config),

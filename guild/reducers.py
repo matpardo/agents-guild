@@ -210,6 +210,14 @@ def _quest_released(conn, event):
     )
 
 
+def _quest_ordered(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        'UPDATE quests SET "after" = ?, updated_at = ? WHERE slug = ?',
+        (payload["after"], event["ts"], payload["slug"]),
+    )
+
+
 def _task_added(conn, event):
     payload = event["payload"]
     conn.execute(
@@ -1047,6 +1055,7 @@ _REDUCERS = {
     "quest.done": _quest_done,
     "quest.taken": _quest_taken,
     "quest.released": _quest_released,
+    "quest.ordered": _quest_ordered,
     "quest.marked_incomplete": _quest_marked_incomplete,
     "task.added": _task_added,
     "task.started": _task_started,
@@ -1151,6 +1160,7 @@ _REQUIRED_KEYS = {
     "quest.done": ("slug",),
     "quest.taken": ("party", "slug"),
     "quest.released": ("slug", "party"),
+    "quest.ordered": ("slug", "after"),
     "quest.marked_incomplete": (),
     "task.added": ("quest", "tid", "title"),
     "task.started": ("summary", "quest", "tid"),

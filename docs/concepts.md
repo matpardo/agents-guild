@@ -57,6 +57,7 @@ Plan work before any party exists. `guild quest add <slug> --open ...` creates a
 
 - `guild quest board [--project <name>]` lists the open quests and, per synced epic in SDD order (done and archived epics skipped), the tasks no quest covers, no claim holds, no adventurer holds and SDD does not mark done.
 - `guild quest take <slug>` gives an open quest of the session's project to its party. A task an adventurer holds stays with the adventurer: `guild next` skips it and `task start` refuses it until `adventurer done`.
+- `guild quest order <slug> --after <other>` makes a quest wait for another quest of the same party; `--no-after` clears it. `guild next` skips a quest until the one it runs after is done, and the board and the brief show `quest order: current → next`. A predecessor that is released or done stops blocking. With several independent chains, the current quest is the head of one chain.
 - `guild quest release <slug>` returns the quest to the board. The owner only, and only while every task is queued with no open PR and no claim.
 - `guild board` prints a `QUEST BOARD` block per such project: each open quest with its task count and dates and the number of free tasks per epic.
 

@@ -205,6 +205,13 @@ def _handle_quest_release(ctx, args):
     return 0
 
 
+def _handle_quest_order(ctx, args):
+    from guild.commands import quest as quest_commands
+
+    _print(quest_commands.order(ctx, args.slug, None if args.no_after else args.after))
+    return 0
+
+
 def _handle_quest_board(ctx, args):
     from guild.commands import quest_board
 
@@ -1225,6 +1232,13 @@ def _add_quest_parser(subparsers):
     release = actions.add_parser("release", help="return a quest with no started task to the quest board")
     release.add_argument("slug")
     release.set_defaults(handler=_handle_quest_release)
+
+    order = actions.add_parser("order", help="run a quest only after another quest of your party is done")
+    order.add_argument("slug")
+    order_choice = order.add_mutually_exclusive_group(required=True)
+    order_choice.add_argument("--after", help="quest that must be done first")
+    order_choice.add_argument("--no-after", action="store_true", help="clear the order")
+    order.set_defaults(handler=_handle_quest_order)
 
     board = actions.add_parser("board", help="list open quests and the SDD tasks no quest covers")
     board.add_argument("--project", help="project to list; default is the project of the current directory")

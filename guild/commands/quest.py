@@ -359,3 +359,57 @@ def release(ctx, slug):
 
 def release_for_owner(ctx, slug):
     return _release(ctx, _load_quest(ctx.conn, slug))
+
+
+def _require_orderable(row, party):
+    if row["party"] != party:
+        raise GuildError("quest '{}' is not owned by party '{}'".format(row["slug"], party), 1)
+    if row["state"] != "active":
+        raise GuildError("quest '{}' is already {}".format(row["slug"], row["state"]), 1)
+
+
+def _require_valid_predecessor(conn, slug, after, party):
+    if after == slug:
+        raise GuildError("quest '{}' cannot run after itself".format(slug), 1)
+    _require_orderable(_load_quest(conn, after), party)
+    seen = {slug}
+    cursor = after
+    while cursor is not None:
+        if cursor in seen:
+            raise GuildError("quest '{}' after '{}' would make a cycle".format(slug, after), 1)
+        seen.add(cursor)
+        cursor = conn.execute('SELECT "after" FROM quests WHERE slug = ?', (cursor,)).fetchone()["after"]
+
+
+def _order(ctx, slug, after, party):
+    with db.writing(ctx.conn):
+        row = _load_quest(ctx.conn, slug)
+        _require_orderable(row, party)
+        if after is not None:
+            _require_valid_predecessor(ctx.conn, slug, after, party)
+        events.record(
+            ctx.conn,
+            ctx.now,
+            ctx.origin,
+            party,
+            ctx.session_id,
+            row["project"],
+            "quest.ordered",
+            "local",
+            {"slug": slug, "after": after},
+        )
+    if after is None:
+        return "quest '{}' order cleared".format(slug)
+    return "quest '{}' now runs after '{}'".format(slug, after)
+
+
+def order(ctx, slug, after):
+    binding = identity.require_binding(ctx.conn, ctx.session_id)
+    return _order(ctx, slug, after, binding["party"])
+
+
+def order_for_owner(ctx, slug, after):
+    party = _load_quest(ctx.conn, slug)["party"]
+    if party is None:
+        raise GuildError("quest '{}' is open: no party owns it".format(slug), 1)
+    return _order(ctx, slug, after, party)
