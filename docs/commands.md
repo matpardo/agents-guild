@@ -392,12 +392,15 @@ guild dungeon unlink <slug> <kind>:<ref>
 guild dungeon set-item <slug> item:<name> --state todo|doing|waiting|done
 guild dungeon show <slug> [--tree] [--open]
 guild dungeon list [--project <name>]
+guild dungeon suggest [--project <name>]
 guild dungeon clear <slug> [--force]
 ```
 
 - Any session, adventurer or the human terminal can run every subcommand. `--project` defaults to the project of the current directory; the other subcommands read the project from the dungeon. A slug is unique across projects and follows the slug rule.
 - A piece is `quest:<slug>`, `epic:<slug>`, `task:<quest-or-epic>/<tid>`, `pr:<owner/repo>#<n>`, `card:<KEY>` or `item:<name>`. `link` refuses an unknown quest, epic, task, card or an untracked PR, and a piece already linked. An item needs `--note`, its text.
 - `set-item` sets the manual state of an item; it is the only state a dungeon owns. `unlink` of an item drops its state.
+- `suggest` lists candidate groups: an epic whose active quests belong to two or more parties, a Jira card with two or more open children, and the active quests without an epic that no open dungeon holds; it prints `none` when there is nothing to group. `guild next --all` and the web `dungeons` view show the same lines. Pieces linked only to a cleared dungeon still count as ungrouped.
+- `quest add` and `task add` end with a hint line: `covered by dungeon <slug> through <kind> <ref>` when an open dungeon holds the quest, its epic or the task, else `open dungeons: <slug> (<title>), ...; link with: guild dungeon link <dungeon> <ref>`. With no open dungeon there is no hint.
 - `show` prints the title, goal, done-when, a progress line (`3/7 done, 2 doing, 1 blocked, 1 waiting, 1 no owner`) and one line per linked piece with its state, owner, progress, open asks and next step.
 - `show --tree` prints the pieces as a tree: a quest shows its tasks and PRs, an epic its tasks. `--open` hides the pieces that are done, in the flat and the tree view, with their children. A tree line is `<glyph> <kind> <ref>: <title> [<owner>] <done>/<total> ask #<n> — <next step or note>`, and the glyph is coloured on a terminal (never with `NO_COLOR` or a pipe):
 

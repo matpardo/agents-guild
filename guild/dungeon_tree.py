@@ -325,3 +325,134 @@ def quest_tag(dungeons, quest):
     if quest not in dungeons:
         return ""
     return " [dungeon {}]".format(", ".join(dungeons[quest]))
+
+
+def open_for_project(conn, project):
+    return conn.execute(
+        "SELECT slug, title FROM dungeons WHERE project = ? AND state = 'open' ORDER BY slug", (project,)
+    ).fetchall()
+
+
+def quest_pairs(slug, epic):
+    pairs = [("quest", slug)]
+    if epic is not None:
+        pairs.append(("epic", epic))
+    return pairs
+
+
+def task_pairs(quest, tid, epic):
+    return [("task", "{}/{}".format(quest, tid))] + quest_pairs(quest, epic)
+
+
+def covering(conn, project, pairs):
+    clause = " OR ".join("(i.kind = ? AND i.ref = ?)" for _ in pairs)
+    params = [project] + [value for pair in pairs for value in pair]
+    return conn.execute(
+        "SELECT d.slug AS dungeon, i.kind AS kind, i.ref AS ref FROM dungeon_items i"
+        " JOIN dungeons d ON d.slug = i.dungeon"
+        " WHERE d.state = 'open' AND d.project = ? AND ({}) ORDER BY d.slug, i.kind".format(clause),
+        params,
+    ).fetchall()
+
+
+def hint_lines(conn, project, link_ref, pairs):
+    covered = covering(conn, project, pairs)
+    if covered:
+        return [
+            "covered by dungeon {} through {} {}".format(row["dungeon"], row["kind"], row["ref"]) for row in covered
+        ]
+    dungeons = open_for_project(conn, project)
+    if not dungeons:
+        return []
+    listing = ", ".join("{} ({})".format(row["slug"], row["title"]) for row in dungeons)
+    return ["open dungeons: {}; link with: guild dungeon link <dungeon> {}".format(listing, link_ref)]
+
+
+def _linked(conn, project):
+    rows = conn.execute(
+        "SELECT i.kind AS kind, i.ref AS ref FROM dungeon_items i JOIN dungeons d ON d.slug = i.dungeon"
+        " WHERE d.state = 'open' AND d.project = ?",
+        (project,),
+    ).fetchall()
+    return {(row["kind"], row["ref"]) for row in rows}
+
+
+def _epic_suggestions(conn, project, linked):
+    rows = conn.execute(
+        "SELECT epic, party FROM quests WHERE project = ? AND state = 'active' AND epic IS NOT NULL"
+        " AND party IS NOT NULL ORDER BY epic, party",
+        (project,),
+    ).fetchall()
+    parties = {}
+    for row in rows:
+        parties.setdefault(row["epic"], set()).add(row["party"])
+    return [
+        {"kind": "epic", "ref": epic, "parties": sorted(names)}
+        for epic, names in sorted(parties.items())
+        if len(names) >= 2 and ("epic", epic) not in linked
+    ]
+
+
+def _card_suggestions(conn, project, linked):
+    rows = conn.execute(
+        "SELECT key, parent_key FROM cards WHERE project = ? AND parent_key IS NOT NULL"
+        " AND status_category != 'done' ORDER BY parent_key, key",
+        (project,),
+    ).fetchall()
+    children = {}
+    for row in rows:
+        if ("card", row["key"]) not in linked:
+            children.setdefault(row["parent_key"], []).append(row["key"])
+    return [
+        {"kind": "cards", "ref": parent, "cards": keys}
+        for parent, keys in sorted(children.items())
+        if len(keys) >= 2 and ("card", parent) not in linked
+    ]
+
+
+def _loose_suggestions(conn, project, linked):
+    rows = conn.execute(
+        "SELECT q.slug AS slug, (SELECT COUNT(*) FROM quest_tasks qt WHERE qt.quest = q.slug"
+        " AND qt.state != 'discarded') AS tasks FROM quests q"
+        " WHERE q.project = ? AND q.state = 'active' AND q.epic IS NULL ORDER BY q.slug",
+        (project,),
+    ).fetchall()
+    quests = [{"slug": row["slug"], "tasks": row["tasks"]} for row in rows if ("quest", row["slug"]) not in linked]
+    if not quests:
+        return []
+    return [{"kind": "loose", "quests": quests}]
+
+
+def suggestions(conn, project):
+    linked = _linked(conn, project)
+    return (
+        _epic_suggestions(conn, project, linked)
+        + _card_suggestions(conn, project, linked)
+        + _loose_suggestions(conn, project, linked)
+    )
+
+
+def _plural(count, word):
+    return "{} {}{}".format(count, word, "" if count == 1 else "s")
+
+
+def _suggestion_line(suggestion):
+    if suggestion["kind"] == "epic":
+        return "possible dungeon: epic {} spans parties {}".format(suggestion["ref"], ", ".join(suggestion["parties"]))
+    if suggestion["kind"] == "cards":
+        return "possible dungeon: cards under {}: {}".format(suggestion["ref"], ", ".join(suggestion["cards"]))
+    quests = ", ".join(
+        "quest {} ({})".format(quest["slug"], _plural(quest["tasks"], "task")) for quest in suggestion["quests"]
+    )
+    return "ungrouped loose work: {}".format(quests)
+
+
+def suggestion_lines(suggestions_list):
+    return [_suggestion_line(suggestion) for suggestion in suggestions_list]
+
+
+def suggestion_models(conn, project_names):
+    models_list = [
+        {"project": name, "lines": suggestion_lines(suggestions(conn, name))} for name in sorted(project_names)
+    ]
+    return [model for model in models_list if model["lines"]]

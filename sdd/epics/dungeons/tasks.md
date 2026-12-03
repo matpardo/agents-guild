@@ -48,3 +48,15 @@ updated: 2026-12-03
 - [x] The web lists dungeons with a progress bar, a collapsible tree and a detail per piece, and escapes free text.
 - [x] The web filters by state and owner and keeps the ancestors of matching pieces.
 - [x] The web adds, links, unlinks, sets items and clears dungeons with a token-guarded POST; clearing open pieces asks to confirm.
+
+## T04 — Dungeon hints and suggestions
+
+**Depends on:** T03
+**Status:** [x] done
+
+**What:** `quest add` and `task add` print the open dungeons that cover or could hold the new piece. `guild dungeon suggest` lists candidate groups: epics spanning parties, cards with several open children and loose quests. `guild next --all` and the web `dungeons` view show the same lines.
+
+**Acceptance:**
+- [x] `quest add` and `task add` print a covered-by line or the open dungeons, and print nothing extra without open dungeons.
+- [x] `suggest` lists each signal, skips pieces held by an open dungeon and prints `none` when empty.
+- [x] `next --all` and the web board show the suggestions of the project.

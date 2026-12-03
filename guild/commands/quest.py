@@ -1,6 +1,6 @@
 import json
 
-from guild import config, db, events, identity, names, pii, task_holders, timeutil
+from guild import config, db, dungeon_tree, events, identity, names, pii, task_holders, timeutil
 from guild.commands import achievement, drift, sync
 from guild.errors import GuildError
 
@@ -215,7 +215,8 @@ def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, l
             "local",
             payload,
         )
-    return "quest '{}' added".format(slug)
+    hints = dungeon_tree.hint_lines(ctx.conn, project, "quest:" + slug, dungeon_tree.quest_pairs(slug, epic))
+    return "\n".join(["quest '{}' added".format(slug)] + hints)
 
 
 def add_open(ctx, project, slug, title, epic, tids):

@@ -1,4 +1,4 @@
-from guild import db, events, identity, pii, task_holders, timeutil, work_queue
+from guild import db, dungeon_tree, events, identity, pii, task_holders, timeutil, work_queue
 from guild.commands import drift as drift_commands
 from guild.errors import GuildError
 
@@ -85,9 +85,11 @@ def add(ctx, quest, tid, title, reason, no_sdd):
             payload,
         )
     message = "task '{}/{}' added".format(quest, tid)
-    if no_sdd:
-        return message
-    return _with_sdd_hint(message, quest_row, "add {} to {} tasks.md in the SDD", tid)
+    if not no_sdd:
+        message = _with_sdd_hint(message, quest_row, "add {} to {} tasks.md in the SDD", tid)
+    pairs = dungeon_tree.task_pairs(quest, tid, quest_row["epic"])
+    hints = dungeon_tree.hint_lines(ctx.conn, quest_row["project"], "task:{}/{}".format(quest, tid), pairs)
+    return "\n".join([message] + hints)
 
 
 def start(ctx, quest, tid, summary):

@@ -3197,11 +3197,17 @@ realmDoctorLines: [],
     return actions;
   }
 
-  function renderDungeons(dungeons, projectNames) {
+  function renderDungeons(dungeons, projectNames, suggestions) {
     var section = document.getElementById("dungeons");
     clear(section);
     section.appendChild(textEl("h2", "dungeons"));
     section.appendChild(renderDungeonAddForm(projectNames));
+    suggestions.forEach(function (suggestion) {
+      section.appendChild(classedText("p", suggestion.project, "muted"));
+      suggestion.lines.forEach(function (line) {
+        section.appendChild(classedText("p", line, "muted"));
+      });
+    });
     if (dungeons.length === 0) {
       return;
     }
@@ -5676,7 +5682,7 @@ realmDoctorLines: [],
     renderSection("drift", [filtered.drift], renderDrift, onlyIfChanged);
     renderSection("projects", [filtered.projects], renderProjects, onlyIfChanged);
     renderSection("quest-board", [data.quest_boards], renderQuestBoard, onlyIfChanged);
-    renderSection("dungeons", [data.dungeons, data.project_names], renderDungeons, onlyIfChanged);
+    renderSection("dungeons", [data.dungeons, data.project_names, data.dungeon_suggestions], renderDungeons, onlyIfChanged);
     renderSection("parties", [filtered.parties], renderParties, onlyIfChanged);
     renderSection("realm", [data.realm], renderRealm, onlyIfChanged);
     restoreFocus();
