@@ -121,7 +121,7 @@ Then remove by hand the `@~/.claude/GUILD.md` line from `~/.claude/CLAUDE.md`.
 
 - **Party**: a named line of work. Sessions come and go, the party stays. When a session's context runs low it hands off and a fresh one continues.
 - **Quest and task**: a quest is a goal, a task is one step of it. Tasks can come from an SDD epic or be added by hand. A party can order its quests with `guild quest order <slug> --after <other>`.
-- **Dungeon**: a long-lived tracker that links quests, epics, tasks, PRs, cards and free items of any owner, so one command shows how far a large effort has come. It only displays: it never starts, takes or moves work.
+- **Dungeon**: a long-lived tracker that links quests, epics, tasks, PRs, cards and free items of any owner, so one command (`guild dungeon show <slug> --tree`) or the `dungeons` view of the web board shows how far a large effort has come. It only displays: it never starts, takes or moves work.
 - **Adventurer**: a session that does one job, opens one PR, reports and ends.
 - **Ask**: a decision a session cannot make. It waits in `guild asks` until you answer.
 - **Notice and claim**: a notice is a broadcast between sessions. A claim reserves a shared area, such as a CI workflow, so two sessions do not edit it at once.

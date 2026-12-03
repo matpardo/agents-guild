@@ -290,6 +290,15 @@ def build(conn, slug):
     }
 
 
+def models(conn, project_names):
+    marks = ",".join("?" for _ in project_names)
+    rows = conn.execute(
+        "SELECT slug FROM dungeons WHERE project IN ({}) ORDER BY state = 'cleared', slug".format(marks),
+        sorted(project_names),
+    ).fetchall()
+    return [build(conn, row["slug"]) for row in rows]
+
+
 def slugs_for_party(conn, party):
     rows = conn.execute(
         "SELECT DISTINCT d.slug AS slug FROM dungeons d"

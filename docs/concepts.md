@@ -63,6 +63,21 @@ A dungeon is a long-lived tracker for one large effort that spans several quests
 - **Owner.** The party of a quest, task or PR, `adventurer <n>` for a task or PR an adventurer holds, or none. A quest, epic, task or PR that is not done and has no owner counts as `no owner` in the progress line. Items and cards have no owner and never count.
 - **Asks and next step.** Open asks that reference a task, PR or card show as `ask #n`; a quest or epic shows its children's asks. The next step is the blocked reason, else the open asks, else what a PR waits on.
 - **Cleared.** `guild dungeon clear` ends a dungeon and freezes it.
+- **Tree.** `guild dungeon show <slug> --tree` prints the pieces with a glyph per state and their children (a quest shows tasks and PRs, an epic its tasks); `--open` hides what is done.
+
+### Web dungeons
+
+The `dungeons` view lists every dungeon of the registered projects (`dungeons` in `/api/board`, the same data as `guild dungeon show`), open ones first. Each dungeon shows its goal, done-when, a progress bar and its tree, with a glyph per state and `▸`/`▾` to collapse a branch. Clicking a piece shows its owner, open asks, next step, note and who added it. Two filters keep matching pieces and their ancestors: state (`open` by default, `all` or one state) and owner (`all`, `no owner` or one owner). An open quest on the quest board shows `dungeon: <slug>, ...`.
+
+An open dungeon can be edited: add one (project, slug, title, goal, done-when), link a piece (`kind:ref` and a note for items), unlink a top-level piece, set the state of an item and clear it. Clearing a dungeon with open pieces asks for confirmation and then forces it. A cleared dungeon shows no actions. The routes call the same functions as the CLI:
+
+- `POST /api/dungeons/add` (body `{"project", "slug", "title", "goal", "done_when"}`)
+- `POST /api/dungeons/<slug>/link` (body `{"ref", "note"}`, `note` a string or `null`)
+- `POST /api/dungeons/<slug>/unlink` (body `{"ref"}`)
+- `POST /api/dungeons/<slug>/set-item` (body `{"ref", "state"}`)
+- `POST /api/dungeons/<slug>/clear` (body `{"force": true|false}`)
+
+A refusal answers `422` with the message, a wrong type `400`.
 
 ## Quest board
 

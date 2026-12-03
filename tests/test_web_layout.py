@@ -36,6 +36,7 @@ class BoardLayoutTests(unittest.TestCase):
                 "solo-players",
                 "ideas",
                 "quest-board",
+                "dungeons",
                 "notices",
                 "raids",
                 "drift",

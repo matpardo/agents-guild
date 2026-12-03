@@ -47,7 +47,7 @@ async function openDetails(root, summaries) {
     }
   }
 }
-async function render({ src, data, hash, outId, mode, responses, open, click, steps, token }) {
+async function render({ src, data, hash, outId, mode, responses, open, click, change, steps, token }) {
   byId = {};
   const doc = {
     getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : "div")),
@@ -77,6 +77,13 @@ async function render({ src, data, hash, outId, mode, responses, open, click, st
   if (open) await openDetails(out, open);
   if (click) for (const node of walk(out)) if (node.tag === "button" && node._text === click) node.h.click();
   if (click) { await tick(); await tick(); }
+  if (change) {
+    const select = walk(out).find((n) => n.dataset.focusKey === change.key);
+    select.value = change.value;
+    select.h.change();
+    await tick();
+    await tick();
+  }
   if (mode === "clipboard") return JSON.stringify(Object.keys(clipboardWrites[0] || {}).sort().map((type) => [type, clipboardWrites[0][type].text]));
   if (mode === "hash") return ctx.location.hash;
   if (mode === "hidden") return JSON.stringify(Object.keys(byId).filter((id) => byId[id].hidden === true).sort());

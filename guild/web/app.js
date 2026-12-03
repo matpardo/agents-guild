@@ -103,6 +103,13 @@ realmDoctorLines: [],
     questStatuses: {},
     questBusy: {},
     questTakeChoices: {},
+    dungeonCollapsed: {},
+    dungeonOwner: "all",
+    dungeonState: "open",
+    dungeonSelected: null,
+    dungeonForms: {},
+    dungeonStatuses: {},
+    dungeonBusy: {},
     adventurerStatuses: {},
     adventurerBusy: {},
     raidPauseOpen: {},
@@ -2723,6 +2730,9 @@ realmDoctorLines: [],
     if (quest.left_by !== null) {
       article.appendChild(classedText("p", "left by " + quest.left_by, "muted"));
     }
+    if (quest.dungeons.length > 0) {
+      article.appendChild(classedText("p", "dungeon: " + quest.dungeons.join(", "), "muted"));
+    }
     var list = el("ul");
     list.className = "task-list";
     appendAll(
@@ -2837,6 +2847,366 @@ realmDoctorLines: [],
     }
     section.appendChild(textEl("h2", "quest board"));
     appendAll(section, projects.map(renderProjectQuestBoard));
+  }
+
+  var DUNGEON_GLYPHS = {
+    done: "✓",
+    doing: "▶",
+    blocked: "✗",
+    waiting: "…",
+    todo: "○",
+    unknown: "?",
+  };
+  var DUNGEON_STATES = ["done", "doing", "blocked", "waiting", "todo", "unknown"];
+  var DUNGEON_ITEM_STATES = ["todo", "doing", "waiting", "done"];
+  var DUNGEON_OWNED_KINDS = ["quest", "epic", "task", "pr"];
+
+  function postDungeon(url, payload, key, onSuccess) {
+    if (sessionToken === null) {
+      state.dungeonStatuses[key] = NO_SESSION_MESSAGE;
+      fetchBoard();
+      return;
+    }
+    state.dungeonBusy[key] = true;
+    state.dungeonStatuses[key] = "sending...";
+    fetchBoard();
+    sendPost(url, payload).then(function (result) {
+      delete state.dungeonBusy[key];
+      state.dungeonStatuses[key] = result.ok ? "" : errorMessage(result.body);
+      if (result.ok) {
+        onSuccess();
+      }
+      fetchBoard();
+    });
+  }
+
+  function dungeonForm(formKey, fields) {
+    if (state.dungeonForms[formKey] === undefined) {
+      state.dungeonForms[formKey] = fields;
+    }
+    return state.dungeonForms[formKey];
+  }
+
+  function dungeonNodeKey(parentKey, node) {
+    return parentKey + "/" + node.kind + ":" + node.ref;
+  }
+
+  function dungeonHasNoOwner(node) {
+    return node.state !== "done" && DUNGEON_OWNED_KINDS.indexOf(node.kind) !== -1 && node.owner === null;
+  }
+
+  function dungeonOwnerMatches(node) {
+    if (state.dungeonOwner === "all") {
+      return true;
+    }
+    if (state.dungeonOwner === "no owner") {
+      return dungeonHasNoOwner(node);
+    }
+    return node.owner !== null && node.owner.split(", ").indexOf(state.dungeonOwner) !== -1;
+  }
+
+  function dungeonStateMatches(node) {
+    if (state.dungeonState === "all") {
+      return true;
+    }
+    if (state.dungeonState === "open") {
+      return node.state !== "done";
+    }
+    return node.state === state.dungeonState;
+  }
+
+  function dungeonVisible(node) {
+    return (dungeonStateMatches(node) && dungeonOwnerMatches(node)) || node.children.some(dungeonVisible);
+  }
+
+  function dungeonCollectOwners(nodes, owners) {
+    nodes.forEach(function (node) {
+      if (node.owner !== null) {
+        node.owner.split(", ").forEach(function (owner) {
+          owners[owner] = true;
+        });
+      }
+      dungeonCollectOwners(node.children, owners);
+    });
+  }
+
+  function dungeonLabel(node) {
+    var label = node.kind + " " + node.ref;
+    if (node.title !== null && node.title !== node.ref) {
+      label += ": " + node.title;
+    }
+    if (node.owner !== null) {
+      label += " [" + node.owner + "]";
+    } else if (dungeonHasNoOwner(node)) {
+      label += " [no owner]";
+    }
+    if (node.progress !== null) {
+      label += " " + node.progress.done + "/" + node.progress.total;
+    }
+    return label;
+  }
+
+  function renderDungeonDetail(node) {
+    var detail = el("div");
+    detail.className = "dungeon-detail muted";
+    detail.appendChild(textEl("p", "owner: " + (node.owner === null ? "none" : node.owner)));
+    if (node.asks.length > 0) {
+      detail.appendChild(
+        textEl(
+          "p",
+          "asks: " +
+            node.asks
+              .map(function (id) {
+                return "#" + id;
+              })
+              .join(" ")
+        )
+      );
+    }
+    if (node.next_step !== null) {
+      detail.appendChild(textEl("p", "next step: " + node.next_step));
+    }
+    if (node.note !== null) {
+      detail.appendChild(textEl("p", "note: " + node.note));
+    }
+    if (node.added_by !== null) {
+      detail.appendChild(textEl("p", "added by " + node.added_by + " at " + node.added_at));
+    }
+    return detail;
+  }
+
+  function renderDungeonItemState(slug, node, busy) {
+    var select = el("select");
+    select.dataset.focusKey = "dungeon-" + slug + "-" + node.ref;
+    DUNGEON_ITEM_STATES.forEach(function (name) {
+      select.appendChild(option(name));
+    });
+    select.value = node.state;
+    select.disabled = busy;
+    select.addEventListener("change", function () {
+      postDungeon(
+        "/api/dungeons/" + slug + "/set-item",
+        { ref: "item:" + node.ref, state: select.value },
+        slug,
+        function () {}
+      );
+    });
+    return select;
+  }
+
+  function renderDungeonNode(dungeon, parentKey, node, depth) {
+    var key = dungeonNodeKey(parentKey, node);
+    var busy = state.dungeonBusy[dungeon.slug] === true;
+    var item = el("div");
+    item.className = "dungeon-node";
+    var row = el("div");
+    row.className = "dungeon-row";
+    if (node.children.length > 0) {
+      var collapsed = state.dungeonCollapsed[key] === true;
+      var toggle = textEl("button", collapsed ? "▸" : "▾");
+      toggle.type = "button";
+      toggle.className = "dungeon-toggle";
+      toggle.addEventListener("click", function () {
+        state.dungeonCollapsed[key] = !collapsed;
+        fetchBoard();
+      });
+      row.appendChild(toggle);
+    }
+    row.appendChild(classedText("span", DUNGEON_GLYPHS[node.state], "dungeon-" + node.state));
+    var label = textEl("button", dungeonLabel(node));
+    label.type = "button";
+    label.className = "dungeon-label";
+    label.addEventListener("click", function () {
+      state.dungeonSelected = state.dungeonSelected === key ? null : key;
+      fetchBoard();
+    });
+    row.appendChild(label);
+    if (node.kind === "item" && dungeon.state === "open") {
+      row.appendChild(renderDungeonItemState(dungeon.slug, node, busy));
+    }
+    if (depth === 0 && dungeon.state === "open") {
+      row.appendChild(
+        ideaActionButton("Unlink", busy, function () {
+          postDungeon(
+            "/api/dungeons/" + dungeon.slug + "/unlink",
+            { ref: node.kind + ":" + node.ref },
+            dungeon.slug,
+            function () {}
+          );
+        })
+      );
+    }
+    item.appendChild(row);
+    if (state.dungeonSelected === key) {
+      item.appendChild(renderDungeonDetail(node));
+    }
+    if (node.children.length > 0 && state.dungeonCollapsed[key] !== true) {
+      item.appendChild(renderDungeonNodes(dungeon, key, node.children, depth + 1));
+    }
+    return item;
+  }
+
+  function renderDungeonNodes(dungeon, parentKey, nodes, depth) {
+    var list = el("div");
+    list.className = depth === 0 ? "dungeon-tree" : "dungeon-children";
+    appendAll(
+      list,
+      nodes.filter(dungeonVisible).map(function (node) {
+        return renderDungeonNode(dungeon, parentKey, node, depth);
+      })
+    );
+    return list;
+  }
+
+  function renderDungeonLinkForm(dungeon) {
+    var busy = state.dungeonBusy[dungeon.slug] === true;
+    var form = dungeonForm("link-" + dungeon.slug, { ref: "", note: "" });
+    var actions = el("div");
+    actions.className = "notice-actions";
+    actions.appendChild(questFormInput(form, "link-" + dungeon.slug, "ref", "kind:ref", busy));
+    actions.appendChild(questFormInput(form, "link-" + dungeon.slug, "note", "note (items)", busy));
+    actions.appendChild(
+      ideaActionButton("Link piece", busy, function () {
+        var payload = { ref: form.ref, note: form.note === "" ? null : form.note };
+        postDungeon("/api/dungeons/" + dungeon.slug + "/link", payload, dungeon.slug, function () {
+          delete state.dungeonForms["link-" + dungeon.slug];
+        });
+      })
+    );
+    return actions;
+  }
+
+  function dungeonOpenPieces(dungeon) {
+    return dungeon.nodes.filter(function (node) {
+      return node.state !== "done";
+    }).length;
+  }
+
+  function renderDungeonClear(dungeon) {
+    var busy = state.dungeonBusy[dungeon.slug] === true;
+    return ideaActionButton("Clear dungeon", busy, function () {
+      var open = dungeonOpenPieces(dungeon);
+      if (open > 0 && !window.confirm("Clear " + dungeon.slug + " with " + open + " open pieces?")) {
+        return;
+      }
+      postDungeon("/api/dungeons/" + dungeon.slug + "/clear", { force: open > 0 }, dungeon.slug, function () {});
+    });
+  }
+
+  function renderDungeonBar(counts) {
+    var bar = el("progress");
+    bar.className = "dungeon-bar";
+    bar.max = counts.total;
+    bar.value = counts.done;
+    return bar;
+  }
+
+  function renderDungeon(dungeon) {
+    var article = el("article");
+    article.className = "card dungeon";
+    article.appendChild(textEl("h3", dungeon.slug + " — " + dungeon.title));
+    article.appendChild(classedText("p", dungeon.project + " · " + dungeon.state, "muted"));
+    article.appendChild(textEl("p", "goal: " + dungeon.goal));
+    article.appendChild(textEl("p", "done when: " + dungeon.done_when));
+    article.appendChild(renderDungeonBar(dungeon.counts));
+    article.appendChild(
+      classedText("p", dungeon.counts.done + "/" + dungeon.counts.total + " done", "muted")
+    );
+    article.appendChild(renderDungeonNodes(dungeon, dungeon.slug, dungeon.nodes, 0));
+    if (dungeon.state === "open") {
+      article.appendChild(renderDungeonLinkForm(dungeon));
+      article.appendChild(renderDungeonClear(dungeon));
+    }
+    article.appendChild(classedText("span", state.dungeonStatuses[dungeon.slug] || "", "ask-status"));
+    return article;
+  }
+
+  function dungeonFilterSelect(focusKey, values, current, onChange) {
+    var select = el("select");
+    select.dataset.focusKey = focusKey;
+    values.forEach(function (value) {
+      select.appendChild(option(value));
+    });
+    select.value = current;
+    select.addEventListener("change", function () {
+      onChange(select.value);
+      fetchBoard();
+    });
+    return select;
+  }
+
+  function renderDungeonFilters(dungeons) {
+    var owners = {};
+    dungeons.forEach(function (dungeon) {
+      dungeonCollectOwners(dungeon.nodes, owners);
+    });
+    var filters = el("div");
+    filters.className = "filters";
+    filters.appendChild(
+      dungeonFilterSelect("dungeon-state", ["open", "all"].concat(DUNGEON_STATES), state.dungeonState, function (value) {
+        state.dungeonState = value;
+      })
+    );
+    filters.appendChild(
+      dungeonFilterSelect(
+        "dungeon-owner",
+        ["all", "no owner"].concat(Object.keys(owners).sort()),
+        state.dungeonOwner,
+        function (value) {
+          state.dungeonOwner = value;
+        }
+      )
+    );
+    return filters;
+  }
+
+  function renderDungeonAddForm(projectNames) {
+    var busy = state.dungeonBusy.add === true;
+    var form = dungeonForm("add", { project: "", slug: "", title: "", goal: "", done_when: "" });
+    var actions = el("div");
+    actions.className = "notice-actions";
+    var select = el("select");
+    select.dataset.focusKey = "dungeon-add-project";
+    projectNames.forEach(function (name) {
+      select.appendChild(option(name));
+    });
+    select.value = form.project || projectNames[0];
+    select.disabled = busy;
+    select.addEventListener("change", function () {
+      form.project = select.value;
+    });
+    actions.appendChild(select);
+    ["slug", "title", "goal", "done_when"].forEach(function (field) {
+      actions.appendChild(questFormInput(form, "add", field, field.replace("_", " "), busy));
+    });
+    actions.appendChild(
+      ideaActionButton("Add dungeon", busy || projectNames.length === 0, function () {
+        var payload = {
+          project: form.project || projectNames[0],
+          slug: form.slug,
+          title: form.title,
+          goal: form.goal,
+          done_when: form.done_when,
+        };
+        postDungeon("/api/dungeons/add", payload, "add", function () {
+          delete state.dungeonForms.add;
+        });
+      })
+    );
+    actions.appendChild(classedText("span", state.dungeonStatuses.add || "", "ask-status"));
+    return actions;
+  }
+
+  function renderDungeons(dungeons, projectNames) {
+    var section = document.getElementById("dungeons");
+    clear(section);
+    section.appendChild(textEl("h2", "dungeons"));
+    section.appendChild(renderDungeonAddForm(projectNames));
+    if (dungeons.length === 0) {
+      return;
+    }
+    section.appendChild(renderDungeonFilters(dungeons));
+    appendAll(section, dungeons.map(renderDungeon));
   }
 
   function renderProject(project) {
@@ -4880,11 +5250,12 @@ realmDoctorLines: [],
     "solo-players": ["solo-players"],
     ideas: ["ideas"],
     quests: ["quest-board"],
+    dungeons: ["dungeons"],
     overview: ["notices", "raids", "drift", "projects", "realm"],
   };
   var ALL_SECTION_IDS = [
     "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
-    "memory", "raids", "drift", "projects", "quest-board", "merge-queues", "progress", "daily-tasks", "parties", "realm",
+    "memory", "raids", "drift", "projects", "quest-board", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
     "guild-tasks", "activity-chart",
   ];
   var DEFAULT_VIEW = { kind: "needs-you", name: "", hash: "needs-you" };
@@ -5016,6 +5387,9 @@ realmDoctorLines: [],
       openQuests: data.quest_boards.reduce(function (total, project) {
         return total + project.open_quests.length;
       }, 0),
+      dungeons: data.dungeons.filter(function (dungeon) {
+        return dungeon.state === "open";
+      }).length,
       newNotices: data.new_notice_count,
     };
   }
@@ -5138,6 +5512,7 @@ realmDoctorLines: [],
     top.appendChild(sidebarSoloMenu(model, currentHash));
     top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
+    top.appendChild(sidebarItem(sidebarLink("dungeons", "dungeons (" + model.dungeons + ")", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("activity", "activity", currentHash)));
     top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
     if (model.starred.length > 0) {
@@ -5301,6 +5676,7 @@ realmDoctorLines: [],
     renderSection("drift", [filtered.drift], renderDrift, onlyIfChanged);
     renderSection("projects", [filtered.projects], renderProjects, onlyIfChanged);
     renderSection("quest-board", [data.quest_boards], renderQuestBoard, onlyIfChanged);
+    renderSection("dungeons", [data.dungeons, data.project_names], renderDungeons, onlyIfChanged);
     renderSection("parties", [filtered.parties], renderParties, onlyIfChanged);
     renderSection("realm", [data.realm], renderRealm, onlyIfChanged);
     restoreFocus();

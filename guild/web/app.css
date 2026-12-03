@@ -1224,3 +1224,58 @@ li.finding-guard {
   border: 1px solid var(--danger);
   color: var(--danger);
 }
+
+.dungeon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dungeon-children {
+  margin-left: 1.25rem;
+  border-left: 1px solid var(--muted);
+  padding-left: 0.5rem;
+}
+
+.dungeon-detail {
+  margin-left: 1.5rem;
+}
+
+.dungeon-toggle,
+.dungeon-label {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.dungeon-done {
+  color: var(--green);
+}
+
+.dungeon-doing {
+  color: var(--blue);
+}
+
+.dungeon-blocked {
+  color: var(--red);
+}
+
+.dungeon-waiting {
+  color: var(--amber);
+}
+
+.dungeon-todo,
+.dungeon-unknown {
+  color: var(--muted);
+}
+
+progress.dungeon-bar {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--green);
+}

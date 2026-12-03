@@ -2,7 +2,7 @@
 epic: dungeons
 type: spec
 title: Track long-lived work across parties
-status: active
+status: done
 owner: matpardo
 created: 2026-12-03
 updated: 2026-12-03
@@ -35,7 +35,7 @@ A large effort spans several quests, epics, tasks, PRs and cards, often across p
 
 - [x] A party can order its quests and `guild next` follows the order.
 - [x] A dungeon links pieces of every kind from the CLI.
-- [ ] The web board shows the dungeon tree.
+- [x] The web board shows the dungeon tree.
 
 ## Security and data
 

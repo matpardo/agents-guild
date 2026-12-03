@@ -390,7 +390,7 @@ guild dungeon add <slug> --title "..." --goal "..." --done-when "..." [--project
 guild dungeon link <slug> <kind>:<ref> [--note "..."]
 guild dungeon unlink <slug> <kind>:<ref>
 guild dungeon set-item <slug> item:<name> --state todo|doing|waiting|done
-guild dungeon show <slug>
+guild dungeon show <slug> [--tree] [--open]
 guild dungeon list [--project <name>]
 guild dungeon clear <slug> [--force]
 ```
@@ -399,11 +399,21 @@ guild dungeon clear <slug> [--force]
 - A piece is `quest:<slug>`, `epic:<slug>`, `task:<quest-or-epic>/<tid>`, `pr:<owner/repo>#<n>`, `card:<KEY>` or `item:<name>`. `link` refuses an unknown quest, epic, task, card or an untracked PR, and a piece already linked. An item needs `--note`, its text.
 - `set-item` sets the manual state of an item; it is the only state a dungeon owns. `unlink` of an item drops its state.
 - `show` prints the title, goal, done-when, a progress line (`3/7 done, 2 doing, 1 blocked, 1 waiting, 1 no owner`) and one line per linked piece with its state, owner, progress, open asks and next step.
+- `show --tree` prints the pieces as a tree: a quest shows its tasks and PRs, an epic its tasks. `--open` hides the pieces that are done, in the flat and the tree view, with their children. A tree line is `<glyph> <kind> <ref>: <title> [<owner>] <done>/<total> ask #<n> — <next step or note>`, and the glyph is coloured on a terminal (never with `NO_COLOR` or a pipe):
+
+  ```
+  ├── ▶ quest wave [alpha] 1/3
+  │   ├── ✓ task wave/T01: First step [alpha]
+  │   └── ○ task wave/T02: Second step [no owner]
+  └── ○ item docs: Write the docs — Write the docs
+  ```
+
+  Glyphs: `✓` done, `▶` doing, `✗` blocked, `…` waiting, `○` todo, `?` unknown.
 - `list` prints `<slug> (<state>) <done>/<total> — <title>` for each dungeon of the project.
 - `clear` marks the dungeon cleared. It refuses while a piece is not done and lists them; `--force` clears anyway and lists them in the output. A cleared dungeon accepts no `link`, `unlink` or `set-item`.
 - `guild brief` adds `dungeon: <slug> <done>/<total>` for each open dungeon that links an active quest of your party. `guild quest board` and `guild next --all` tag an open quest with `[dungeon <slug>, ...]`.
 - Text (title, goal, done-when, note) is capped at 300 characters and goes through the email, secret and project-pattern checks. All dungeon events are local: `guild export` skips them and `guild rebuild` replays them.
-- The CLI is the only surface for now; the web board does not show dungeons yet.
+- The web board has a `dungeons` view with the same tree, filters and edits; see [Concepts](concepts.md#web-dungeons).
 
 ### `guild drift`
 
@@ -980,10 +990,11 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 | `#solo-players` | solo players, one tab per project, each with its players and then its channel. `#solo-players/<project>` opens that tab, `#solo-players` the first |
 | `#ideas` | ideas |
 | `#quests` | quest board |
+| `#dungeons` | dungeons |
 | `#activity` | guild tasks per day and a chart of tasks done per day |
 | `#overview` | notices, raids, drift, projects |
 
-- The menu lists needs you, adventurers, solo players, ideas, quest board, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- The menu lists needs you, adventurers, solo players, ideas, quest board, dungeons, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
 - A party view shows the whole merge queue of its raids, or its own queue when it has no raid. The header keeps the PR state filter.
@@ -1046,6 +1057,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
   - `POST /api/parties/<name>/hand-off` (body `{}`);
   - `POST /api/revive`, `POST /api/parties/<name>/revive` and `POST /api/adventurers/<id>/revive` (body `{}`);
   - `POST /api/quests/create-open`, `POST /api/quests/<slug>/take` and `POST /api/quests/<slug>/release`;
+  - `POST /api/dungeons/add`, `POST /api/dungeons/<slug>/link`, `.../unlink`, `.../set-item` and `.../clear`;
   - `POST /api/prs/<owner>/<repo>/<n>/block` (body `{"reason": "<text>"}`) and `.../unblock`;
   - the idea, base and other routes listed in their sections.
   `<id>` and `<n>` are positive integers (otherwise `404`). Every other method, including `OPTIONS`, is `405`, and no response carries CORS headers, so cross-origin preflights fail.
