@@ -1747,6 +1747,7 @@ def _realm_model():
 def board_model(ctx):
     party_rows = ctx.conn.execute("SELECT * FROM parties WHERE state != 'closed' ORDER BY name ASC").fetchall()
     projects_by_name = {project["name"]: project for project in config.load_all_projects(ctx.projects_dir)}
+    dungeon_models = dungeon_tree.cached_models(ctx.conn, projects_by_name)
     repo_clones = localbase.repo_clones(projects_by_name.values())
     ask_rows = _sorted_open_asks(ctx.conn, None)
     notice_rows = notices.active_notices(ctx.conn, ctx.now)
@@ -1791,8 +1792,8 @@ def board_model(ctx):
         "bases": _bases_model(ctx, [projects_by_name[name] for name in sorted(projects_by_name)]),
         "project_names": sorted(projects_by_name),
         "quest_boards": quest_board.models(ctx, projects_by_name),
-        "dungeons": dungeon_tree.models(ctx.conn, projects_by_name),
-        "dungeon_suggestions": dungeon_tree.suggestion_models(ctx.conn, projects_by_name),
+        "dungeons": dungeon_models["dungeons"],
+        "dungeon_suggestions": dungeon_models["suggestions"],
         "realm": _realm_model(),
         "guild_name": config.load_global(paths.global_config_path()).get("name"),
         "version": version.describe(version.REPO_ROOT),

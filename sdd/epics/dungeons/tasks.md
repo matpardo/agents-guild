@@ -60,3 +60,14 @@ updated: 2026-12-03
 - [x] `quest add` and `task add` print a covered-by line or the open dungeons, and print nothing extra without open dungeons.
 - [x] `suggest` lists each signal, skips pieces held by an open dungeon and prints `none` when empty.
 - [x] `next --all` and the web board show the suggestions of the project.
+
+## T05 — Rebuild web trees only after a new event
+
+**Depends on:** T04
+**Status:** [x] done
+
+**What:** The web polls the board every 10 seconds and rebuilt every dungeon tree each time. The trees and suggestions are now kept per database and projects, keyed by the last event and the event count, so a poll with no new event reuses them.
+
+**Acceptance:**
+- [x] A poll with no new event reuses the previous trees and suggestions.
+- [x] A new event rebuilds them, and other projects get their own entry.
