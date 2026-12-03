@@ -4,6 +4,7 @@ from datetime import timedelta
 from guild import (
     config,
     merge_queue,
+    party_progress,
     pr_asks,
     pr_records,
     raid_members,
@@ -232,8 +233,13 @@ def queued_tasks(conn, project, party):
     quest_rows = conn.execute(
         "SELECT slug, project, epic FROM quests WHERE party = ? AND state = 'active' ORDER BY slug ASC", (party,)
     ).fetchall()
+    order = party_progress.quest_order(conn, party)
+    blocked = [] if order is None else order["blocked"]
+    current = None if order is None else order["current"]
     items = []
     for quest_row in quest_rows:
+        if quest_row["slug"] in blocked:
+            continue
         task_rows = conn.execute(
             "SELECT tid, title FROM quest_tasks WHERE quest = ? AND state = 'queued' ORDER BY tid ASC",
             (quest_row["slug"],),
@@ -258,7 +264,9 @@ def queued_tasks(conn, project, party):
                     "deps": deps,
                 }
             )
-    items.sort(key=lambda item: (item["order_idx"] is None, item["order_idx"] or 0, item["tid"]))
+    items.sort(
+        key=lambda item: (item["quest"] != current, item["order_idx"] is None, item["order_idx"] or 0, item["tid"])
+    )
     return items
 
 

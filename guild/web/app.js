@@ -3724,6 +3724,32 @@ realmDoctorLines: [],
     return actions;
   }
 
+  function renderQuestOrder(quest) {
+    var actions = el("div");
+    actions.className = "notice-actions";
+    actions.appendChild(textEl("span", "runs after: "));
+    var select = el("select");
+    select.dataset.focusKey = "quest-" + quest.slug + "-order";
+    var none = option("");
+    none.textContent = "no order";
+    select.appendChild(none);
+    quest.order_options.forEach(function (slug) {
+      select.appendChild(option(slug));
+    });
+    select.value = quest.after === null ? "" : quest.after;
+    select.disabled = state.questBusy[quest.slug] === true;
+    select.addEventListener("change", function () {
+      postQuest(
+        "/api/quests/" + quest.slug + "/order",
+        { after: select.value === "" ? null : select.value },
+        quest.slug,
+        function () {}
+      );
+    });
+    actions.appendChild(select);
+    return actions;
+  }
+
   function renderQuest(quest) {
     var article = el("div");
     article.className = "quest";
@@ -3745,6 +3771,9 @@ realmDoctorLines: [],
     article.appendChild(list);
     if (quest.discarded.length > 0) {
       article.appendChild(renderDiscardedTasks(quest));
+    }
+    if (quest.order_options.length > 0 || quest.after !== null) {
+      article.appendChild(renderQuestOrder(quest));
     }
     if (quest.releasable) {
       article.appendChild(renderQuestRelease(quest));
@@ -4012,6 +4041,14 @@ realmDoctorLines: [],
     var origin = partyOrigin(party);
     if (origin !== null) {
       details.appendChild(explain(textEl("p", origin), "ui", "bindingReason"));
+    }
+
+    if (party.quest_order !== null) {
+      var orderText = "quest order: " + party.quest_order.current;
+      if (party.quest_order.next !== null) {
+        orderText += " → " + party.quest_order.next;
+      }
+      details.appendChild(classedText("p", orderText, "muted"));
     }
 
     var partyWaits = renderPartyWaits(party.waits);

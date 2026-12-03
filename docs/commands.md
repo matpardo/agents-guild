@@ -337,11 +337,13 @@ guild quest add <slug> --title "..." --followups-of <quest> [--tasks A,B [--titl
 guild quest add <slug> --open --title "..." (--epic <slug> --tasks T09 | --no-epic --tasks A,B --titles "First,Second")
 guild quest take <slug>
 guild quest release <slug>
+guild quest order <slug> (--after <other> | --no-after)
 guild quest board [--project <name>]
 guild quest done <slug> [--accept-drift] [--force]
 guild quest incomplete <slug> --reason "..."
 ```
 
+- `order` makes a quest of your party run after another active quest of the same party; `--no-after` clears it. It refuses an unknown, open or done quest, itself and a cycle.
 - `add --epic` without `--tasks` creates an empty epic quest. `--reason` is optional on every `quest add`.
 - `add --open` creates an open quest no party owns. It works with no session. `take` lets your party take an open quest of its project. `release` returns a quest with only queued tasks (no open PR or claim) to the board. `board` lists open quests and the synced SDD tasks no quest covers.
 - `add --followups-of <quest>` creates a no-epic quest for extra work that belongs in its own quest. `<quest>` must exist and be owned by your party. The link is recorded in the `quest.added` payload (`followups_of`). `--tasks` and `--titles` work as with `--no-epic`. Combining it with `--epic` or `--no-epic` is rejected.

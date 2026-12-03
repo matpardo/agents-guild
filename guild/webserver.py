@@ -68,6 +68,7 @@ _IDEA_EXPORT_PROJECT_PATH = "/api/ideas/export-project"
 _IDEA_IMPORT_PATH = "/api/ideas/import"
 _IDEA_CONFIRM_EXPORT_PATH = "/api/ideas/confirm-export"
 _QUEST_ACTION_RE = re.compile(r"^/api/quests/([^/]+)/(take|release)$")
+_QUEST_ORDER_RE = re.compile(r"^/api/quests/([^/]+)/order$")
 _QUEST_CREATE_PATH = "/api/quests/create-open"
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
@@ -301,6 +302,14 @@ def _run_quest_action(action, slug, payload):
         if action == "take":
             return quest_commands.take_for_party(ctx, slug, payload["party"])
         return quest_commands.release_for_owner(ctx, slug)
+    finally:
+        ctx.conn.close()
+
+
+def _run_quest_order(slug, payload):
+    ctx = _action_context()
+    try:
+        return quest_commands.order_for_owner(ctx, slug, payload["after"])
     finally:
         ctx.conn.close()
 
@@ -625,6 +634,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_idea_holder(payload)
         if action == "take-quest" and not isinstance(payload.get("party"), str):
             raise _RequestRejected(400, "party must be a string")
+        if action == "order-quest" and not ("after" in payload and isinstance(payload["after"], (str, type(None)))):
+            raise _RequestRejected(400, "after must be a string or null")
         if action == "move" and not isinstance(payload.get("to"), str):
             raise _RequestRejected(400, "to must be a string")
         if action == "discard" and not (
@@ -704,6 +715,10 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if quest_match is not None:
             slug, action = quest_match.groups()
             return self._post_action(action + "-quest", lambda payload: _run_quest_action(action, slug, payload))
+        order_match = _QUEST_ORDER_RE.match(path)
+        if order_match is not None:
+            slug = order_match.group(1)
+            return self._post_action("order-quest", lambda payload: _run_quest_order(slug, payload))
         adventurer_match = _ADVENTURER_DISMISS_RE.match(path)
         if adventurer_match is not None:
             adventurer_id = adventurer_match.group(1)

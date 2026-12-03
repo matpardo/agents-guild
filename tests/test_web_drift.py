@@ -157,6 +157,7 @@ _BOARD = {
             "dates": "created 2026-10-24 10:00",
             "status": {"name": "idle", "label": "idle"},
             "remaining": {"all_done": True, "quests": [], "active": 0, "blocked": 0, "queued": 0},
+            "quest_order": None,
             "ctx": None,
             "resume_command": None,
             "caps": None,
@@ -1518,6 +1519,36 @@ class WebPartyGoalBehaviorTests(unittest.TestCase):
         self.assertIn("Edit goal", text)
         self.assertNotIn("no goal", text)
 
+    def test_party_shows_the_quest_order_only_when_set(self):
+        ordered = dict(_BOARD["parties"][0], quest_order={"current": "a", "next": "b", "blocked": ["b"]})
+        last = dict(_BOARD["parties"][0], quest_order={"current": "b", "next": None, "blocked": []})
+        shown = _render(dict(_BOARD, parties=[ordered]), "all", "all", "parties", "text")
+        self.assertIn("quest order: a → b", shown)
+        self.assertIn("quest order: b", _render(dict(_BOARD, parties=[last]), "all", "all", "parties", "text"))
+        self.assertNotIn("quest order:", _render(_BOARD, "all", "all", "parties", "text"))
+
+    def test_quest_with_siblings_shows_the_order_select(self):
+        def rendered(after, order_options):
+            quest = {
+                "slug": "q",
+                "title": "Q",
+                "tasks": [],
+                "discarded": [],
+                "close_blockers": None,
+                "move_targets": [],
+                "releasable": False,
+                "after": after,
+                "order_options": order_options,
+            }
+            return _render(
+                dict(_BOARD, parties=[dict(_BOARD["parties"][0], quests=[quest])]), "all", "all", "parties", "text"
+            )
+
+        self.assertIn("runs after:", rendered(None, ["p"]))
+        self.assertIn("no order", rendered(None, ["p"]))
+        self.assertIn("runs after:", rendered("p", []))
+        self.assertNotIn("runs after:", rendered(None, []))
+
     def test_party_without_goal_says_no_goal(self):
         self.assertIn("no goal", self._rendered("active", None, None))
 
@@ -1557,7 +1588,15 @@ class WebTaskMoveBehaviorTests(unittest.TestCase):
             "card_url": None,
             "prs": [],
         }
-        quest = {"slug": "src", "title": "Src", "move_targets": move_targets, "tasks": [task], "discarded": []}
+        quest = {
+            "slug": "src",
+            "title": "Src",
+            "move_targets": move_targets,
+            "tasks": [task],
+            "discarded": [],
+            "after": None,
+            "order_options": [],
+        }
         parties = [dict(_BOARD["parties"][0], name="a", quests=[quest])]
         return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
 
@@ -1588,7 +1627,15 @@ class WebTaskDiscardBehaviorTests(unittest.TestCase):
             "card_url": None,
             "prs": [],
         }
-        quest = {"slug": "src", "title": "Src", "move_targets": [], "tasks": [task], "discarded": discarded}
+        quest = {
+            "slug": "src",
+            "title": "Src",
+            "move_targets": [],
+            "tasks": [task],
+            "discarded": discarded,
+            "after": None,
+            "order_options": [],
+        }
         parties = [dict(_BOARD["parties"][0], name="a", quests=[quest])]
         return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
 
@@ -1659,6 +1706,8 @@ class WebCloseBlockersBehaviorTests(unittest.TestCase):
             "slug": "q1",
             "title": "Quest",
             "move_targets": [],
+            "after": None,
+            "order_options": [],
             "tasks": [],
             "discarded": [],
             "close_blockers": close_blockers,
@@ -1962,6 +2011,8 @@ class WebQuestBoardBehaviorTests(unittest.TestCase):
                 "discarded": [],
                 "close_blockers": None,
                 "move_targets": [],
+                "after": None,
+                "order_options": [],
                 "releasable": releasable,
             }
             return [dict(_BOARD["parties"][0], quests=[quest])]
@@ -2009,6 +2060,8 @@ class WebQuestBoardBehaviorTests(unittest.TestCase):
                 "discarded": [],
                 "close_blockers": None,
                 "move_targets": [],
+                "after": None,
+                "order_options": [],
                 "releasable": False,
             }
             parties = [dict(_BOARD["parties"][0], quests=[quest])]

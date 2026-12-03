@@ -31,7 +31,7 @@ An append-only `events` table (SQLite, WAL, `busy_timeout=5000`, writes wrapped 
 
 ### Dates
 
-`quests` and `quest_tasks` also carry `created_at` and `updated_at`, set from the event timestamps by the same column migration. The same holds for `prs.tracked_at`, `claims.created_at`, `claims.updated_at` and `parties.updated_at`. A claim keeps `created_at` while the same party renews it and resets it when another party takes the area.
+`quests` also carries `after`, the slug of the quest it runs after, set by the local event `quest.ordered` that a rebuild replays. `quests` and `quest_tasks` also carry `created_at` and `updated_at`, set from the event timestamps by the same column migration. The same holds for `prs.tracked_at`, `claims.created_at`, `claims.updated_at` and `parties.updated_at`. A claim keeps `created_at` while the same party renews it and resets it when another party takes the area.
 
 Rows that exist before the migration stay empty and show no date until the log is replayed: run `guild compact`, then `guild rebuild`, with no session working. `guild doctor` warns `N rows predate stored dates` while any such row remains.
 

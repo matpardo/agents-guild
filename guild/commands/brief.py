@@ -1,4 +1,4 @@
-from guild import config, identity, localbase, notices, pii, raid_members, render
+from guild import config, identity, localbase, notices, party_progress, pii, raid_members, render
 from guild.commands import claim as claim_commands
 from guild.commands import drift as drift_commands
 from guild.commands import inbox as inbox_commands
@@ -75,6 +75,9 @@ def render_brief(ctx):
         for lane_name in ("active", "queued", "blocked", "discarded"):
             if lanes[lane_name]:
                 lines.append("  {}: {}".format(lane_name, ", ".join(lanes[lane_name])))
+    order = party_progress.quest_order(ctx.conn, binding["party"])
+    if order is not None:
+        lines.append(party_progress.quest_order_text(order))
 
     prs = ctx.conn.execute("SELECT * FROM prs WHERE party = ?", (binding["party"],)).fetchall()
     for pr_row in prs:
