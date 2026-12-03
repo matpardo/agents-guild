@@ -1,4 +1,4 @@
-from guild import identity, notices, raid_members, session_status
+from guild import config, identity, notices, raid_members, session_status
 from guild.commands import raid as raid_commands
 
 
@@ -17,6 +17,14 @@ def _identity_parts(ctx, party, generation):
     return parts
 
 
+def _place(ctx, binding):
+    if binding is None:
+        return config.resolve_project(ctx.cwd, config.load_all_projects(ctx.projects_dir))
+    if binding["project"] is None:
+        return binding["party"]
+    return "{}/{}".format(binding["project"], binding["party"])
+
+
 def render(ctx, session_id):
     binding = identity.resolve_binding(ctx.conn, session_id)
     project = binding["project"] if binding is not None else None
@@ -26,6 +34,9 @@ def render(ctx, session_id):
     raid_member_of = raid_members.member_raid_names(ctx.conn, ctx.now, party)
     targeting = notices.targeting(active, project, True, raid_member_of)
     parts = []
+    place = _place(ctx, binding)
+    if place is not None:
+        parts.append(place)
     if party is not None:
         parts.extend(_identity_parts(ctx, party, binding["generation"]))
     if total_open_asks:

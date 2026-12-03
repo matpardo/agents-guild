@@ -263,3 +263,14 @@ updated: 2026-11-14
 **Acceptance:**
 - [x] The party and adventurer resume commands end with the quoted `Continue where you left off.` prompt, with or without a permission mode.
 - [x] Revive launches that prompt in the tmux window and prints it in `--list`.
+
+## T22 — Statusline names the project
+
+**Depends on:** none
+**Status:** [x] done
+
+**What:** The statusline showed the generation and raids of a bound session but never its project or party, so the dev could not tell which project a session belonged to. It now starts with `<project>/<party>` for a bound session, and with the project matched by the session's folder for an unbound one. Decisión del dev, 2026-12-03.
+
+**Acceptance:**
+- [x] A bound session's statusline starts with `<project>/<party>`.
+- [x] An unbound session inside a registered project's folder shows that project.
