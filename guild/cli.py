@@ -212,6 +212,55 @@ def _handle_quest_order(ctx, args):
     return 0
 
 
+def _handle_dungeon_add(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print(dungeon_commands.add(ctx, args.slug, args.title, args.goal, args.done_when, args.project))
+    return 0
+
+
+def _handle_dungeon_link(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print(dungeon_commands.link(ctx, args.slug, args.ref, args.note))
+    return 0
+
+
+def _handle_dungeon_unlink(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print(dungeon_commands.unlink(ctx, args.slug, args.ref))
+    return 0
+
+
+def _handle_dungeon_set_item(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print(dungeon_commands.set_item(ctx, args.slug, args.ref, args.state))
+    return 0
+
+
+def _handle_dungeon_show(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print_lines(dungeon_commands.show(ctx, args.slug))
+    return 0
+
+
+def _handle_dungeon_list(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print_lines(dungeon_commands.list_dungeons(ctx, args.project))
+    return 0
+
+
+def _handle_dungeon_clear(ctx, args):
+    from guild.commands import dungeon as dungeon_commands
+
+    _print(dungeon_commands.clear(ctx, args.slug, args.force))
+    return 0
+
+
 def _handle_quest_board(ctx, args):
     from guild.commands import quest_board
 
@@ -1256,6 +1305,49 @@ def _add_quest_parser(subparsers):
     incomplete.set_defaults(handler=_handle_quest_incomplete)
 
 
+def _add_dungeon_parser(subparsers):
+    parser = subparsers.add_parser("dungeon", help="track pieces of any owner in one place; it only displays")
+    actions = parser.add_subparsers(dest="dungeon_action", required=True, metavar="<subcommand>")
+
+    add = actions.add_parser("add", help="add a dungeon")
+    add.add_argument("slug")
+    add.add_argument("--title", required=True)
+    add.add_argument("--goal", required=True)
+    add.add_argument("--done-when", required=True, help="the condition that ends the dungeon")
+    add.add_argument("--project", help="project of the dungeon; default is the project of the current directory")
+    add.set_defaults(handler=_handle_dungeon_add)
+
+    link = actions.add_parser("link", help="link a piece: quest:<slug>, epic:<slug>, task:<head>/<tid>, pr:<repo>#<n>")
+    link.add_argument("slug")
+    link.add_argument("ref", help="kind:ref with kind quest, epic, task, pr, card or item")
+    link.add_argument("--note", help="text of an item; required for item refs")
+    link.set_defaults(handler=_handle_dungeon_link)
+
+    unlink = actions.add_parser("unlink", help="remove a piece from a dungeon")
+    unlink.add_argument("slug")
+    unlink.add_argument("ref")
+    unlink.set_defaults(handler=_handle_dungeon_unlink)
+
+    set_item = actions.add_parser("set-item", help="set the manual state of an item")
+    set_item.add_argument("slug")
+    set_item.add_argument("ref", help="item:<name>")
+    set_item.add_argument("--state", required=True, choices=("todo", "doing", "waiting", "done"))
+    set_item.set_defaults(handler=_handle_dungeon_set_item)
+
+    show = actions.add_parser("show", help="show a dungeon with the state of every piece")
+    show.add_argument("slug")
+    show.set_defaults(handler=_handle_dungeon_show)
+
+    list_ = actions.add_parser("list", help="list the dungeons of a project")
+    list_.add_argument("--project", help="project to list; default is the project of the current directory")
+    list_.set_defaults(handler=_handle_dungeon_list)
+
+    clear = actions.add_parser("clear", help="mark a dungeon cleared; refuses while pieces are not done unless --force")
+    clear.add_argument("slug")
+    clear.add_argument("--force", action="store_true", help="clear despite open pieces and record them")
+    clear.set_defaults(handler=_handle_dungeon_clear)
+
+
 def _add_task_parser(subparsers):
     parser = subparsers.add_parser("task", help="add tasks and change their state")
     actions = parser.add_subparsers(dest="task_action", required=True, metavar="<subcommand>")
@@ -2012,6 +2104,7 @@ _COMMAND_BUILDERS = {
     "init-project": _add_init_project_parser,
     "party": _add_party_parser,
     "quest": _add_quest_parser,
+    "dungeon": _add_dungeon_parser,
     "task": _add_task_parser,
     "pr": _add_pr_parser,
     "finding": _add_finding_parser,

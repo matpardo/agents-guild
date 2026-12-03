@@ -34,6 +34,9 @@ PROJECTION_TABLES = (
     "leader_windows",
     "health_windows",
     "findings",
+    "dungeons",
+    "dungeon_items",
+    "dungeon_item_state",
 )
 
 _RETIRED_TABLES = ("dispatch_pause", "dispatch_decisions", "dispatch_cursors")
@@ -59,6 +62,38 @@ _QUESTS_TABLE = """
     """
 
 _CREATE_STATEMENTS = (
+    """
+    CREATE TABLE IF NOT EXISTS dungeons (
+        slug TEXT PRIMARY KEY,
+        project TEXT NOT NULL,
+        title TEXT NOT NULL,
+        goal TEXT NOT NULL,
+        done_when TEXT NOT NULL,
+        state TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS dungeon_items (
+        dungeon TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        note TEXT,
+        added_by TEXT NOT NULL,
+        added_at TEXT NOT NULL,
+        PRIMARY KEY (dungeon, kind, ref)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS dungeon_item_state (
+        dungeon TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        state TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (dungeon, ref)
+    )
+    """,
     """
     CREATE TABLE IF NOT EXISTS events (
         seq INTEGER PRIMARY KEY AUTOINCREMENT,

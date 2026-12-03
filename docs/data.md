@@ -14,7 +14,7 @@ Guild keeps its state in one local SQLite database, built from an append-only ev
 
 An append-only `events` table (SQLite, WAL, `busy_timeout=5000`, writes wrapped in `BEGIN IMMEDIATE`) plus projection tables kept in sync in the same transaction:
 
-`parties`, `leaders`, `quests`, `quest_tasks`, `epics`, `tasks`, `prs`, `cards`, `asks`, `notices`, `claims`, `raid_members`, `pr_shared_areas`, `pr_files`, `merge_queue_pins`, `main_status`, `raid_pauses`, `findings`, `session_status`, `cost_samples`, `resource_samples`, `resource_machine`, `leader_windows`, `health_windows`, `cursors`, `transcript_cursors`.
+`parties`, `leaders`, `quests`, `quest_tasks`, `epics`, `tasks`, `prs`, `cards`, `asks`, `notices`, `claims`, `raid_members`, `pr_shared_areas`, `pr_files`, `merge_queue_pins`, `main_status`, `raid_pauses`, `findings`, `dungeons`, `dungeon_items`, `dungeon_item_state`, `session_status`, `cost_samples`, `resource_samples`, `resource_machine`, `leader_windows`, `health_windows`, `cursors`, `transcript_cursors`.
 
 - `guild rebuild` drops every projection and replays all events from scratch. The exceptions are `cursors` and `transcript_cursors`: they are read positions (per session and per transcript), not domain state, and rebuild leaves them untouched.
 - Events of the retired dispatcher (`dispatch.*`) replay as no-ops.
@@ -28,6 +28,10 @@ An append-only `events` table (SQLite, WAL, `busy_timeout=5000`, writes wrapped 
 
 - `leaders.handoff_path` and the PR activity columns (`prs.mergeable`, `prs.review_comment_count`, `prs.last_notified_comment_count`, `prs.last_activity_at`) were added by a schema migration (`schema._add_column_if_missing`, `ALTER TABLE ... ADD COLUMN`, guarded by `PRAGMA table_info`). It runs on every `db.connect`, so a pre-existing database picks them up in place: no separate migrate step, no data loss.
 - Old events recorded before `mergeable` and `review_comment_count` existed lack those payload keys. `guild rebuild` tolerates that (carries the current stored value forward instead of raising), so historic databases replay cleanly.
+
+### Dungeons
+
+`dungeons` holds one row per dungeon (slug, project, title, goal, done-when, state `open` or `cleared`, creator, creation time). `dungeon_items` holds the linked pieces, keyed by dungeon, kind and ref, with the optional note and who added it. `dungeon_item_state` holds the manual state of each item. The local events `dungeon.added`, `dungeon.linked`, `dungeon.unlinked`, `dungeon.item_set` and `dungeon.cleared` write them, and a rebuild replays them. The state of every other piece is derived from the other tables when a dungeon is shown, never stored.
 
 ### Dates
 
