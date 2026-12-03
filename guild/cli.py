@@ -243,7 +243,7 @@ def _handle_dungeon_set_item(ctx, args):
 def _handle_dungeon_show(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    _print_lines(dungeon_commands.show(ctx, args.slug))
+    _print_lines(dungeon_commands.show(ctx, args.slug, args.tree, args.open_only, _stdout_is_colored()))
     return 0
 
 
@@ -1336,6 +1336,8 @@ def _add_dungeon_parser(subparsers):
 
     show = actions.add_parser("show", help="show a dungeon with the state of every piece")
     show.add_argument("slug")
+    show.add_argument("--tree", action="store_true", help="show the pieces as a tree down to tasks and PRs")
+    show.add_argument("--open", dest="open_only", action="store_true", help="hide the pieces that are done")
     show.set_defaults(handler=_handle_dungeon_show)
 
     list_ = actions.add_parser("list", help="list the dungeons of a project")

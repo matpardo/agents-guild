@@ -253,6 +253,36 @@ class DungeonShowAndListTests(DungeonTestCase):
             ],
         )
 
+    def test_show_tree_nests_tasks_and_prs(self):
+        self.add("d", "sess-1")
+        self.cli(["dungeon", "link", "d", "quest:demo"], "sess-1")
+        self.cli(["dungeon", "link", "d", "item:docs", "--note", "Write the docs"], "sess-1")
+        code, out, err = self.cli(["dungeon", "show", "d", "--tree"], "sess-1")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(
+            out.splitlines()[3:],
+            [
+                "progress: 0/2 done, 2 todo",
+                "├── ○ quest demo: Demo [alpha] 0/1",
+                "│   ├── ○ task demo/T01: First [alpha]",
+                "│   └── ▶ pr acme/app#1: t [alpha] — review",
+                "└── ○ item docs: Write the docs",
+            ],
+        )
+        self.assertNotIn("\x1b", out)
+
+    def test_show_open_hides_done_pieces_in_both_views(self):
+        self.add("d", "sess-1")
+        self.cli(["dungeon", "link", "d", "item:docs", "--note", "Write the docs"], "sess-1")
+        self.cli(["dungeon", "link", "d", "item:ship", "--note", "Ship it"], "sess-1")
+        self.cli(["dungeon", "set-item", "d", "item:docs", "--state", "done"], "sess-1")
+        for argv in (["--open"], ["--tree", "--open"]):
+            with self.subTest(argv=argv):
+                code, out, err = self.cli(["dungeon", "show", "d"] + argv, "sess-1")
+                self.assertEqual(code, 0, err)
+                self.assertNotIn("docs", out)
+                self.assertIn("ship", out)
+
     def test_show_unknown_dungeon_is_refused(self):
         self.refused(["dungeon", "show", "ghost"], "unknown dungeon 'ghost'")
 

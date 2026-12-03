@@ -17,6 +17,7 @@ def _open_quest_models(conn, project):
         " ORDER BY rowid ASC",
         (project,),
     ).fetchall()
+    dungeons = dungeon_tree.dungeons_by_quest(conn)
     models = []
     for quest_row in quests:
         tasks = conn.execute(
@@ -29,6 +30,7 @@ def _open_quest_models(conn, project):
                 "epic": quest_row["epic"],
                 "title": quest_row["title"],
                 "left_by": quest_row["left_by"],
+                "dungeons": dungeons.get(quest_row["slug"], []),
                 "dates": timeutil.dates_label(quest_row["created_at"], quest_row["updated_at"]),
                 "tasks": [
                     {

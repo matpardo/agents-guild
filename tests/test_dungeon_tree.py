@@ -310,3 +310,15 @@ class TreeLookupTests(DungeonTreeTestCase):
     def test_tree_is_json_serializable(self):
         self.link("quest:demo", "epic:demo-epic")
         json.dumps(self.tree())
+
+    def test_models_lists_open_dungeons_first_then_cleared_by_slug(self):
+        for slug in ("c", "a", "b"):
+            self.cli(["dungeon", "add", slug, "--title", "T", "--goal", "g", "--done-when", "w"], "sess-1")
+        self.sql("UPDATE dungeons SET state = 'cleared' WHERE slug IN ('a', 'd')", ())
+        slugs = [model["slug"] for model in dungeon_tree.models(self.conn, ["acme"])]
+        self.assertEqual(slugs, ["b", "c", "a", "d"])
+
+    def test_models_skips_other_projects_and_is_json_serializable(self):
+        self.link("quest:demo")
+        self.assertEqual(dungeon_tree.models(self.conn, ["other"]), [])
+        json.dumps(dungeon_tree.models(self.conn, ["acme"]))

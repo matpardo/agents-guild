@@ -1,8 +1,7 @@
-from guild import cards, config, db, dungeon_tree, events, identity, names, pii, refs
+from guild import cards, config, db, dungeon_render, dungeon_tree, events, identity, names, pii, refs
 from guild.errors import GuildError
 
 ITEM_STATES = ("todo", "doing", "waiting", "done")
-_PROGRESS_STATES = ("doing", "blocked", "waiting", "todo", "unknown")
 
 
 def _resolve_project(ctx, project):
@@ -139,16 +138,6 @@ def set_item(ctx, slug, dungeon_ref, state):
     return "item '{}' is {}".format(ref, state)
 
 
-def _progress_line(counts):
-    if counts["total"] == 0:
-        return "progress: none linked"
-    parts = ["{}/{} done".format(counts["done"], counts["total"])]
-    parts.extend("{} {}".format(counts[state], state) for state in _PROGRESS_STATES if counts[state])
-    if counts["no_owner"]:
-        parts.append("{} no owner".format(counts["no_owner"]))
-    return "progress: " + ", ".join(parts)
-
-
 def _node_line(node):
     line = "{} {}: {}".format(node["kind"], node["ref"], node["state"])
     if node["owner"] is not None:
@@ -165,16 +154,13 @@ def _node_line(node):
     return line
 
 
-def show(ctx, slug):
+def show(ctx, slug, tree_view, open_only, color):
     _require_dungeon(ctx, slug)
     tree = dungeon_tree.build(ctx.conn, slug)
-    lines = [
-        "dungeon {} ({}, {}): {}".format(slug, tree["project"], tree["state"], tree["title"]),
-        "goal: " + tree["goal"],
-        "done when: " + tree["done_when"],
-        _progress_line(tree["counts"]),
-    ]
-    lines.extend(_node_line(node) for node in tree["nodes"])
+    if tree_view:
+        return dungeon_render.render(tree, color, open_only)
+    lines = dungeon_render.header_lines(tree)
+    lines.extend(_node_line(node) for node in tree["nodes"] if dungeon_render.visible(node, open_only))
     return lines
 
 

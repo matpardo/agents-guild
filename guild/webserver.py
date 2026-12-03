@@ -16,6 +16,7 @@ from guild.commands import ask as ask_commands
 from guild.commands import base_pause as base_pause_commands
 from guild.commands import board as board_commands
 from guild.commands import compact as compact_commands
+from guild.commands import dungeon as dungeon_commands
 from guild.commands import handoff as handoff_commands
 from guild.commands import history as history_commands
 from guild.commands import idea as idea_commands
@@ -70,6 +71,8 @@ _IDEA_CONFIRM_EXPORT_PATH = "/api/ideas/confirm-export"
 _QUEST_ACTION_RE = re.compile(r"^/api/quests/([^/]+)/(take|release)$")
 _QUEST_ORDER_RE = re.compile(r"^/api/quests/([^/]+)/order$")
 _QUEST_CREATE_PATH = "/api/quests/create-open"
+_DUNGEON_CREATE_PATH = "/api/dungeons/add"
+_DUNGEON_ACTION_RE = re.compile(r"^/api/dungeons/([^/]+)/(link|unlink|set-item|clear)$")
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
 _REVIVE_ALL_PATH = "/api/revive"
@@ -310,6 +313,30 @@ def _run_quest_order(slug, payload):
     ctx = _action_context()
     try:
         return quest_commands.order_for_owner(ctx, slug, payload["after"])
+    finally:
+        ctx.conn.close()
+
+
+def _run_dungeon_add(payload):
+    ctx = _action_context()
+    try:
+        return dungeon_commands.add(
+            ctx, payload["slug"], payload["title"], payload["goal"], payload["done_when"], payload["project"]
+        )
+    finally:
+        ctx.conn.close()
+
+
+def _run_dungeon_action(action, slug, payload):
+    ctx = _action_context()
+    try:
+        if action == "link":
+            return dungeon_commands.link(ctx, slug, payload["ref"], payload["note"])
+        if action == "unlink":
+            return dungeon_commands.unlink(ctx, slug, payload["ref"])
+        if action == "set-item":
+            return dungeon_commands.set_item(ctx, slug, payload["ref"], payload["state"])
+        return dungeon_commands.clear(ctx, slug, payload["force"])
     finally:
         ctx.conn.close()
 
@@ -617,6 +644,21 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if not isinstance(tasks, list) or not all(isinstance(tid, str) for tid in tasks):
             raise _RequestRejected(400, "tasks must be a list of strings")
 
+    def _check_dungeon_payload(self, action, payload):
+        required = {
+            "add-dungeon": ("project", "slug", "title", "goal", "done_when"),
+            "link-dungeon": ("ref",),
+            "unlink-dungeon": ("ref",),
+            "set-item-dungeon": ("ref", "state"),
+        }.get(action, ())
+        for key in required:
+            if not isinstance(payload.get(key), str):
+                raise _RequestRejected(400, "{} must be a string".format(key))
+        if action == "link-dungeon" and not ("note" in payload and isinstance(payload["note"], (str, type(None)))):
+            raise _RequestRejected(400, "note must be a string or null")
+        if action == "clear-dungeon" and not isinstance(payload.get("force"), bool):
+            raise _RequestRejected(400, "force must be a boolean")
+
     def _read_action_payload(self, action):
         limit = realm_hub.INBOX_MAX_BODY if action in _PASTED_FILE_ACTIONS else _MAX_BODY_BYTES
         payload = self._read_json_object(limit)
@@ -630,6 +672,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_idea_transfer_payload(action, payload)
         if action == "create-quest":
             self._check_quest_payload(payload)
+        if action.endswith("-dungeon"):
+            self._check_dungeon_payload(action, payload)
         if action in ("link-idea", "unlink-idea"):
             self._check_idea_holder(payload)
         if action == "take-quest" and not isinstance(payload.get("party"), str):
@@ -719,6 +763,12 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if order_match is not None:
             slug = order_match.group(1)
             return self._post_action("order-quest", lambda payload: _run_quest_order(slug, payload))
+        if path == _DUNGEON_CREATE_PATH:
+            return self._post_action("add-dungeon", _run_dungeon_add)
+        dungeon_match = _DUNGEON_ACTION_RE.match(path)
+        if dungeon_match is not None:
+            slug, action = dungeon_match.groups()
+            return self._post_action(action + "-dungeon", lambda payload: _run_dungeon_action(action, slug, payload))
         adventurer_match = _ADVENTURER_DISMISS_RE.match(path)
         if adventurer_match is not None:
             adventurer_id = adventurer_match.group(1)

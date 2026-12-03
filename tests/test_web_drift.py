@@ -137,6 +137,7 @@ _BOARD = {
     "ready_for_review": [],
     "projects": [],
     "quest_boards": [],
+    "dungeons": [],
     "realm": None,
     "new_notice_count": 0,
     "raids": [{"name": "r", "members": ["c"]}],
@@ -1941,6 +1942,7 @@ _QUEST_BOARD = {
             "epic": "demo",
             "title": "Pre work",
             "left_by": "alpha",
+            "dungeons": ["payments", "growth"],
             "dates": "created 2026-10-24 09:00",
             "tasks": [
                 {"tid": "T01", "title": "First", "adventurer": None},
@@ -2313,3 +2315,114 @@ class WebBlockedLineBehaviorTests(unittest.TestCase):
 
     def test_no_trailing_separator_without_detail(self):
         self.assertEqual(self._line(None), "alpha · waiting-permission 27m")
+
+
+def _dnode(kind, ref, state, owner, children, title=None, note=None):
+    return {
+        "kind": kind,
+        "ref": ref,
+        "title": ref if title is None else title,
+        "note": note,
+        "state": state,
+        "owner": owner,
+        "asks": [],
+        "next_step": None,
+        "progress": None,
+        "added_by": None,
+        "added_at": None,
+        "children": children,
+    }
+
+
+_DUNGEON = {
+    "slug": "payments",
+    "project": "acme",
+    "title": "Payments revamp",
+    "goal": "Ship the flow",
+    "done_when": "All merged",
+    "state": "open",
+    "created_by": "alpha",
+    "created_at": "2026-12-01T00:00:00Z",
+    "counts": {"total": 3, "done": 1},
+    "nodes": [
+        _dnode(
+            "quest",
+            "wave",
+            "done",
+            "alpha",
+            [_dnode("task", "wave/T01", "todo", "beta", [], title="Late step")],
+        ),
+        _dnode("item", "docs", "todo", None, [], title="<b>Write</b> docs", note="<b>Write</b> docs"),
+        _dnode("item", "old", "done", None, [], title="Old thing", note="Old thing"),
+        _dnode("pr", "o/r#1", "doing", "gamma", [], title="Open pr"),
+        _dnode("epic", "loose", "todo", None, []),
+    ],
+}
+
+
+def _render_dungeons(dungeons, mode, **extra):
+    request = {
+        "src": str(_APP_JS_PATH),
+        "data": dict(_BOARD, dungeons=dungeons, project_names=["acme"]),
+        "hash": "#dungeons",
+        "outId": "dungeons",
+        "mode": mode,
+    }
+    return node_harness.request(_HARNESS_NAME, dict(request, **extra))
+
+
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebDungeonBehaviorTests(unittest.TestCase):
+    def _text(self, **extra):
+        return _render_dungeons([_DUNGEON], "text", **extra)
+
+    def test_free_text_stays_literal(self):
+        rendered = _render_dungeons([_DUNGEON], "tree")
+        tags = {node["tag"] for node in _flatten(json.loads(rendered))}
+        self.assertNotIn("b", tags)
+        self.assertIn("<b>Write</b> docs", self._text())
+
+    def test_default_filter_hides_done_leaves_but_keeps_ancestors_of_open_ones(self):
+        text = self._text()
+        self.assertIn("quest wave", text)
+        self.assertIn("task wave/T01: Late step", text)
+        self.assertNotIn("Old thing", text)
+
+    def test_state_filter_all_shows_done_pieces(self):
+        self.assertIn("Old thing", self._text(change={"key": "dungeon-state", "value": "all"}))
+
+    def test_owner_filter_keeps_matching_ancestors(self):
+        text = self._text(change={"key": "dungeon-owner", "value": "beta"})
+        self.assertIn("quest wave", text)
+        self.assertIn("task wave/T01", text)
+        self.assertNotIn("item docs", text)
+        self.assertNotIn("o/r#1", text)
+
+    def test_no_owner_filter_lists_unowned_pieces(self):
+        text = self._text(change={"key": "dungeon-owner", "value": "no owner"})
+        self.assertIn("epic loose [no owner]", text)
+        self.assertNotIn("o/r#1", text)
+        self.assertNotIn("item docs", text)
+
+    def test_collapse_hides_children(self):
+        self.assertNotIn("Late step", self._text(click="\u25be"))
+
+    def test_selecting_a_node_shows_its_detail(self):
+        self.assertNotIn("owner: none", self._text())
+        self.assertIn("owner: none", self._text(click="item docs: <b>Write</b> docs"))
+
+    def test_open_dungeon_offers_actions_and_cleared_does_not(self):
+        text = self._text()
+        for expected in ("Add dungeon", "Link piece", "Clear dungeon", "Unlink"):
+            self.assertIn(expected, text)
+        cleared = _render_dungeons([dict(_DUNGEON, state="cleared")], "text")
+        for gone in ("Link piece", "Clear dungeon", "Unlink"):
+            self.assertNotIn(gone, cleared)
+
+    def test_sidebar_counts_open_dungeons(self):
+        text = _render_dungeons([_DUNGEON, dict(_DUNGEON, slug="b", state="cleared")], "text", outId="sidebar")
+        self.assertIn("dungeons (1)", text)
+
+    def test_open_quest_shows_its_dungeons(self):
+        board = dict(_BOARD, quest_boards=[_QUEST_BOARD])
+        self.assertIn("dungeon: payments, growth", _render(board, "all", "all", "quest-board", "text"))
