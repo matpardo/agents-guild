@@ -456,3 +456,23 @@ def suggestion_models(conn, project_names):
         {"project": name, "lines": suggestion_lines(suggestions(conn, name))} for name in sorted(project_names)
     ]
     return [model for model in models_list if model["lines"]]
+
+
+_CACHED_MODELS = {}
+
+
+def _ledger_mark(conn):
+    database = conn.execute("PRAGMA database_list").fetchone()["file"]
+    row = conn.execute("SELECT MAX(seq) AS last, COUNT(*) AS total FROM events").fetchone()
+    return database, row["last"], row["total"]
+
+
+def cached_models(conn, project_names):
+    key = (_ledger_mark(conn), tuple(sorted(project_names)))
+    hit = _CACHED_MODELS.get(key)
+    if hit is not None:
+        return hit
+    fresh = {"dungeons": models(conn, project_names), "suggestions": suggestion_models(conn, project_names)}
+    _CACHED_MODELS.clear()
+    _CACHED_MODELS[key] = fresh
+    return fresh

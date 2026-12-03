@@ -1,4 +1,5 @@
 import json
+from unittest import mock
 
 from guild import db, dungeon_tree, paths
 from tests.mq_fixtures import OPEN_VIEW, TASKS_MD
@@ -322,3 +323,26 @@ class TreeLookupTests(DungeonTreeTestCase):
         self.link("quest:demo")
         self.assertEqual(dungeon_tree.models(self.conn, ["other"]), [])
         json.dumps(dungeon_tree.models(self.conn, ["acme"]))
+
+
+class CachedModelsTests(DungeonTreeTestCase):
+    def test_reuses_models_while_no_event_is_recorded(self):
+        first = dungeon_tree.cached_models(self.conn, ["acme"])
+        with mock.patch.object(dungeon_tree, "build", side_effect=AssertionError("rebuilt")):
+            self.assertIs(dungeon_tree.cached_models(self.conn, ["acme"]), first)
+
+    def test_rebuilds_after_a_new_event(self):
+        before = dungeon_tree.cached_models(self.conn, ["acme"])
+        self.link("quest:demo")
+        after = dungeon_tree.cached_models(self.conn, ["acme"])
+        self.assertEqual([len(model["nodes"]) for model in before["dungeons"]], [0])
+        self.assertEqual([len(model["nodes"]) for model in after["dungeons"]], [1])
+
+    def test_keys_by_project_names(self):
+        self.assertEqual(len(dungeon_tree.cached_models(self.conn, ["acme"])["dungeons"]), 1)
+        self.assertEqual(dungeon_tree.cached_models(self.conn, ["other"])["dungeons"], [])
+
+    def test_carries_dungeons_and_suggestions(self):
+        cached = dungeon_tree.cached_models(self.conn, ["acme"])
+        self.assertEqual(cached["dungeons"], dungeon_tree.models(self.conn, ["acme"]))
+        self.assertEqual(cached["suggestions"], dungeon_tree.suggestion_models(self.conn, ["acme"]))
