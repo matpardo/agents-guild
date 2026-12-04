@@ -271,12 +271,13 @@ header {
 
 .bases-row:empty,
 .header-bases:empty,
+.header-resources:empty,
 .header-revive:empty {
   display: none;
 }
 
 .header-bases {
-  flex: 1 1 24rem;
+  flex: 0 1 auto;
 }
 
 .header-revive {
@@ -503,6 +504,34 @@ main {
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
+}
+
+.pane > section:empty {
+  display: none;
+}
+
+.pr-filter:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.bases-summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.bases-warn {
+  color: var(--warn-fg);
+}
+
+.memory-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 #sidebar ul {

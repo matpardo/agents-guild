@@ -20,6 +20,7 @@ class BoardLayoutTests(unittest.TestCase):
         self.assertEqual(
             _pane_sections(self.html),
             [
+                "parties",
                 "asks",
                 "ready-for-you",
                 "ready-for-review",
@@ -29,7 +30,6 @@ class BoardLayoutTests(unittest.TestCase):
                 "merge-queues",
                 "progress",
                 "daily-tasks",
-                "parties",
                 "memory",
                 "adventurers",
                 "health-jobs",
@@ -49,9 +49,12 @@ class BoardLayoutTests(unittest.TestCase):
         main = re.search(r"<main>(.*?)</main>", self.html, re.DOTALL).group(1)
         self.assertLess(main.index('<nav id="sidebar"'), main.index('<div class="pane">'))
 
-    def test_header_keeps_the_state_filter_and_resources_without_party_or_raid_selects(self):
+    def test_state_filter_sits_in_the_pane_and_resources_in_the_header(self):
         header = re.search(r"<header>(.*?)</header>", self.html, re.DOTALL).group(1)
-        self.assertIn('id="state-filter"', header)
+        pane = re.search(r'<div class="pane">(.*?)</main>', self.html, re.DOTALL).group(1)
+        self.assertNotIn('id="state-filter"', header)
+        self.assertIn('id="state-filter"', pane)
+        self.assertLess(pane.index('id="state-filter"'), pane.index('<section id="merge-queues"'))
         self.assertIn('<section id="resources"', header)
         self.assertNotIn('id="party-filter"', self.html)
         self.assertNotIn('id="raid-filter"', self.html)

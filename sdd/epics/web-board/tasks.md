@@ -312,3 +312,15 @@ updated: 2026-11-11
 - [x] A task row shows no Discard button outside its menu.
 - [x] Confirming Discard in the dialog posts the same reason and force payload as before.
 - [x] A PR row menu holds Block manually, Relink and Untrack, and Relink still opens its inputs.
+
+## T37 — Inbox layout with collapsed bases and quiet empty sections
+
+**Depends on:** T36
+**Status:** [x] done
+
+**What:** the bases strip collapses to one summary line (`6 bases · 2 behind`, warn text when any base is behind or paused, muted otherwise) that expands to the full list with its pause and resume buttons, and sits on one row with Revive all and resources. The PR state filter moves from the header into the pane, above the merge queue, and shows only in the party, raid, adventurers and quests views. Sections whose empty state was a single sentence (ready for you, ready for review, merge queue, progress, tasks per day, drift, answered asks) render nothing when empty; the needs-you view shows one `all clear — nothing needs you` line when asks, ready for you and ready for review are all empty. The party card comes first in the party view, and memory shows the newest three items clamped to two lines with a `show all N` toggle that survives the poll.
+
+**Acceptance:**
+- [x] Bases render as a summary line over a `<details>` holding every base row.
+- [x] The needs-you view with no asks, ready PRs or review PRs shows only the all-clear line.
+- [x] Party memory shows three items and a toggle that reveals the rest and survives a re-render.

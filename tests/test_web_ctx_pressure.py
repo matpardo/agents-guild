@@ -16,7 +16,8 @@ class CtxPressureSourceTests(unittest.TestCase):
 
     def test_counter_comes_from_the_filtered_parties(self):
         self.assertIn(
-            "[filtered.asks, filtered.blocked, filtered.parties, filtered.solo_pending],\n      renderAsks", self.source
+            "filtered.asks,\n        filtered.blocked,\n        filtered.parties,\n        filtered.solo_pending,",
+            self.source,
         )
         self.assertIn("needsHeading(", self.block)
         self.assertIn('["context high", ctxHigh]', self.source)
