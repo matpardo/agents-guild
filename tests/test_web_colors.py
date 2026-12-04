@@ -109,8 +109,16 @@ class GuildThemeTests(unittest.TestCase):
         pattern = r"^  (--[\w-]+):"
         dark = set(re.findall(pattern, _dark_block(self.css), re.M))
         guild = set(re.findall(pattern, _guild_block(self.css), re.M))
-        layout = {name for name in dark if name.startswith(("--space-", "--text-", "--radius"))}
-        self.assertEqual(dark - layout - guild, set())
+        layout = {name for name in dark if name.startswith(("--space-", "--text-", "--radius", "--font-"))}
+        aliases = set(re.findall(r"^  (--[\w-]+): var\(", _dark_block(self.css), re.M))
+        self.assertEqual(dark - layout - aliases - guild, set())
+
+    def test_tier_colors_are_defined_in_every_theme(self):
+        for block in (_dark_block(self.css), _light_block(self.css), _guild_block(self.css)):
+            for tier in ("danger", "warn", "ok", "info", "muted"):
+                for suffix in ("fg", "bg"):
+                    with self.subTest(tier=tier, suffix=suffix):
+                        self.assertRegex(block, r"(?m)^  --{}-{}:".format(tier, suffix))
 
     def test_guild_glyphs_use_alt_text_and_stay_in_the_guild_theme(self):
         glyph_rules = re.findall(r"([^\n{}]+)\{\s*content:", self.css)
@@ -150,7 +158,7 @@ class ChecksAndTaskColorTests(unittest.TestCase):
 
     def test_task_and_check_colors_have_dark_variants(self):
         dark = _dark_block(self.css)
-        for variable in ("--red", "--green", "--blue"):
+        for variable in ("--danger", "--ok", "--info"):
             with self.subTest(variable=variable):
                 self.assertIn(variable + ":", dark)
 
@@ -177,12 +185,12 @@ class RoleBadgeTests(unittest.TestCase):
     def test_role_colors_defined_in_both_themes(self):
         dark = _dark_block(self.css)
         light = _light_block(self.css)
-        for role in ("member", "solo"):
-            for suffix in ("fg", "bg"):
-                variable = "--role-{}-{}:".format(role, suffix)
-                with self.subTest(variable=variable):
-                    self.assertIn(variable, light)
-                    self.assertIn(variable, dark)
+        for suffix in ("fg", "bg"):
+            variable = "--role-member-{}:".format(suffix)
+            with self.subTest(variable=variable):
+                self.assertIn(variable, light)
+                self.assertIn(variable, dark)
+            self.assertIn("--role-solo-{}: var(--muted-{})".format(suffix, suffix), dark)
 
 
 if __name__ == "__main__":

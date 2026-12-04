@@ -277,3 +277,14 @@ updated: 2026-11-11
 
 **Acceptance:**
 - [x] A PR of the quest merged after `quest.done` appears in the card's PR list; PRs of other quests do not.
+
+## T34 — Design tokens and a five-step type scale
+
+**Depends on:** T32
+**Status:** [x] done
+
+**What:** `app.css` defines five font-size tokens, `--font-sans`, `--font-mono` and `--font-display` (serif only under the guild theme), `--space-1` to `--space-5`, and the semantic tiers `--danger`, `--warn`, `--ok`, `--info` and `--muted`, each with `-fg` and `-bg` pill variants per theme. Lifecycle, role and party pills route through the tiers with today's colors. `code` and `pre` use the mono token instead of the browser default.
+
+**Acceptance:**
+- [x] The board renders at most five distinct computed font sizes in every theme.
+- [x] No element computes a font family outside the sans, mono and display tokens.
