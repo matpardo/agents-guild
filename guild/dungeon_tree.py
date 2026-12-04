@@ -259,11 +259,15 @@ def has_no_owner(node):
     return node["state"] != "done" and node["kind"] in _OWNED_KINDS and node["owner"] is None
 
 
+def _no_owner_count(nodes):
+    return sum(has_no_owner(node) + _no_owner_count(node["children"]) for node in nodes)
+
+
 def _counts(nodes):
     counts = {"total": len(nodes)}
     for state in STATES:
         counts[state] = sum(1 for node in nodes if node["state"] == state)
-    counts["no_owner"] = sum(1 for node in nodes if has_no_owner(node))
+    counts["no_owner"] = _no_owner_count(nodes)
     return counts
 
 

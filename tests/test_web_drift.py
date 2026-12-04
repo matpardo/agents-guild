@@ -2344,7 +2344,16 @@ _DUNGEON = {
     "state": "open",
     "created_by": "alpha",
     "created_at": "2026-12-01T00:00:00Z",
-    "counts": {"total": 3, "done": 1},
+    "counts": {
+        "total": 5,
+        "done": 2,
+        "doing": 1,
+        "blocked": 0,
+        "waiting": 0,
+        "todo": 2,
+        "unknown": 0,
+        "no_owner": 1,
+    },
     "nodes": [
         _dnode(
             "quest",
@@ -2361,10 +2370,10 @@ _DUNGEON = {
 }
 
 
-def _render_dungeons(dungeons, mode, suggestions=(), **extra):
+def _render_dungeon_board(board, mode, **extra):
     request = {
         "src": str(_APP_JS_PATH),
-        "data": dict(_BOARD, dungeons=dungeons, project_names=["acme"], dungeon_suggestions=list(suggestions)),
+        "data": board,
         "hash": "#dungeons",
         "outId": "dungeons",
         "mode": mode,
@@ -2372,72 +2381,264 @@ def _render_dungeons(dungeons, mode, suggestions=(), **extra):
     return node_harness.request(_HARNESS_NAME, dict(request, **extra))
 
 
+def _render_dungeons(dungeons, mode, suggestions=(), **extra):
+    board = dict(_BOARD, dungeons=dungeons, project_names=["acme"], dungeon_suggestions=list(suggestions))
+    return _render_dungeon_board(board, mode, **extra)
+
+
+_EXPAND = {"click": "\u25b8 Payments revamp"}
+
+
+def _find(tree, predicate):
+    return [node for node in _flatten(tree) if predicate(node)]
+
+
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebDungeonBehaviorTests(unittest.TestCase):
     def _text(self, **extra):
-        return _render_dungeons([_DUNGEON], "text", **extra)
+        return _render_dungeons([_DUNGEON], "text", actions=[_EXPAND], **extra)
 
-    def test_suggestions_show_without_dungeons(self):
-        text = _render_dungeons(
-            [], "text", [{"project": "acme", "lines": ["possible dungeon: epic e spans parties a, b"]}]
+    def _expanded_tree(self, actions):
+        return json.loads(_render_dungeons([_DUNGEON], "tree", actions=[_EXPAND] + actions))
+
+    def test_collapsed_card_shows_chips_and_no_owner_count_without_the_tree(self):
+        text = _render_dungeons([_DUNGEON], "text")
+        for expected in ("Payments revamp", "payments", "2/5 done", "2 done", "1 doing", "2 todo", "1 no owner"):
+            self.assertIn(expected, text)
+        for hidden in ("goal:", "quest", "Late step", "Link piece", "Clear dungeon"):
+            self.assertNotIn(hidden, text)
+
+    def test_chips_skip_states_without_pieces(self):
+        chips = _find(
+            json.loads(_render_dungeons([_DUNGEON], "tree")), lambda n: n["className"].startswith("pill dungeon-chip")
         )
-        self.assertIn("possible dungeon: epic e spans parties a, b", text)
+        self.assertEqual([chip["text"] for chip in chips], ["2 done", "1 doing", "2 todo"])
 
-    def test_suggestions_show_with_dungeons_and_stay_literal(self):
-        suggestion = [{"project": "acme", "lines": ["ungrouped loose work: quest <b>x</b> (1 task)"]}]
-        self.assertIn("quest <b>x</b> (1 task)", _render_dungeons([_DUNGEON], "text", suggestion))
-        tags = {node["tag"] for node in _flatten(json.loads(_render_dungeons([_DUNGEON], "tree", suggestion)))}
-        self.assertNotIn("b", tags)
+    def test_expanding_shows_goal_filters_legend_and_tree(self):
+        text = self._text()
+        for expected in ("goal: Ship the flow", "done when: All merged", "Late step", "Link piece", "Clear dungeon"):
+            self.assertIn(expected, text)
+        tree = self._expanded_tree([])
+        self.assertTrue(_find(tree, lambda n: n["className"] == "dungeon-legend muted"))
+        self.assertTrue(_find(tree, lambda n: n["tag"] == "select"))
 
-    def test_no_suggestions_render_nothing_extra(self):
-        self.assertNotIn("possible dungeon", _render_dungeons([], "text"))
+    def test_expanding_twice_collapses_again(self):
+        collapsed = {"click": "\u25be Payments revamp"}
+        text = _render_dungeons([_DUNGEON], "text", actions=[_EXPAND, collapsed])
+        self.assertNotIn("Late step", text)
+
+    def test_glyphs_carry_their_state_as_title(self):
+        glyphs = _find(self._expanded_tree([]), lambda n: "dungeon-glyph" in n["className"] and n["text"] == "\u25b6")
+        self.assertEqual({glyph["title"] for glyph in glyphs}, {"doing"})
+
+    def test_legend_names_every_state(self):
+        titles = {n["title"] for n in _find(self._expanded_tree([]), lambda n: "dungeon-glyph" in n["className"])}
+        self.assertEqual(titles, {"done", "doing", "blocked", "waiting", "todo", "unknown"})
+
+    def test_row_splits_kind_ref_title_and_owner(self):
+        tree = self._expanded_tree([])
+        pills = _find(tree, lambda n: n["className"].startswith("pill party-pill party-color-"))
+        self.assertEqual({pill["text"] for pill in pills}, {"alpha", "beta", "gamma"})
+        no_owner = _find(tree, lambda n: n["className"] == "pill dungeon-no-owner" and n["text"] == "no owner")
+        self.assertEqual(len(no_owner), 1)
+        self.assertIn("Late step", self._text())
+
+    def test_progress_shows_as_bar_and_fraction(self):
+        node = _dnode("quest", "q", "doing", "alpha", [])
+        node["progress"] = {"done": 4, "total": 14}
+        text = _render_dungeons([dict(_DUNGEON, nodes=[node])], "text", actions=[_EXPAND])
+        self.assertIn("4/14", text)
 
     def test_free_text_stays_literal(self):
-        rendered = _render_dungeons([_DUNGEON], "tree")
-        tags = {node["tag"] for node in _flatten(json.loads(rendered))}
+        tags = {node["tag"] for node in _flatten(self._expanded_tree([]))}
         self.assertNotIn("b", tags)
         self.assertIn("<b>Write</b> docs", self._text())
 
     def test_default_filter_hides_done_leaves_but_keeps_ancestors_of_open_ones(self):
         text = self._text()
-        self.assertIn("quest wave", text)
-        self.assertIn("task wave/T01: Late step", text)
+        self.assertIn("wave", text)
+        self.assertIn("Late step", text)
         self.assertNotIn("Old thing", text)
 
     def test_state_filter_all_shows_done_pieces(self):
-        self.assertIn("Old thing", self._text(change={"key": "dungeon-state", "value": "all"}))
+        text = _render_dungeons(
+            [_DUNGEON], "text", actions=[_EXPAND, {"change": {"key": "dungeon-state", "value": "all"}}]
+        )
+        self.assertIn("Old thing", text)
 
     def test_owner_filter_keeps_matching_ancestors(self):
-        text = self._text(change={"key": "dungeon-owner", "value": "beta"})
-        self.assertIn("quest wave", text)
-        self.assertIn("task wave/T01", text)
-        self.assertNotIn("item docs", text)
-        self.assertNotIn("o/r#1", text)
+        text = _render_dungeons(
+            [_DUNGEON], "text", actions=[_EXPAND, {"change": {"key": "dungeon-owner", "value": "beta"}}]
+        )
+        self.assertIn("Late step", text)
+        self.assertNotIn("<b>Write</b> docs", text)
+        self.assertNotIn("Open pr", text)
 
     def test_no_owner_filter_lists_unowned_pieces(self):
-        text = self._text(change={"key": "dungeon-owner", "value": "no owner"})
-        self.assertIn("epic loose [no owner]", text)
-        self.assertNotIn("o/r#1", text)
-        self.assertNotIn("item docs", text)
+        text = _render_dungeons(
+            [_DUNGEON], "text", actions=[_EXPAND, {"change": {"key": "dungeon-owner", "value": "no owner"}}]
+        )
+        self.assertIn("loose", text)
+        self.assertNotIn("Open pr", text)
+        self.assertNotIn("<b>Write</b> docs", text)
 
     def test_collapse_hides_children(self):
-        self.assertNotIn("Late step", self._text(click="\u25be"))
+        text = _render_dungeons([_DUNGEON], "text", actions=[_EXPAND, {"click": "\u25be"}])
+        self.assertNotIn("Late step", text)
 
-    def test_selecting_a_node_shows_its_detail(self):
-        self.assertNotIn("owner: none", self._text())
-        self.assertIn("owner: none", self._text(click="item docs: <b>Write</b> docs"))
+    def test_row_has_no_controls_until_selected(self):
+        tree = self._expanded_tree([])
+        self.assertEqual(_find(tree, lambda n: n["tag"] == "button" and n["text"] == "Unlink"), [])
+        self.assertFalse(_find(tree, lambda n: n["dataset"].get("focusKey", "") == "dungeon-payments-docs"))
+
+    def test_item_detail_holds_state_select_and_unlink(self):
+        tree = self._expanded_tree([{"click": "docs"}])
+        detail = _find(tree, lambda n: n["className"] == "dungeon-detail muted")[0]
+        self.assertIn("owner: none", detail["text"] + "".join(_leaf_text(c) for c in detail["children"]))
+        self.assertEqual(len(_find(detail, lambda n: n["tag"] == "select")), 1)
+        self.assertEqual(len(_find(detail, lambda n: n["tag"] == "button" and n["text"] == "Unlink")), 1)
+
+    def test_nested_piece_detail_has_no_unlink(self):
+        tree = self._expanded_tree([{"click": "wave/T01"}])
+        detail = _find(tree, lambda n: n["className"] == "dungeon-detail muted")[0]
+        self.assertEqual(_find(detail, lambda n: n["tag"] == "button"), [])
+        self.assertEqual(_find(detail, lambda n: n["tag"] == "select"), [])
+
+    def test_unlink_in_detail_posts_the_ref(self):
+        posts = _render_dungeons(
+            [_DUNGEON], "posts", actions=[_EXPAND, {"click": "docs"}, {"click": "Unlink"}], token="t"
+        )
+        self.assertEqual(json.loads(posts), [["/api/dungeons/payments/unlink", {"ref": "item:docs"}]])
+
+    def test_ask_ids_in_detail_link_to_the_asks(self):
+        node = dict(_dnode("quest", "q", "blocked", "alpha", []), asks=[7, 9])
+        tree = json.loads(_render_dungeons([dict(_DUNGEON, nodes=[node])], "tree", actions=[_EXPAND, {"click": "q"}]))
+        links = _find(tree, lambda n: n["tag"] == "a")
+        self.assertEqual([link["text"] for link in links], ["#7", "#9"])
+
+    def test_link_form_posts_kind_and_ref(self):
+        actions = [
+            _EXPAND,
+            {"change": {"key": "dungeon-link-kind-payments", "value": "pr"}},
+            {"change": {"key": "quest-link-payments-ref", "value": "o/r#4"}},
+            {"click": "Link piece"},
+        ]
+        posts = json.loads(_render_dungeons([_DUNGEON], "posts", actions=actions, token="t"))
+        self.assertEqual(posts, [["/api/dungeons/payments/link", {"ref": "pr:o/r#4", "note": None}]])
+
+    def test_link_form_offers_every_kind_the_server_accepts(self):
+        tree = self._expanded_tree([])
+        select = _find(tree, lambda n: n["tag"] == "select" and n["value"] == "quest")[0]
+        self.assertEqual(
+            [option["text"] for option in select["children"]], ["quest", "epic", "task", "pr", "card", "item"]
+        )
+
+    def _board_with_refs(self):
+        party = dict(_BOARD["parties"][0])
+        party["prs"] = [{"repo": "o/r", "number": 3}]
+        party["quests"] = [{"slug": "mine", "tasks": [{"tid": "T01", "prs": [{"repo": "o/r", "number": 5}]}]}]
+        return dict(
+            _BOARD,
+            dungeons=[_DUNGEON],
+            project_names=["acme"],
+            dungeon_suggestions=[],
+            quest_boards=[_QUEST_BOARD],
+            parties=[party],
+        )
+
+    def _datalist(self, kind):
+        actions = [_EXPAND, {"change": {"key": "dungeon-link-kind-payments", "value": kind}}]
+        tree = json.loads(_render_dungeon_board(self._board_with_refs(), "tree", actions=actions))
+        lists = _find(tree, lambda n: n["tag"] == "datalist")
+        return [[option["text"] for option in lst["children"]] for lst in lists]
+
+    def test_datalist_lists_known_refs_for_the_kind(self):
+        self.assertEqual(self._datalist("quest"), [["mine", "pre"]])
+        self.assertEqual(self._datalist("epic"), [["demo"]])
+        self.assertEqual(self._datalist("task"), [["demo/T03", "demo/T04", "mine/T01", "pre/T01", "pre/T02"]])
+        self.assertEqual(self._datalist("pr"), [["o/r#3", "o/r#5"]])
+
+    def test_ref_input_points_at_the_datalist(self):
+        actions = [_EXPAND, {"change": {"key": "dungeon-link-kind-payments", "value": "pr"}}]
+        tree = json.loads(_render_dungeon_board(self._board_with_refs(), "tree", actions=actions))
+        datalist = _find(tree, lambda n: n["tag"] == "datalist")[0]
+        refs = _find(tree, lambda n: n["tag"] == "input" and "list" in n["attrs"])
+        self.assertEqual([ref["attrs"]["list"] for ref in refs], [datalist["id"]])
+
+    def test_datalist_is_skipped_for_kinds_without_data(self):
+        self.assertEqual(self._datalist("card"), [])
+        self.assertEqual(self._datalist("item"), [])
+
+    def test_suggestions_are_closed_by_default_and_show_without_dungeons(self):
+        suggestion = [{"project": "acme", "lines": ["possible dungeon: epic e spans parties a, b"]}]
+        tree = json.loads(_render_dungeons([], "tree", suggestion))
+        details = _find(tree, lambda n: n["tag"] == "details" and n["children"][0]["text"] == "suggestions (1)")
+        self.assertEqual(len(details), 1)
+        self.assertFalse(details[0]["open"])
+        self.assertIn("possible dungeon: epic e spans parties a, b", _render_dungeons([], "text", suggestion))
+
+    def test_suggestions_stay_literal(self):
+        suggestion = [{"project": "acme", "lines": ["ungrouped loose work: quest <b>x</b> (1 task)"]}]
+        self.assertIn("quest <b>x</b> (1 task)", _render_dungeons([_DUNGEON], "text", suggestion))
+        tags = {node["tag"] for node in _flatten(json.loads(_render_dungeons([_DUNGEON], "tree", suggestion)))}
+        self.assertNotIn("b", tags)
+
+    def test_no_suggestions_render_no_suggestion_block(self):
+        self.assertNotIn("suggestions", _render_dungeons([], "text"))
+
+    def _add_details(self, tree):
+        return _find(tree, lambda n: n["tag"] == "details" and n["children"][0]["text"] == "new dungeon")[0]
+
+    def test_new_dungeon_form_is_closed_by_default(self):
+        self.assertFalse(self._add_details(json.loads(_render_dungeons([], "tree")))["open"])
+
+    def test_suggestion_button_prefills_the_project_and_opens_the_form(self):
+        board = dict(
+            _BOARD,
+            dungeons=[],
+            project_names=["acme", "beta"],
+            dungeon_suggestions=[{"project": "beta", "lines": ["possible dungeon: cards under AB-1: AB-2"]}],
+        )
+        tree = json.loads(
+            _render_dungeon_board(board, "tree", actions=[{"open": ["suggestions (1)"]}, {"click": "New dungeon"}])
+        )
+        details = self._add_details(tree)
+        self.assertTrue(details["open"])
+        project = _find(details, lambda n: n["tag"] == "select")[0]
+        self.assertEqual(project["value"], "beta")
 
     def test_open_dungeon_offers_actions_and_cleared_does_not(self):
         text = self._text()
-        for expected in ("Add dungeon", "Link piece", "Clear dungeon", "Unlink"):
+        for expected in ("Add dungeon", "Link piece", "Clear dungeon"):
             self.assertIn(expected, text)
-        cleared = _render_dungeons([dict(_DUNGEON, state="cleared")], "text")
-        for gone in ("Link piece", "Clear dungeon", "Unlink"):
+        cleared = _render_dungeons([dict(_DUNGEON, state="cleared")], "text", actions=[_EXPAND])
+        for gone in ("Link piece", "Clear dungeon"):
             self.assertNotIn(gone, cleared)
+        detail = _render_dungeons([dict(_DUNGEON, state="cleared")], "text", actions=[_EXPAND, {"click": "docs"}])
+        self.assertNotIn("Unlink", detail)
+
+    def _sidebar(self, dungeons):
+        return _render_dungeons(dungeons, "text", outId="sidebar")
 
     def test_sidebar_counts_open_dungeons(self):
-        text = _render_dungeons([_DUNGEON, dict(_DUNGEON, slug="b", state="cleared")], "text", outId="sidebar")
+        text = self._sidebar([_DUNGEON, dict(_DUNGEON, slug="b", state="cleared")])
         self.assertIn("dungeons (1)", text)
+
+    def test_sidebar_badge_counts_open_dungeons_with_blocked_or_no_owner_pieces(self):
+        owned_counts = dict(_DUNGEON["counts"], no_owner=0)
+        owned = dict(_DUNGEON, slug="owned", counts=owned_counts, nodes=[_dnode("quest", "q", "doing", "alpha", [])])
+        blocked = dict(
+            _DUNGEON, slug="blocked", counts=owned_counts, nodes=[_dnode("quest", "q", "blocked", "alpha", [])]
+        )
+        nested = dict(
+            _DUNGEON,
+            slug="nested",
+            nodes=[_dnode("quest", "q", "doing", "alpha", [_dnode("task", "q/T01", "todo", None, [])])],
+        )
+        cleared = dict(_DUNGEON, slug="cleared", state="cleared")
+        text = self._sidebar([owned, blocked, nested, cleared, _DUNGEON])
+        self.assertIn("3 need attention", text)
+        self.assertNotIn("need attention", self._sidebar([owned]))
 
     def test_open_quest_shows_its_dungeons(self):
         board = dict(_BOARD, quest_boards=[_QUEST_BOARD])

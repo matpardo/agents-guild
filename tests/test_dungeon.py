@@ -129,6 +129,12 @@ class DungeonLinkTests(DungeonTestCase):
     def linked(self):
         return [(row["kind"], row["ref"]) for row in self.rows("SELECT * FROM dungeon_items ORDER BY kind, ref")]
 
+    def test_list_shows_the_no_owner_count(self):
+        self.link("epic:demo-epic")
+        self.link("item:x", "--note", "X")
+        out = self.cli(["dungeon", "list"], "sess-1")[1]
+        self.assertEqual(out.splitlines(), ["d (open) 0/2 — Payments revamp [4 no owner]"])
+
     def test_links_every_kind(self):
         refs = ["quest:demo", "epic:demo-epic", "task:demo-epic/T01", "task:demo/T01", "pr:acme/app#1"]
         for ref in refs:
@@ -246,7 +252,7 @@ class DungeonShowAndListTests(DungeonTestCase):
         self.assertEqual(
             out.splitlines()[3:],
             [
-                "progress: 0/3 done, 1 doing, 2 todo, 1 no owner",
+                "progress: 0/3 done, 1 doing, 2 todo, 4 no owner",
                 "quest demo: doing, alpha, 0/1",
                 "epic demo-epic: todo, no owner, 0/3",
                 "item docs: todo — Write the docs",
