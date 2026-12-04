@@ -1,4 +1,4 @@
-from guild import raid_members, work_queue
+from guild import dungeon_tree, raid_members, work_queue
 from guild.commands import drift as drift_commands
 from guild.commands import pr as pr_commands
 
@@ -31,14 +31,18 @@ def _done_line(conn, project, party):
 def _open_quest_lines(conn, project):
     if project is None:
         return []
+    dungeons = dungeon_tree.dungeons_by_quest(conn)
     rows = conn.execute(
         "SELECT slug, title, left_by FROM quests WHERE project = ? AND party IS NULL AND state = 'active'"
         " ORDER BY rowid ASC",
         (project,),
     ).fetchall()
     return [
-        "open quest {} — {} ({})".format(
-            row["slug"], row["title"], "no author" if row["left_by"] is None else "left by {}".format(row["left_by"])
+        "open quest {} — {} ({}){}".format(
+            row["slug"],
+            row["title"],
+            "no author" if row["left_by"] is None else "left by {}".format(row["left_by"]),
+            dungeon_tree.quest_tag(dungeons, row["slug"]),
         )
         for row in rows
     ]
@@ -54,7 +58,13 @@ def _drift_line(finding):
     return "update tracker/SDD: {}".format(finding)
 
 
-def _render_all(candidates, drift, next_task, wait, done_line, open_quests, disagreements):
+def _suggestion_lines(conn, project):
+    if project is None:
+        return []
+    return dungeon_tree.suggestion_lines(dungeon_tree.suggestions(conn, project))
+
+
+def _render_all(candidates, drift, next_task, wait, done_line, open_quests, suggestions, disagreements):
     lines = []
     for row, reason, _ in candidates:
         lines.append("PR {}: {}".format(work_queue.pr_label(row), reason))
@@ -68,6 +78,7 @@ def _render_all(candidates, drift, next_task, wait, done_line, open_quests, disa
     if done_line is not None:
         lines.append(done_line)
     lines.extend(open_quests)
+    lines.extend(suggestions)
     for line in disagreements:
         lines.append("disagreement: {}".format(line))
     if not lines:
@@ -133,6 +144,13 @@ def run(ctx, binding, show_all, acknowledge):
 
     if show_all:
         return _render_all(
-            candidates, drift, next_task, wait, done_line, _open_quest_lines(ctx.conn, project), disagreements
+            candidates,
+            drift,
+            next_task,
+            wait,
+            done_line,
+            _open_quest_lines(ctx.conn, project),
+            _suggestion_lines(ctx.conn, project),
+            disagreements,
         )
     return _render_single(ctx, candidates, drift, next_task, wait, done_line, disagreements, blocked, acknowledge)

@@ -12,6 +12,7 @@ function mk(tag) {
   o.appendChild = (c) => { o.children.push(c); if (tag === "select") o.options.push(c);  return c; };
   o.removeChild = (c) => { o.options = o.options.filter((x) => x !== c); o.children = o.children.filter((x) => x !== c); };
   o.setAttribute = () => {};
+  o.attributes = { setNamedItem: (attribute) => { o.attrs[attribute.name] = attribute.value; } };
   o.addEventListener = (n, f) => { (o.h = o.h || {})[n] = f; };
   o.focus = () => {};
   Object.defineProperty(o, "id", { get() { return o._id; }, set(v) { o._id = v; byId[v] = o; } });
@@ -34,7 +35,7 @@ function svgNode(tag) {
   return o;
 }
 const geometry = (n) => (n.x ? { x: n.x.baseVal.value, y: n.y.baseVal.value, width: n.width.baseVal.value, height: n.height.baseVal.value } : null);
-const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, attrs: { role: n.role, "aria-selected": n.ariaSelected }, geometry: geometry(n), aria: n.ariaLabel || "" });
+const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, attrs: { list: n.attrs.list, role: n.role, "aria-selected": n.ariaSelected }, geometry: geometry(n), aria: n.ariaLabel || "", id: n._id || "", dataset: n.dataset });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const walk = (n) => [n].concat(...n.children.map(walk));
 async function openDetails(root, summaries) {
@@ -47,19 +48,34 @@ async function openDetails(root, summaries) {
     }
   }
 }
-async function render({ src, data, hash, outId, mode, responses, open, click, steps, token }) {
+async function clickButtons(out, label) {
+  for (const node of walk(out)) if (node.tag === "button" && node._text === label) node.h.click();
+  await tick();
+  await tick();
+}
+async function changeField(out, key, value) {
+  const field = walk(out).find((n) => n.dataset.focusKey === key);
+  field.value = value;
+  (field.h.change || field.h.input)();
+  await tick();
+  await tick();
+}
+async function render({ src, data, hash, outId, mode, responses, open, click, change, actions, steps, token, boardStatus, theme }) {
   byId = {};
   const doc = {
-    getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : "div")),
-    createElement: mk, createElementNS: (ns, tag) => svgNode(tag), createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
+    getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : id === "theme-toggle" ? "button" : "div")),
+    createElement: mk, createAttribute: (name) => ({ name }), createElementNS: (ns, tag) => svgNode(tag), createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
     addEventListener: (n, f) => { doc.h = f; },
-    activeElement: null, querySelector: () => null, querySelectorAll: () => [],
+    documentElement: mk("html"), activeElement: null, querySelector: () => null, querySelectorAll: () => [],
   };
   const intervals = [];
   const clipboardWrites = [];
+  const posts = [];
+  let storedTheme = null;
   const ctx = { document: doc, window: {}, SVGLength: { SVG_LENGTHTYPE_PX }, location: { hash }, addEventListener(n, f) { ctx.hashchange = f; }, console, Blob: class { constructor(parts) { this.text = parts[0]; } }, ClipboardItem: class { constructor(items) { this.items = items; } },
     navigator: { clipboard: { write: (items) => { clipboardWrites.push(items[0].items); return Promise.resolve(); } } }, setInterval(f) { intervals.push(f); }, setTimeout() {}, sessionStorage: { getItem: () => token || null },
-    fetch: (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? data : { token: "t" }) }) };
+    localStorage: { getItem: () => theme || null, setItem: (k, v) => { storedTheme = k + "=" + v; } },
+    fetch: (url, options) => { if (options && options.method === "POST") posts.push([url, JSON.parse(options.body)]); return Promise.resolve({ ok: !(url === "/api/board" && boardStatus), status: url === "/api/board" && boardStatus ? boardStatus : 200, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? (boardStatus ? { error: "forbidden" } : data) : { token: "t" }) }); } };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
@@ -74,11 +90,25 @@ async function render({ src, data, hash, outId, mode, responses, open, click, st
     await tick();
     await tick();
   }
+  for (const action of actions || []) {
+    if (action.click !== undefined) await clickButtons(out, action.click);
+    else if (action.open !== undefined) await openDetails(out, action.open);
+    else await changeField(out, action.change.key, action.change.value);
+  }
   if (open) await openDetails(out, open);
   if (click) for (const node of walk(out)) if (node.tag === "button" && node._text === click) node.h.click();
   if (click) { await tick(); await tick(); }
+  if (change) {
+    const select = walk(out).find((n) => n.dataset.focusKey === change.key);
+    select.value = change.value;
+    select.h.change();
+    await tick();
+    await tick();
+  }
   if (mode === "clipboard") return JSON.stringify(Object.keys(clipboardWrites[0] || {}).sort().map((type) => [type, clipboardWrites[0][type].text]));
+  if (mode === "theme") return JSON.stringify({ theme: doc.documentElement.dataset.theme, stored: storedTheme, label: out._text });
   if (mode === "hash") return ctx.location.hash;
+  if (mode === "posts") return JSON.stringify(posts);
   if (mode === "hidden") return JSON.stringify(Object.keys(byId).filter((id) => byId[id].hidden === true).sort());
   return mode === "tree" ? JSON.stringify(tree(out)) : out.textContent;
 }

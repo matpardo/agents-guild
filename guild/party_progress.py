@@ -57,3 +57,24 @@ def blocked_groups(conn, party_name):
         by_reason.setdefault(row["blocked_reason"], []).append("{}/{}".format(row["quest"], row["tid"]))
     groups = [{"reason": reason, "tids": tids} for reason, tids in by_reason.items()]
     return sorted(groups, key=lambda group: (-len(group["tids"]), group["reason"] or ""))
+
+
+def quest_order(conn, party_name):
+    rows = conn.execute(
+        "SELECT slug, \"after\" FROM quests WHERE party = ? AND state = 'active' ORDER BY slug ASC", (party_name,)
+    ).fetchall()
+    if not any(row["after"] is not None for row in rows):
+        return None
+    active = {row["slug"] for row in rows}
+    blocked = [row["slug"] for row in rows if row["after"] in active]
+    current = next((row["slug"] for row in rows if row["slug"] not in blocked), None)
+    if current is None:
+        return None
+    following = next((row["slug"] for row in rows if row["after"] == current), None)
+    return {"current": current, "next": following, "blocked": blocked}
+
+
+def quest_order_text(order):
+    if order["next"] is None:
+        return "quest order: {}".format(order["current"])
+    return "quest order: {} → {}".format(order["current"], order["next"])

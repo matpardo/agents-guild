@@ -210,6 +210,8 @@ class BoardEndpointTests(WebServerTestCase):
                 "bases",
                 "project_names",
                 "quest_boards",
+                "dungeons",
+                "dungeon_suggestions",
                 "realm",
                 "guild_name",
                 "version",

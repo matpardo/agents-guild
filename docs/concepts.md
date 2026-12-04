@@ -49,6 +49,39 @@ Guild finds out who is acting from the session, not from a login.
 
 **Names.** Party, quest and project names are validated against a slug rule (`^[A-Za-z0-9][A-Za-z0-9._-]*$`, no `..` anywhere) before they can become a filesystem path (handoff files, project config files). This is defense against path traversal, not an identity boundary. A party name is never reused: `party start` and `adventurer promote` refuse a name that any party ever had, closed parties included, so a name always means one party and its history (tasks per day, leaders, events).
 
+## Dungeons
+
+A dungeon is a long-lived tracker for one large effort that spans several quests, epics, tasks, PRs and cards, often across parties and over weeks. It links pieces and shows their state in one place. It never assigns work, takes a task or writes SDD files or tracker cards.
+
+- **Pieces.** `quest`, `epic`, `task`, `pr`, `card` and `item`. A `task:<head>/<tid>` ref resolves `<head>` as a quest first, then as an epic of the dungeon's project. An item is a free note with a manual state: `todo`, `doing`, `waiting` or `done`. It is the only state a dungeon owns.
+- **States.** Every piece shows one of `done`, `doing`, `blocked`, `waiting`, `todo` or `unknown`. A piece that no longer exists is `unknown`.
+  - Task: a quest task maps `done`, `active` to doing, `blocked`, `queued` to todo; a discarded one is unknown. An SDD task covered by a quest takes the state and owner of the quest task; otherwise it is done when the SDD says so, else todo.
+  - Quest: done when finished, else the roll-up of its tasks (all done is done, any doing is doing, any blocked is blocked, some done is doing, else todo). Its children are its tasks and the PRs tracked on it.
+  - Epic: the same roll-up over its SDD tasks.
+  - PR: merged is done, closed without merge is unknown, a manual external block is blocked, draft and converging are doing, ready is waiting.
+  - Card: the status category of the synced card: done is done, new is todo, anything else is doing.
+- **Owner.** The party of a quest, task or PR, `adventurer <n>` for a task or PR an adventurer holds, or none. A quest, epic, task or PR that is not done and has no owner counts as `no owner` in the progress line, nested pieces included. Items and cards have no owner and never count.
+- **Asks and next step.** Open asks that reference a task, PR or card show as `ask #n`; a quest or epic shows its children's asks. The next step is the blocked reason, else the open asks, else what a PR waits on.
+- **Cleared.** `guild dungeon clear` ends a dungeon and freezes it.
+- **Hints.** `guild quest add` and `guild task add` tell when an open dungeon already covers the new piece or list the open dungeons to link it to. `guild dungeon suggest` proposes groups worth a dungeon, but only the human decides to create one.
+- **Tree.** `guild dungeon show <slug> --tree` prints the pieces with a glyph per state and their children (a quest shows tasks and PRs, an epic its tasks); `--open` hides what is done.
+
+### Web dungeons
+
+The `dungeons` view lists every dungeon of the registered projects (`dungeons` in `/api/board`, the same data as `guild dungeon show`), open ones first. The trees and suggestions are rebuilt only when a new event was recorded since the last poll; otherwise the server reuses the previous result. Each dungeon is a compact card, collapsed by default: click its header to expand it. The header shows the title, slug and project, a progress bar, a chip per non-empty state and the number of pieces with no owner in the whole tree. The expanded card shows the goal, done-when, the filters, a one-line legend of the state glyphs, the tree, the link form and `Clear dungeon`. A row holds the state glyph (its tooltip names the state), the kind, the ref, the title, the owner as a party-colored pill (`no owner` as a warning pill) and a small progress bar with `done/total`; `▸`/`▾` collapse a branch. Clicking a piece opens its detail: owner, open asks (each links to the asks view), next step, note, who added it, and, on an open dungeon, the state select of an item and `Unlink` for a top-level piece. Two filters keep matching pieces and their ancestors: state (`open` by default, `all` or one state) and owner (`all`, `no owner` or one owner). The sidebar `dungeons` entry shows `N need attention` when N open dungeons have a blocked or an ownerless piece. An open quest on the quest board shows `dungeon: <slug>, ...`.
+
+The `suggestions (N)` block is closed by default; each suggestion line has a `New dungeon` button that opens the `new dungeon` form (closed by default) with the suggestion's project selected.
+
+An open dungeon can be edited: add one (project, slug, title, goal, done-when), link a piece (pick a kind, type or pick a ref from the datalist of known quests, epics, tasks and PRs, and add a note for items), unlink a top-level piece, set the state of an item and clear it. Clearing a dungeon with open pieces asks for confirmation and then forces it. A cleared dungeon shows no actions. The routes call the same functions as the CLI:
+
+- `POST /api/dungeons/add` (body `{"project", "slug", "title", "goal", "done_when"}`)
+- `POST /api/dungeons/<slug>/link` (body `{"ref", "note"}`, `note` a string or `null`)
+- `POST /api/dungeons/<slug>/unlink` (body `{"ref"}`)
+- `POST /api/dungeons/<slug>/set-item` (body `{"ref", "state"}`)
+- `POST /api/dungeons/<slug>/clear` (body `{"force": true|false}`)
+
+A refusal answers `422` with the message, a wrong type `400`.
+
 ## Quest board
 
 Plan work before any party exists. `guild quest add <slug> --open ...` creates a quest with no party, from the human's terminal, a party or an adventurer. It runs the same checks as a plain `quest add`: the epic and tasks must be synced, and a task another quest, claim or adventurer holds is refused. A task inside an open quest counts as taken for every other quest, `task add` and claim.
@@ -57,6 +90,7 @@ Plan work before any party exists. `guild quest add <slug> --open ...` creates a
 
 - `guild quest board [--project <name>]` lists the open quests and, per synced epic in SDD order (done and archived epics skipped), the tasks no quest covers, no claim holds, no adventurer holds and SDD does not mark done.
 - `guild quest take <slug>` gives an open quest of the session's project to its party. A task an adventurer holds stays with the adventurer: `guild next` skips it and `task start` refuses it until `adventurer done`.
+- `guild quest order <slug> --after <other>` makes a quest wait for another quest of the same party; `--no-after` clears it. `guild next` skips a quest until the one it runs after is done, and the board and the brief show `quest order: current → next`. A predecessor that is released or done stops blocking. With several independent chains, the current quest is the head of one chain.
 - `guild quest release <slug>` returns the quest to the board. The owner only, and only while every task is queued with no open PR and no claim.
 - `guild board` prints a `QUEST BOARD` block per such project: each open quest with its task count and dates and the number of free tasks per epic.
 

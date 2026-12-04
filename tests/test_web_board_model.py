@@ -287,6 +287,7 @@ class BoardModelShapeTests(BoardModelTestCase):
             set(party),
             {
                 "name",
+                "quest_order",
                 "state",
                 "generation",
                 "reason",
@@ -323,7 +324,19 @@ class BoardModelShapeTests(BoardModelTestCase):
         self.assertEqual(len(party["quests"]), 1)
         quest = party["quests"][0]
         self.assertEqual(
-            set(quest), {"slug", "title", "dates", "move_targets", "close_blockers", "releasable", "tasks", "discarded"}
+            set(quest),
+            {
+                "slug",
+                "title",
+                "dates",
+                "move_targets",
+                "close_blockers",
+                "releasable",
+                "after",
+                "order_options",
+                "tasks",
+                "discarded",
+            },
         )
         self.assertEqual(quest["slug"], "demo")
         tasks_by_tid = {task["tid"]: task for task in quest["tasks"]}

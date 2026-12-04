@@ -39,7 +39,7 @@ async function run({ src, realm, refresh, clicks, replies, guild_name, version }
   };
   const board = { generated_at: "now", parties: [], raids: [], asks: [], blocked: [], notices: [], projects: [],
     memory: [], merge_queues: [], drift: [], ready_for_you: [], ready_for_review: [], ideas: [], exported_ideas: [], adventurers: [], health_jobs: [], solo_players: [], solo_pending: [],
-    project_names: [], bases: [], quest_boards: [], guild_activity: { days: [], contributors: [] }, new_notice_count: 0, realm, guild_name, version };
+    project_names: [], bases: [], quest_boards: [], dungeons: [], dungeon_suggestions: [], guild_activity: { days: [], contributors: [] }, new_notice_count: 0, realm, guild_name, version };
   function respond(body, ok) {
     return Promise.resolve({ ok, json: () => Promise.resolve(body) });
   }
