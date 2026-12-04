@@ -22,8 +22,16 @@ _CHECK_CLASSES = ("checks-failing", "checks-clear", "checks-passing", "checks-pe
 _LIGHT_SELECTOR = ':root[data-theme="light"]'
 
 
+_GUILD_SELECTOR = ':root[data-theme="guild"] {'
+
+
 def _dark_block(css):
     return css[: css.index(_LIGHT_SELECTOR)]
+
+
+def _guild_block(css):
+    start = css.index(_GUILD_SELECTOR)
+    return css[start : css.index("\n}\n", start)]
 
 
 def _light_block(css):
@@ -90,6 +98,28 @@ class LifecycleColorTests(unittest.TestCase):
             with self.subTest(lifecycle=lifecycle):
                 self.assertIn("--lifecycle-{}-fg".format(lifecycle), dark)
                 self.assertIn("--lifecycle-{}-bg".format(lifecycle), dark)
+
+
+class GuildThemeTests(unittest.TestCase):
+    def setUp(self):
+        self.css = (_WEB_DIR / "app.css").read_text()
+
+    def test_guild_block_comes_after_light_and_defines_every_dark_property(self):
+        self.assertGreater(self.css.index(_GUILD_SELECTOR), self.css.index(_LIGHT_SELECTOR))
+        pattern = r"^  (--[\w-]+):"
+        dark = set(re.findall(pattern, _dark_block(self.css), re.M))
+        guild = set(re.findall(pattern, _guild_block(self.css), re.M))
+        layout = {name for name in dark if name.startswith(("--space-", "--text-", "--radius"))}
+        self.assertEqual(dark - layout - guild, set())
+
+    def test_guild_glyphs_use_alt_text_and_stay_in_the_guild_theme(self):
+        glyph_rules = re.findall(r"([^\n{}]+)\{\s*content:", self.css)
+        self.assertTrue(glyph_rules)
+        for selector in glyph_rules:
+            with self.subTest(selector=selector.strip()):
+                self.assertIn(':root[data-theme="guild"]', selector)
+        self.assertNotIn('" ;', self.css)
+        self.assertEqual(len(re.findall(r'content: "[^"]+" / "";', self.css)), len(glyph_rules))
 
 
 class ChecksAndTaskColorTests(unittest.TestCase):

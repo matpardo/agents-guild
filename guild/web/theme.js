@@ -3,9 +3,13 @@
 
   var THEME_KEY = "guild-theme";
 
+  var NEXT_THEME = { dark: "light", light: "guild", guild: "dark" };
+  var THEME_ICON = { light: "\u2600", guild: "\u2694", dark: "\u263e" };
+
   function readTheme() {
     try {
-      return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+      var stored = window.localStorage.getItem(THEME_KEY);
+      return Object.prototype.hasOwnProperty.call(NEXT_THEME, stored) ? stored : "dark";
     } catch (error) {
       return "dark";
     }
@@ -19,13 +23,9 @@
     }
   }
 
-  function otherTheme(theme) {
-    return theme === "light" ? "dark" : "light";
-  }
-
   function showToggle(button, theme) {
-    var next = otherTheme(theme);
-    button.textContent = next === "light" ? "\u2600" : "\u263e";
+    var next = NEXT_THEME[theme];
+    button.textContent = THEME_ICON[next];
     button.setAttribute("aria-label", "switch to " + next + " theme");
     button.title = "switch to " + next + " theme";
   }
@@ -37,7 +37,7 @@
     button.type = "button";
     showToggle(button, document.documentElement.dataset.theme);
     button.addEventListener("click", function () {
-      var next = otherTheme(document.documentElement.dataset.theme);
+      var next = NEXT_THEME[document.documentElement.dataset.theme];
       document.documentElement.dataset.theme = next;
       storeTheme(next);
       showToggle(button, next);

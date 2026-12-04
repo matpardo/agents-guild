@@ -244,3 +244,15 @@ updated: 2026-11-11
 - [x] Zero needs-you counts are not shown; the empty heading keeps `nothing needs you`.
 - [x] `generated` and `sampled` show a relative age and keep the ISO time in the element title.
 - [x] The theme toggle shows `☀` or `☾` with a matching `aria-label`.
+
+## T31 — Optional guild theme for the web board
+
+**Depends on:** T30
+**Status:** [x] done
+
+**What:** the web board gets an optional third theme, `guild`, with a warm brown palette, parchment text, amber accent, serif headings and small CSS-only glyphs on sidebar links. The theme toggle cycles dark, light, guild and an unknown stored value falls back to dark.
+
+**Acceptance:**
+- [x] The toggle cycles dark, light, guild, dark and shows the icon of the next theme with a matching `aria-label`.
+- [x] The guild theme defines every color property the dark theme defines.
+- [x] Glyphs exist only in the guild theme and carry empty alt text.

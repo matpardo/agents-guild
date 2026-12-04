@@ -130,6 +130,95 @@
   --party-7-bg: #e6e6ea;
 }
 
+:root[data-theme="guild"] {
+  color-scheme: dark;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(20, 8, 0, 0.4);
+  --surface-raised: #3a2c20;
+  --bg: #1e1610;
+  --fg: #f0e2c4;
+  --muted: #b9a584;
+  --card-bg: #2b2018;
+  --border: #52402e;
+  --accent: #e8a735;
+  --danger: #ff8a65;
+  --red: #ff8a65;
+  --green: #a5d27a;
+  --blue: #8fb8d8;
+  --amber: #f2c35b;
+  --lifecycle-fixes-main-fg: #ffb59e;
+  --lifecycle-fixes-main-bg: #52221a;
+  --lifecycle-fixes-flaky-fg: #b5d0e6;
+  --lifecycle-fixes-flaky-bg: #1f3040;
+  --branch-fg: #c2ad8a;
+  --lifecycle-needs-ask-answer-fg: #ffb59e;
+  --lifecycle-needs-ask-answer-bg: #52221a;
+  --lifecycle-needs-human-pr-review-fg: #f2c35b;
+  --lifecycle-needs-human-pr-review-bg: #4d3a10;
+  --lifecycle-blocked-external-fg: #dcc0ea;
+  --lifecycle-blocked-external-bg: #3b2848;
+  --lifecycle-converging-fg: #f2c35b;
+  --lifecycle-converging-bg: #4d3a10;
+  --lifecycle-ready-fg: #b5e08a;
+  --lifecycle-ready-bg: #2a3d16;
+  --lifecycle-draft-fg: #d6c4a4;
+  --lifecycle-draft-bg: #463829;
+  --lifecycle-merged-fg: #dcc0ea;
+  --lifecycle-merged-bg: #44285c;
+  --lifecycle-closed-fg: #b0a088;
+  --lifecycle-closed-bg: #2f241b;
+  --status-stopped-fg: #dcc0ea;
+  --status-stopped-bg: #44285c;
+  --purple-fg: #1e1610;
+  --purple-bg: #c39bd3;
+  --role-member-fg: #b5d0e6;
+  --role-member-bg: #243448;
+  --role-solo-fg: #d6c4a4;
+  --role-solo-bg: #463829;
+  --party-0-fg: #b5d0e6;
+  --party-0-bg: #243448;
+  --party-1-fg: #b5e08a;
+  --party-1-bg: #2a3d16;
+  --party-2-fg: #f2c35b;
+  --party-2-bg: #4d3a10;
+  --party-3-fg: #dcc0ea;
+  --party-3-bg: #3b2848;
+  --party-4-fg: #ffb59e;
+  --party-4-bg: #52221a;
+  --party-5-fg: #9fdcd0;
+  --party-5-bg: #173a34;
+  --party-6-fg: #f0b0cc;
+  --party-6-bg: #4d1f3a;
+  --party-7-fg: #d6c4a4;
+  --party-7-bg: #463829;
+}
+
+:root[data-theme="guild"] h1,
+:root[data-theme="guild"] h2,
+:root[data-theme="guild"] h3 {
+  font-family: Georgia, "Palatino Linotype", Palatino, "Book Antiqua", serif;
+}
+
+:root[data-theme="guild"] h1::before {
+  content: "\269C  " / "";
+  color: var(--accent);
+}
+
+:root[data-theme="guild"] #sidebar a[href^="#party/"]::before {
+  content: "\2694  " / "";
+}
+
+:root[data-theme="guild"] #sidebar a[href="#ideas"]::before {
+  content: "\1F4DC  " / "";
+}
+
+:root[data-theme="guild"] #sidebar a[href="#quests"]::before {
+  content: "\1F5FA  " / "";
+}
+
+:root[data-theme="guild"] #sidebar a[href="#dungeons"]::before {
+  content: "\1F3F0  " / "";
+}
+
 * {
   box-sizing: border-box;
 }

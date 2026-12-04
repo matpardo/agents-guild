@@ -2740,20 +2740,29 @@ class WebThemeTests(unittest.TestCase):
     def test_stored_light_theme_is_applied(self):
         result = self._theme("light", None)
         self.assertEqual(result["theme"], "light")
-        self.assertEqual(result["label"], "\u263e")
-        self.assertEqual(result["aria"], "switch to dark theme")
+        self.assertEqual(result["label"], "\u2694")
+        self.assertEqual(result["aria"], "switch to guild theme")
 
     def test_unknown_stored_theme_falls_back_to_dark(self):
         self.assertEqual(self._theme("neon", None)["theme"], "dark")
+        self.assertEqual(self._theme("constructor", None)["theme"], "dark")
 
-    def test_toggle_flips_and_stores_the_theme(self):
-        result = self._theme(None, "\u2600")
-        self.assertEqual(result["theme"], "light")
-        self.assertEqual(result["stored"], "guild-theme=light")
+    def test_stored_guild_theme_is_applied(self):
+        result = self._theme("guild", None)
+        self.assertEqual(result["theme"], "guild")
         self.assertEqual(result["label"], "\u263e")
         self.assertEqual(result["aria"], "switch to dark theme")
 
-    def test_toggle_back_to_dark(self):
-        result = self._theme("light", "\u263e")
-        self.assertEqual(result["theme"], "dark")
-        self.assertEqual(result["stored"], "guild-theme=dark")
+    def test_toggle_cycles_dark_light_guild_dark(self):
+        steps = (
+            (None, "\u2600", "light", "\u2694", "switch to guild theme"),
+            ("light", "\u2694", "guild", "\u263e", "switch to dark theme"),
+            ("guild", "\u263e", "dark", "\u2600", "switch to light theme"),
+        )
+        for stored, clicked, theme, label, aria in steps:
+            with self.subTest(theme=theme):
+                result = self._theme(stored, clicked)
+                self.assertEqual(result["theme"], theme)
+                self.assertEqual(result["stored"], "guild-theme=" + theme)
+                self.assertEqual(result["label"], label)
+                self.assertEqual(result["aria"], aria)
