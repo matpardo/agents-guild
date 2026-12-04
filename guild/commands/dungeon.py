@@ -174,9 +174,15 @@ def list_dungeons(ctx, project):
     lines = []
     for row in rows:
         tree = dungeon_tree.build(ctx.conn, row["slug"])
+        no_owner = tree["counts"]["no_owner"]
         lines.append(
-            "{} ({}) {}/{} — {}".format(
-                tree["slug"], tree["state"], tree["counts"]["done"], tree["counts"]["total"], tree["title"]
+            "{} ({}) {}/{} — {}{}".format(
+                tree["slug"],
+                tree["state"],
+                tree["counts"]["done"],
+                tree["counts"]["total"],
+                tree["title"],
+                " [{} no owner]".format(no_owner) if no_owner else "",
             )
         )
     return lines

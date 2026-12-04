@@ -412,7 +412,7 @@ guild dungeon clear <slug> [--force]
   ```
 
   Glyphs: `✓` done, `▶` doing, `✗` blocked, `…` waiting, `○` todo, `?` unknown.
-- `list` prints `<slug> (<state>) <done>/<total> — <title>` for each dungeon of the project.
+- `list` prints `<slug> (<state>) <done>/<total> — <title>` for each dungeon of the project, followed by `[<n> no owner]` when open pieces anywhere in the tree have no owner.
 - `clear` marks the dungeon cleared. It refuses while a piece is not done and lists them; `--force` clears anyway and lists them in the output. A cleared dungeon accepts no `link`, `unlink` or `set-item`.
 - `guild brief` adds `dungeon: <slug> <done>/<total>` for each open dungeon that links an active quest of your party. `guild quest board` and `guild next --all` tag an open quest with `[dungeon <slug>, ...]`.
 - Text (title, goal, done-when, note) is capped at 300 characters and goes through the email, secret and project-pattern checks. All dungeon events are local: `guild export` skips them and `guild rebuild` replays them.

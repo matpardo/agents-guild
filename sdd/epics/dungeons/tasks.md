@@ -71,3 +71,19 @@ updated: 2026-12-03
 **Acceptance:**
 - [x] A poll with no new event reuses the previous trees and suggestions.
 - [x] A new event rebuilds them, and other projects get their own entry.
+
+## T06 — Compact dungeon cards and guided linking
+
+**Depends on:** T05
+**Status:** [x] done
+
+**What:** The web `dungeons` view showed a wall of text. Each dungeon is now a collapsed summary card with state chips and a no-owner count; rows split kind, ref, title, owner and progress; item state and unlink move into the piece detail; the link form picks a kind and suggests known refs; suggestions and the new-dungeon form sit in closed `<details>`; the sidebar badges dungeons that need attention. `guild dungeon list` shows the no-owner count.
+
+**Acceptance:**
+- [x] A collapsed card shows the state chips and the no-owner count and hides the tree; expanding it shows the tree.
+- [x] State glyphs carry their state as a title, and a legend names every state.
+- [x] The item state select and `Unlink` render only in the piece detail.
+- [x] The link form sends `kind:ref` and lists the known refs of the kind.
+- [x] Suggestions are closed by default and their button opens the new-dungeon form with the project selected.
+- [x] The sidebar counts open dungeons with a blocked or an ownerless piece.
+- [x] `guild dungeon list` shows the no-owner count.

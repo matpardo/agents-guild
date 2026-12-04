@@ -171,7 +171,8 @@ class TreeEpicTests(DungeonTreeTestCase):
         node = self.node(0)
         self.assertEqual((node["state"], node["owner"], node["title"]), ("todo", None, "demo-epic"))
         self.assertEqual(node["progress"], {"done": 0, "total": 3})
-        self.assertEqual(self.tree()["counts"]["no_owner"], 1)
+        self.assertEqual([child["owner"] for child in node["children"]], [None, None, None])
+        self.assertEqual(self.tree()["counts"]["no_owner"], 4)
 
     def test_sdd_done_task_counts_done(self):
         self.sql("UPDATE tasks SET sdd_status = 'done'", ())
@@ -289,7 +290,7 @@ class TreeAsksAndCountsTests(DungeonTreeTestCase):
         self.sql("INSERT INTO cards VALUES ('acme', 'ABC-1', 's', 'new', 'Task', NULL)", ())
         self.assertEqual(
             self.tree()["counts"],
-            {"total": 5, "done": 1, "doing": 0, "blocked": 0, "waiting": 0, "todo": 4, "unknown": 0, "no_owner": 1},
+            {"total": 5, "done": 1, "doing": 0, "blocked": 0, "waiting": 0, "todo": 4, "unknown": 0, "no_owner": 4},
         )
 
 
