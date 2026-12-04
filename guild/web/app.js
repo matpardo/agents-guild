@@ -2813,7 +2813,7 @@ realmDoctorLines: [],
     }
     section.appendChild(textEl("h2", "memory (" + items.length + ")"));
     var collapsed = !showAll && items.length > MEMORY_PREVIEW_COUNT;
-    var shown = collapsed ? items.slice(-MEMORY_PREVIEW_COUNT) : items;
+    var shown = collapsed ? items.slice(0, MEMORY_PREVIEW_COUNT) : items;
     appendAll(
       section,
       shown.map(function (item) {

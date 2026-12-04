@@ -1445,7 +1445,7 @@ class WebMemoryBehaviorTests(unittest.TestCase):
         self.assertNotIn("flagged", out)
 
     def _many(self, count):
-        return [{"id": "a/%d" % n, "party": "a", "text": "note %d" % n, "flagged": False} for n in range(1, count + 1)]
+        return [{"id": "a/%d" % n, "party": "a", "text": "note %d" % n, "flagged": False} for n in range(count, 0, -1)]
 
     def _shown(self, text):
         return [n for n in range(1, 6) if "note %d" % n in text]
