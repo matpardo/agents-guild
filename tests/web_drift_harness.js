@@ -15,6 +15,8 @@ function mk(tag) {
   o.attributes = { setNamedItem: (attribute) => { o.attrs[attribute.name] = attribute.value; } };
   o.addEventListener = (n, f) => { (o.h = o.h || {})[n] = f; };
   o.focus = () => {};
+  o.showModal = () => { o.open = true; };
+  o.close = () => { o.open = false; if (o.h && o.h.close) o.h.close(); };
   Object.defineProperty(o, "id", { get() { return o._id; }, set(v) { o._id = v; byId[v] = o; } });
   Object.defineProperty(o, "firstChild", { get() { return o.children[0] || null; } });
   return o;
@@ -48,8 +50,8 @@ async function openDetails(root, summaries) {
     }
   }
 }
-async function clickButtons(out, label) {
-  for (const node of walk(out)) if (node.tag === "button" && node._text === label) node.h.click();
+async function clickButtons(roots, label) {
+  for (const node of [].concat(...roots.map(walk))) if (node.tag === "button" && node._text === label) node.h.click();
   await tick();
   await tick();
 }
@@ -66,7 +68,7 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : id === "theme-toggle" ? "button" : "div")),
     createElement: mk, createAttribute: (name) => ({ name }), createElementNS: (ns, tag) => svgNode(tag), createTextNode: (t) => { const n = mk("#text"); n._text = t; return n; },
     addEventListener: (n, f) => { doc.h = f; },
-    documentElement: mk("html"), activeElement: null, querySelector: () => null, querySelectorAll: () => [],
+    body: mk("body"), documentElement: mk("html"), activeElement: null, querySelector: () => null, querySelectorAll: () => [],
   };
   const intervals = [];
   const clipboardWrites = [];
@@ -91,7 +93,10 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     await tick();
   }
   for (const action of actions || []) {
-    if (action.click !== undefined) await clickButtons(out, action.click);
+    if (action.click !== undefined) await clickButtons([out], action.click);
+    else if (action.clickDialog !== undefined) await clickButtons([doc.body], action.clickDialog);
+    else if (action.fill !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "text") node.value = action.fill; }
+    else if (action.check !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "checkbox") node.checked = action.check; }
     else if (action.open !== undefined) await openDetails(out, action.open);
     else await changeField(out, action.change.key, action.change.value);
   }
@@ -109,6 +114,7 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
   if (mode === "theme") return JSON.stringify({ theme: doc.documentElement.dataset.theme, stored: storedTheme, label: out._text, aria: out.attrs["aria-label"] });
   if (mode === "title") return out.title;
   if (mode === "hash") return ctx.location.hash;
+  if (mode === "dialogs") return JSON.stringify(tree(doc.body));
   if (mode === "posts") return JSON.stringify(posts);
   if (mode === "hidden") return JSON.stringify(Object.keys(byId).filter((id) => byId[id].hidden === true).sort());
   return mode === "tree" ? JSON.stringify(tree(out)) : out.textContent;

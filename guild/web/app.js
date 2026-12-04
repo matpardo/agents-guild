@@ -142,6 +142,8 @@ realmDoctorLines: [],
     collectStatus: "",
     collectBusy: false,
     taskMoveStatuses: {},
+    taskMoveOpen: {},
+    openRowMenu: null,
     taskDiscardStatuses: {},
     focusedAskId: null,
     focusStart: 0,
@@ -767,6 +769,104 @@ realmDoctorLines: [],
     return "/api/quests/" + quest + "/tasks/" + tid + "/move";
   }
 
+  function renderRowMenu(key, items) {
+    var menu = el("details");
+    menu.className = "row-menu";
+    menu.open = state.openRowMenu === key;
+    menu.addEventListener("toggle", function () {
+      if (menu.open) {
+        state.openRowMenu = key;
+        return;
+      }
+      if (state.openRowMenu === key) {
+        state.openRowMenu = null;
+      }
+    });
+    menu.addEventListener("click", function (event) {
+      event.stopPropagation();
+    });
+    var summary = textEl("summary", "\u22ef");
+    summary.ariaLabel = "actions";
+    menu.appendChild(summary);
+    var list = el("div");
+    list.className = "row-menu-list";
+    items.forEach(function (item) {
+      var button = classedText("button", item.label, item.danger ? "btn-danger" : "");
+      button.type = "button";
+      button.disabled = item.disabled;
+      button.addEventListener("click", function () {
+        menu.open = false;
+        state.openRowMenu = null;
+        item.handler();
+      });
+      list.appendChild(button);
+    });
+    menu.appendChild(list);
+    return menu;
+  }
+
+  function closeRowMenus(except, focusSummary) {
+    document.querySelectorAll("details.row-menu[open]").forEach(function (menu) {
+      if (except !== null && menu.contains(except)) {
+        return;
+      }
+      menu.open = false;
+      if (focusSummary) {
+        menu.querySelector("summary").focus();
+      }
+    });
+  }
+
+  function confirmDialog(options) {
+    var dialog = el("dialog");
+    dialog.className = "confirm-dialog";
+    dialog.appendChild(textEl("h3", options.title));
+    dialog.appendChild(textEl("p", options.message));
+    var reason = null;
+    if (options.askReason) {
+      reason = el("input");
+      reason.type = "text";
+      reason.className = "block-reason";
+      reason.placeholder = "reason";
+      dialog.appendChild(reason);
+    }
+    var force = null;
+    if (options.askForce) {
+      force = el("input");
+      force.type = "checkbox";
+      var forceLabel = el("label");
+      appendAll(forceLabel, [force, textEl("span", "force")]);
+      dialog.appendChild(forceLabel);
+    }
+    var error = classedText("p", "", "ask-status");
+    dialog.appendChild(error);
+    var actions = el("div");
+    actions.className = "confirm-actions";
+    var cancel = textEl("button", "Cancel");
+    cancel.type = "button";
+    cancel.autofocus = true;
+    cancel.addEventListener("click", function () {
+      dialog.close();
+    });
+    var confirm = classedText("button", options.confirmLabel, "btn-danger");
+    confirm.type = "button";
+    confirm.addEventListener("click", function () {
+      if (reason !== null && reason.value.trim() === "") {
+        error.textContent = EMPTY_REASON_MESSAGE;
+        return;
+      }
+      dialog.close();
+      options.onConfirm({ reason: reason === null ? "" : reason.value, force: force !== null && force.checked });
+    });
+    appendAll(actions, [cancel, confirm]);
+    dialog.appendChild(actions);
+    dialog.addEventListener("close", function () {
+      document.body.removeChild(dialog);
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+
   function postTaskMove(quest, tid, target) {
     var key = quest + "/" + tid;
     if (sessionToken === null) {
@@ -978,10 +1078,77 @@ realmDoctorLines: [],
     return input;
   }
 
-  function renderPrLinkControls(ref, location) {
+  function prMenuItems(ref, blockedExternal, location) {
+    var key = location + "|" + ref;
+    var busy = state.prBusy[key] === true;
+    var items = [];
+    if (isManuallyBlocked(blockedExternal)) {
+      items.push({
+        label: "Unblock",
+        danger: false,
+        disabled: busy,
+        handler: function () {
+          postPrAction(location, ref, "unblock", {});
+        },
+      });
+    } else if (!state.prBlockOpen[key]) {
+      items.push({
+        label: "Block manually",
+        danger: false,
+        disabled: busy,
+        handler: function () {
+          state.prBlockOpen[key] = true;
+          fetchBoard();
+        },
+      });
+    }
+    if (!state.prRelinkOpen[key]) {
+      items.push({
+        label: "Relink",
+        danger: false,
+        disabled: busy,
+        handler: function () {
+          state.prRelinkOpen[key] = true;
+          fetchBoard();
+        },
+      });
+    }
+    items.push({
+      label: "Untrack",
+      danger: true,
+      disabled: busy,
+      handler: function () {
+        confirmDialog({
+          title: "Untrack " + ref,
+          message: "Stop tracking " + ref + " on the board.",
+          askReason: false,
+          askForce: false,
+          confirmLabel: "Untrack",
+          onConfirm: function () {
+            postPrAction(location, ref, "untrack", {});
+          },
+        });
+      },
+    });
+    return items;
+  }
+
+  function renderPrMenu(ref, blockedExternal, location) {
+    return renderRowMenu(location + "|" + ref, prMenuItems(ref, blockedExternal, location));
+  }
+
+  function renderPrBlockControls(ref, blockedExternal, location) {
     var key = location + "|" + ref;
     var controls = el("span");
     controls.className = "pr-block-controls";
+    if (state.prBlockOpen[key] && !isManuallyBlocked(blockedExternal)) {
+      controls.appendChild(renderBlockInput(ref, location));
+      controls.appendChild(
+        prButton(location, ref, "Confirm block", function () {
+          submitBlock(location, ref);
+        })
+      );
+    }
     if (state.prRelinkOpen[key]) {
       controls.appendChild(renderRelinkInput(location, ref, "task", "quest/tid"));
       controls.appendChild(renderRelinkInput(location, ref, "card", "card key"));
@@ -990,50 +1157,7 @@ realmDoctorLines: [],
           submitRelink(location, ref);
         })
       );
-    } else {
-      controls.appendChild(
-        prButton(location, ref, "Relink", function () {
-          state.prRelinkOpen[key] = true;
-          fetchBoard();
-        })
-      );
     }
-    controls.appendChild(
-      prButton(location, ref, "Untrack", function () {
-        if (window.confirm("Stop tracking " + ref + "?")) {
-          postPrAction(location, ref, "untrack", {});
-        }
-      })
-    );
-    return controls;
-  }
-
-  function renderPrBlockControls(ref, blockedExternal, location) {
-    var key = location + "|" + ref;
-    var controls = el("span");
-    controls.className = "pr-block-controls";
-    if (isManuallyBlocked(blockedExternal)) {
-      controls.appendChild(
-        prButton(location, ref, "Unblock", function () {
-          postPrAction(location, ref, "unblock", {});
-        })
-      );
-    } else if (state.prBlockOpen[key]) {
-      controls.appendChild(renderBlockInput(ref, location));
-      controls.appendChild(
-        prButton(location, ref, "Confirm block", function () {
-          submitBlock(location, ref);
-        })
-      );
-    } else {
-      controls.appendChild(
-        prButton(location, ref, "Block manually", function () {
-          state.prBlockOpen[key] = true;
-          fetchBoard();
-        })
-      );
-    }
-    controls.appendChild(renderPrLinkControls(ref, location));
     var status = textEl("span", state.prStatuses[key] || "");
     status.className = "ask-status";
     controls.appendChild(status);
@@ -1086,10 +1210,16 @@ realmDoctorLines: [],
   }
 
   function submitDismiss(askId) {
-    if (!window.confirm("Dismiss ask #" + askId + "?")) {
-      return;
-    }
-    postAskAction(askId, "dismiss", {});
+    confirmDialog({
+      title: "Dismiss ask #" + askId,
+      message: "Close ask #" + askId + " without answering it.",
+      askReason: false,
+      askForce: false,
+      confirmLabel: "Dismiss",
+      onConfirm: function () {
+        postAskAction(askId, "dismiss", {});
+      },
+    });
   }
 
   function renderOptionButton(ask, optionText, area) {
@@ -1171,9 +1301,16 @@ realmDoctorLines: [],
       })
     );
     actions.appendChild(
-      renderActionButton(ask, "Dismiss", "btn-danger", function () {
-        submitDismiss(ask.id);
-      })
+      renderRowMenu("ask|" + ask.id, [
+        {
+          label: "Dismiss",
+          danger: true,
+          disabled: state.busy[ask.id] === true,
+          handler: function () {
+            submitDismiss(ask.id);
+          },
+        },
+      ])
     );
     actions.appendChild(
       renderCopyButton(ask, function (message) {
@@ -2089,6 +2226,26 @@ realmDoctorLines: [],
     });
   }
 
+  function ideaDeleteItem(idea, busy) {
+    return {
+      label: "Delete",
+      danger: true,
+      disabled: busy,
+      handler: function () {
+        confirmDialog({
+          title: "Delete idea #" + idea.id,
+          message: "Delete idea #" + idea.id + " " + idea.title + ".",
+          askReason: false,
+          askForce: false,
+          confirmLabel: "Delete",
+          onConfirm: function () {
+            postIdea("/api/ideas/" + idea.id + "/delete", {}, idea.id, function () {});
+          },
+        });
+      },
+    };
+  }
+
   function renderIdeaView(article, idea, partyNames, adventurerIds) {
     var busy = state.ideaBusy[idea.id] === true;
     article.appendChild(textEl("h3", "#" + idea.id + " " + idea.title));
@@ -2109,13 +2266,18 @@ realmDoctorLines: [],
         fetchBoard();
       })
     );
-    actions.appendChild(ideaActionButton("Export", "", busy, function () {
-      exportIdea(idea);
-    }));
     actions.appendChild(
-      ideaActionButton("Delete", "btn-danger", busy, function () {
-        postIdea("/api/ideas/" + idea.id + "/delete", {}, idea.id, function () {});
-      })
+      renderRowMenu("idea|" + idea.id, [
+        {
+          label: "Export",
+          danger: false,
+          disabled: busy,
+          handler: function () {
+            exportIdea(idea);
+          },
+        },
+        ideaDeleteItem(idea, busy),
+      ])
     );
     actions.appendChild(classedText("span", state.ideaStatuses[idea.id] || "", "ask-status"));
     article.appendChild(actions);
@@ -2170,11 +2332,7 @@ realmDoctorLines: [],
         });
       })
     );
-    actions.appendChild(
-      ideaActionButton("Delete", "btn-danger", busy, function () {
-        postIdea("/api/ideas/" + idea.id + "/delete", {}, idea.id, function () {});
-      })
-    );
+    actions.appendChild(renderRowMenu("idea|" + idea.id, [ideaDeleteItem(idea, busy)]));
     actions.appendChild(classedText("span", state.ideaStatuses[idea.id] || "", "ask-status"));
     article.appendChild(actions);
     return article;
@@ -2295,13 +2453,27 @@ realmDoctorLines: [],
   function renderAdventurerDismiss(adventurer) {
     var actions = el("div");
     actions.className = "notice-actions";
-    var button = classedText("button", "Dismiss", "btn-danger");
-    button.type = "button";
-    button.disabled = state.adventurerBusy[adventurer.id] === true;
-    button.addEventListener("click", function () {
-      postAdventurerDismiss(adventurer.id);
-    });
-    actions.appendChild(button);
+    actions.appendChild(
+      renderRowMenu("adventurer|" + adventurer.id, [
+        {
+          label: "Dismiss",
+          danger: true,
+          disabled: state.adventurerBusy[adventurer.id] === true,
+          handler: function () {
+            confirmDialog({
+              title: "Dismiss adventurer " + adventurer.id,
+              message: "Remove the finished adventurer " + adventurer.id + " from the board.",
+              askReason: false,
+              askForce: false,
+              confirmLabel: "Dismiss",
+              onConfirm: function () {
+                postAdventurerDismiss(adventurer.id);
+              },
+            });
+          },
+        },
+      ])
+    );
     actions.appendChild(classedText("span", state.adventurerStatuses[adventurer.id] || "", "ask-status"));
     return actions;
   }
@@ -2590,21 +2762,32 @@ realmDoctorLines: [],
       flagBadge.className = "badge memory-flagged";
       head.appendChild(flagBadge);
     }
+    head.appendChild(
+      renderRowMenu("memory|" + item.id, [
+        {
+          label: "Remove",
+          danger: true,
+          disabled: state.memoryBusy[item.id] === true,
+          handler: function () {
+            confirmDialog({
+              title: "Remove memory " + item.id,
+              message: "Remove this memory item from " + item.party + ": " + item.text,
+              askReason: false,
+              askForce: false,
+              confirmLabel: "Remove",
+              onConfirm: function () {
+                postMemoryAction(item.party, item.id.split("/")[1]);
+              },
+            });
+          },
+        },
+      ])
+    );
     article.appendChild(head);
     article.appendChild(textEl("p", item.text));
-    var actions = el("div");
-    actions.className = "notice-actions";
-    var button = classedText("button", "Remove", "btn-danger");
-    button.type = "button";
-    button.disabled = state.memoryBusy[item.id] === true;
-    button.addEventListener("click", function () {
-      postMemoryAction(item.party, item.id.split("/")[1]);
-    });
-    actions.appendChild(button);
     var status = textEl("span", state.memoryStatuses[item.id] || "");
     status.className = "ask-status";
-    actions.appendChild(status);
-    article.appendChild(actions);
+    article.appendChild(status);
     return article;
   }
 
@@ -3569,6 +3752,7 @@ realmDoctorLines: [],
     head.appendChild(renderChecks(entry));
     head.appendChild(renderPartyTag(entry.party, highlightParty));
     head.appendChild(textEl("span", entry.task || "-"));
+    head.appendChild(renderPrMenu(entry.ref, entry.blocked_external, "queue"));
     return head;
   }
 
@@ -4103,27 +4287,29 @@ realmDoctorLines: [],
   function renderPr(pr) {
     var row = el("li");
     row.className = PR_STATE_CLASSES[pr.lifecycle] ? "pr " + PR_STATE_CLASSES[pr.lifecycle] : "pr";
-    row.appendChild(link(pr.url, pr.repo + "#" + pr.number));
+    var head = el("div");
+    head.className = "pr-head";
+    head.appendChild(link(pr.url, pr.repo + "#" + pr.number));
     var lifecycle = textEl("span", pr.lifecycle);
     lifecycle.className = "pill lifecycle-" + pr.lifecycle;
-    row.appendChild(explain(lifecycle, "lifecycle", pr.lifecycle));
+    head.appendChild(explain(lifecycle, "lifecycle", pr.lifecycle));
     if (pr.branch) {
-      row.appendChild(branchEl(pr.branch));
+      head.appendChild(branchEl(pr.branch));
     }
     if (pr.fixes_main) {
       var fixesMain = textEl("span", "fixes-main");
       fixesMain.className = "pill lifecycle-fixes-main";
-      row.appendChild(explain(fixesMain, "flag", "fixes-main"));
+      head.appendChild(explain(fixesMain, "flag", "fixes-main"));
     }
     if (pr.fixes_flaky) {
       var fixesFlaky = textEl("span", "fixes-flaky");
       fixesFlaky.className = "pill lifecycle-fixes-flaky";
-      row.appendChild(explain(fixesFlaky, "flag", "fixes-flaky"));
+      head.appendChild(explain(fixesFlaky, "flag", "fixes-flaky"));
     }
     if (pr.needs_ask_answer) {
       var ask = textEl("span", "needs-ask-answer");
       ask.className = "pill lifecycle-needs-ask-answer";
-      row.appendChild(explain(ask, "flag", "needs-ask-answer"));
+      head.appendChild(explain(ask, "flag", "needs-ask-answer"));
       if (pr.ask_id !== null) {
         ask.textContent = "needs-ask-answer (ask #" + pr.ask_id + ")";
         ask.title = "An open ask refs this PR; answering ask #" + pr.ask_id + " unblocks it.";
@@ -4132,24 +4318,26 @@ realmDoctorLines: [],
     if (pr.needs_human_pr_review) {
       var review = textEl("span", "needs-human-pr-review");
       review.className = "pill lifecycle-needs-human-pr-review";
-      row.appendChild(explain(review, "flag", "needs-human-pr-review"));
+      head.appendChild(explain(review, "flag", "needs-human-pr-review"));
     }
     if (isManuallyBlocked(pr.blocked_external)) {
-      row.appendChild(renderBlockedExternalPill(pr.blocked_external));
-      row.appendChild(textEl("span", pr.blocked_external));
+      head.appendChild(renderBlockedExternalPill(pr.blocked_external));
+      head.appendChild(textEl("span", pr.blocked_external));
     }
     if (pr.base_branch && DEFAULT_BRANCHES.indexOf(pr.base_branch) === -1) {
       var base = textEl("span", "on " + pr.base_branch);
       base.className = "branch";
-      row.appendChild(explain(base, "ui", "baseBranch"));
+      head.appendChild(explain(base, "ui", "baseBranch"));
     }
-    appendAll(row, renderReasonTexts(pr.review_reasons));
+    appendAll(head, renderReasonTexts(pr.review_reasons));
     if (pr.behind) {
       var behind = classedText("span", pr.behind, "muted");
       behind.title = "The PR branch is " + pr.behind.split(" ")[0] + " commits behind its base branch, as of its last local push.";
-      row.appendChild(behind);
+      head.appendChild(behind);
     }
-    row.appendChild(renderChecks(pr));
+    head.appendChild(renderChecks(pr));
+    head.appendChild(renderPrMenu(pr.repo + "#" + pr.number, pr.blocked_external, "card"));
+    row.appendChild(head);
     row.appendChild(renderPrBlockControls(pr.repo + "#" + pr.number, pr.blocked_external, "card"));
     if (pr.card_url) {
       row.appendChild(link(pr.card_url, pr.card));
@@ -4177,9 +4365,7 @@ realmDoctorLines: [],
     return list;
   }
 
-  function renderTaskMoveControls(quest, task) {
-    var controls = el("span");
-    controls.className = "task-move-controls";
+  function renderTaskMoveSelect(quest, task) {
     var select = el("select");
     var placeholder = textEl("option", "move to...");
     placeholder.value = "";
@@ -4195,34 +4381,64 @@ realmDoctorLines: [],
       }
       postTaskMove(quest.slug, task.tid, select.value);
     });
-    controls.appendChild(select);
-    var status = textEl("span", state.taskMoveStatuses[quest.slug + "/" + task.tid] || "");
-    status.className = "ask-status";
-    controls.appendChild(status);
+    return select;
+  }
+
+  function taskMenuItems(quest, task) {
+    var key = quest.slug + "/" + task.tid;
+    var items = [];
+    var movable = task.state === "queued" || task.state === "blocked";
+    if (movable && quest.move_targets.length > 0) {
+      items.push({
+        label: "Move to...",
+        danger: false,
+        disabled: false,
+        handler: function () {
+          state.taskMoveOpen[key] = true;
+          fetchBoard();
+        },
+      });
+    }
+    if (task.state !== "done") {
+      items.push({
+        label: "Discard",
+        danger: true,
+        disabled: false,
+        handler: function () {
+          confirmDialog({
+            title: "Discard " + task.tid,
+            message: "Discard " + task.tid + " (" + task.title + ") from " + quest.slug + ". It can be restored later.",
+            askReason: true,
+            askForce: true,
+            confirmLabel: "Discard",
+            onConfirm: function (result) {
+              postTaskDiscard(quest.slug, task.tid, "discard", { reason: result.reason, force: result.force });
+            },
+          });
+        },
+      });
+    }
+    return items;
+  }
+
+  function renderTaskControls(quest, task) {
+    var key = quest.slug + "/" + task.tid;
+    var controls = el("span");
+    controls.className = "task-controls";
+    if (state.taskMoveOpen[key]) {
+      controls.appendChild(renderTaskMoveSelect(quest, task));
+    }
+    controls.appendChild(classedText("span", state.taskMoveStatuses[key] || "", "ask-status"));
+    controls.appendChild(classedText("span", state.taskDiscardStatuses[key] || "", "ask-status"));
     return controls;
   }
 
-  function renderTaskDiscardControls(quest, task) {
-    var controls = el("span");
-    controls.className = "task-discard-controls";
-    var force = el("input");
-    force.type = "checkbox";
-    var forceLabel = el("label");
-    appendAll(forceLabel, [force, textEl("span", "force")]);
-    controls.appendChild(forceLabel);
-    controls.appendChild(
-      ideaActionButton("Discard", "btn-danger", false, function () {
-        var reason = window.prompt("Why is " + task.tid + " discarded?");
-        if (reason === null || reason.trim() === "") {
-          return;
-        }
-        postTaskDiscard(quest.slug, task.tid, "discard", { reason: reason, force: force.checked });
-      })
-    );
-    var status = textEl("span", state.taskDiscardStatuses[quest.slug + "/" + task.tid] || "");
-    status.className = "ask-status";
-    controls.appendChild(status);
-    return controls;
+  function appendTaskMenu(head, quest, task) {
+    var items = taskMenuItems(quest, task);
+    if (items.length === 0) {
+      return;
+    }
+    head.appendChild(renderRowMenu("task|" + quest.slug + "/" + task.tid, items));
   }
 
   function renderDiscardedTask(quest, task) {
@@ -4275,17 +4491,12 @@ realmDoctorLines: [],
     if (task.card_url) {
       head.appendChild(link(task.card_url, task.tid + " card"));
     }
+    appendTaskMenu(head, quest, task);
     item.appendChild(head);
     if (task.dates) {
       item.appendChild(datesEl("p", task.dates));
     }
-    var movable = task.state === "queued" || task.state === "blocked";
-    if (movable && quest.move_targets.length > 0) {
-      item.appendChild(renderTaskMoveControls(quest, task));
-    }
-    if (task.state !== "done") {
-      item.appendChild(renderTaskDiscardControls(quest, task));
-    }
+    item.appendChild(renderTaskControls(quest, task));
     if (task.summary) {
       item.appendChild(textEl("p", task.summary));
     }
@@ -4451,20 +4662,8 @@ realmDoctorLines: [],
     return badge;
   }
 
-  function renderPartyHandoffControls(party) {
-    var controls = el("span");
-    controls.className = "pr-block-controls";
-    var button = textEl("button", "Hand off");
-    button.type = "button";
-    button.disabled = state.partyHandoffBusy[party.name] === true;
-    button.addEventListener("click", function () {
-      postPartyHandoffAction(party.name);
-    });
-    controls.appendChild(button);
-    var status = textEl("span", state.partyHandoffStatuses[party.name] || "");
-    status.className = "ask-status";
-    controls.appendChild(status);
-    return controls;
+  function renderPartyHandoffStatus(party) {
+    return classedText("span", state.partyHandoffStatuses[party.name] || "", "ask-status");
   }
 
   function renderPartyReviveControls(party) {
@@ -4506,24 +4705,11 @@ realmDoctorLines: [],
   function renderPartyParkControls(party) {
     var controls = el("span");
     controls.className = "pr-block-controls";
-    if (party.parked !== null) {
-      controls.appendChild(
-        partyParkButton(party, "Unpark", function () {
-          postPartyParkAction(party.name, "unpark", {});
-        })
-      );
-    } else if (state.partyParkOpen[party.name]) {
+    if (party.parked === null && state.partyParkOpen[party.name]) {
       controls.appendChild(renderPartyParkInput(party));
       controls.appendChild(
         partyParkButton(party, "Confirm park", function () {
           submitPartyPark(party.name);
-        })
-      );
-    } else {
-      controls.appendChild(
-        partyParkButton(party, "Park", function () {
-          state.partyParkOpen[party.name] = true;
-          fetchBoard();
         })
       );
     }
@@ -4533,18 +4719,63 @@ realmDoctorLines: [],
     return controls;
   }
 
-  function renderPartyStarControls(party) {
-    var controls = el("span");
-    controls.className = "pr-block-controls";
-    var button = textEl("button", party.starred ? "Unstar" : "Star");
-    button.type = "button";
-    button.disabled = state.partyStarBusy[party.name] === true;
-    button.addEventListener("click", function () {
-      postPartyStarAction(party.name, party.starred ? "unstar" : "star");
+  function partyMenuItems(party) {
+    var items = [];
+    if (party.state === "active" && !party.has_live_leader) {
+      items.push({
+        label: "Hand off",
+        danger: false,
+        disabled: state.partyHandoffBusy[party.name] === true,
+        handler: function () {
+          postPartyHandoffAction(party.name);
+        },
+      });
+    }
+    if (party.state === "closed") {
+      return items;
+    }
+    var parkBusy = state.partyParkBusy[party.name] === true;
+    if (party.parked !== null) {
+      items.push({
+        label: "Unpark",
+        danger: false,
+        disabled: parkBusy,
+        handler: function () {
+          postPartyParkAction(party.name, "unpark", {});
+        },
+      });
+    } else if (!state.partyParkOpen[party.name]) {
+      items.push({
+        label: "Park",
+        danger: false,
+        disabled: parkBusy,
+        handler: function () {
+          state.partyParkOpen[party.name] = true;
+          fetchBoard();
+        },
+      });
+    }
+    items.push({
+      label: party.starred ? "Unstar" : "Star",
+      danger: false,
+      disabled: state.partyStarBusy[party.name] === true,
+      handler: function () {
+        postPartyStarAction(party.name, party.starred ? "unstar" : "star");
+      },
     });
-    controls.appendChild(button);
-    controls.appendChild(classedText("span", state.partyStarStatuses[party.name] || "", "ask-status"));
-    return controls;
+    if (!state.partyGoalOpen[party.name]) {
+      items.push({
+        label: "Edit goal",
+        danger: false,
+        disabled: state.partyGoalBusy[party.name] === true,
+        handler: function () {
+          state.partyGoalOpen[party.name] = true;
+          state.partyGoalDrafts[party.name] = { goal: party.goal || "", done_when: party.done_when || "" };
+          fetchBoard();
+        },
+      });
+    }
+    return items;
   }
 
   function renderPartyGoalInput(party, field, placeholder) {
@@ -4564,32 +4795,34 @@ realmDoctorLines: [],
   function renderPartyGoalControls(party) {
     var controls = el("span");
     controls.className = "pr-block-controls";
-    var busy = state.partyGoalBusy[party.name] === true;
     if (state.partyGoalOpen[party.name]) {
       controls.appendChild(renderPartyGoalInput(party, "goal", "goal"));
       controls.appendChild(renderPartyGoalInput(party, "done_when", "done when"));
       var save = textEl("button", "Save goal");
       save.type = "button";
-      save.disabled = busy;
+      save.disabled = state.partyGoalBusy[party.name] === true;
       save.addEventListener("click", function () {
         submitPartyGoal(party.name);
       });
       controls.appendChild(save);
-    } else {
-      var edit = textEl("button", "Edit goal");
-      edit.type = "button";
-      edit.disabled = busy;
-      edit.addEventListener("click", function () {
-        state.partyGoalOpen[party.name] = true;
-        state.partyGoalDrafts[party.name] = { goal: party.goal || "", done_when: party.done_when || "" };
-        fetchBoard();
-      });
-      controls.appendChild(edit);
     }
     var status = textEl("span", state.partyGoalStatuses[party.name] || "");
     status.className = "ask-status";
     controls.appendChild(status);
     return controls;
+  }
+
+  function renderPartyActions(party) {
+    var actions = el("div");
+    actions.className = "party-actions";
+    if (party.revivable) {
+      actions.appendChild(renderPartyReviveControls(party));
+    }
+    actions.appendChild(renderPartyHandoffStatus(party));
+    actions.appendChild(renderPartyParkControls(party));
+    actions.appendChild(renderPartyGoalControls(party));
+    actions.appendChild(classedText("span", state.partyStarStatuses[party.name] || "", "ask-status"));
+    return actions;
   }
 
   function renderPartyWaits(waits) {
@@ -4664,6 +4897,10 @@ realmDoctorLines: [],
     }
     facts.push(explain(textEl("span", leaderText), "ui", leaderKey));
     summary.appendChild(joinInline(facts));
+    var menuItems = partyMenuItems(party);
+    if (menuItems.length > 0) {
+      summary.appendChild(renderRowMenu("party|" + party.name, menuItems));
+    }
     details.appendChild(summary);
 
     var statusDetail = renderStatusDetail(party.status);
@@ -4701,17 +4938,7 @@ realmDoctorLines: [],
       details.appendChild(explain(resumeLine, "ui", "resumeCommand"));
     }
 
-    if (party.state === "active" && !party.has_live_leader) {
-      details.appendChild(renderPartyHandoffControls(party));
-    }
-    if (party.revivable) {
-      details.appendChild(renderPartyReviveControls(party));
-    }
-    if (party.state !== "closed") {
-      details.appendChild(renderPartyParkControls(party));
-      details.appendChild(renderPartyStarControls(party));
-      details.appendChild(renderPartyGoalControls(party));
-    }
+    details.appendChild(renderPartyActions(party));
 
     if (party.caps !== null && party.caps.cap !== null) {
       details.appendChild(explain(textEl("p", "open PRs " + party.caps.open + "/" + party.caps.cap), "ui", "openPrs"));
@@ -6073,6 +6300,14 @@ realmDoctorLines: [],
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("click", function (event) {
+      closeRowMenus(event.target, false);
+    }, true);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeRowMenus(null, true);
+      }
+    });
     window.addEventListener("hashchange", fetchBoard);
     document.getElementById("state-filter").addEventListener("change", function (event) {
       state.stateFilter = event.target.value;

@@ -300,3 +300,15 @@ updated: 2026-11-11
 - [x] A party row has exactly one status pill and its counts as muted text.
 - [x] A row shows a relative age with the absolute datetimes in its title.
 - [x] An up-to-date base has no ok pill; a behind base has a warn pill.
+
+## T36 — Row actions in an overflow menu
+
+**Depends on:** T35
+**Status:** [x] done
+
+**What:** secondary per-row actions move into a `⋯` overflow menu (`<details class="row-menu">`) that closes on outside click and Escape: task Move to... and Discard, PR Block manually, Unblock, Relink and Untrack, memory Remove, adventurer Dismiss, ask Dismiss, idea Export and Delete, and party Hand off, Park, Star and Edit goal. Primary actions (Answer, Revive, Edit idea) stay visible. Destructive actions (Discard, Untrack, Remove, Dismiss, Delete) confirm in a native dialog; the force checkbox of Discard and its reason field live in that dialog. Every action calls the same handler as before and per-row status text stays next to the row.
+
+**Acceptance:**
+- [x] A task row shows no Discard button outside its menu.
+- [x] Confirming Discard in the dialog posts the same reason and force payload as before.
+- [x] A PR row menu holds Block manually, Relink and Untrack, and Relink still opens its inputs.
