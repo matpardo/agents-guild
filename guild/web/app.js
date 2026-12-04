@@ -38,6 +38,7 @@ var ANSWERED_ASKS_URL = "/api/asks/answered";
   var NOTICE_TTLS = ["1h", "8h", "1d", "3d"];
   var RAID_PAUSE_CONFIRM_TEXT = "Pausing tells members to hand off.";
   var EMPTY_ANSWER_MESSAGE = "write an answer first";
+  var OTHER_CHOICE = -1;
   var DEFAULT_BRANCHES = ["main", "master"];
   var BLOCKED_EXTERNAL_TEXT = "blocked: manual";
   var STOPPED_WITHOUT_REPORT_TEXT = "stopped without report";
@@ -75,6 +76,7 @@ realmDoctorLines: [],
     openResourceProjects: {},
     openContexts: {},
     drafts: {},
+    choices: {},
     statuses: {},
     busy: {},
     prBlockOpen: {},
@@ -442,9 +444,9 @@ realmDoctorLines: [],
 
   function blocksText(ask) {
     if (ask.blocked > 0) {
-      return "blocks: " + ask.blocked + " of " + ask.total_refs + " refs still open";
+      return "blocks " + ask.blocked + " of " + ask.total_refs;
     }
-    return "blocks: 0 of " + ask.total_refs + " refs still open (may be stale)";
+    return "blocks 0 of " + ask.total_refs + " (may be stale)";
   }
 
   function askUrl(askId, action) {
@@ -1195,6 +1197,7 @@ realmDoctorLines: [],
       delete state.busy[askId];
       if (result.ok) {
         delete state.drafts[askId];
+        delete state.choices[askId];
         delete state.statuses[askId];
       } else {
         state.statuses[askId] = errorMessage(result.body);
@@ -1203,14 +1206,22 @@ realmDoctorLines: [],
     });
   }
 
-  function submitAnswer(askId) {
-    var text = state.drafts[askId] || "";
+  function answerText(ask) {
+    var choice = state.choices[ask.id];
+    if (choice !== undefined && choice !== OTHER_CHOICE) {
+      return ask.options[choice];
+    }
+    return state.drafts[ask.id] || "";
+  }
+
+  function submitAnswer(ask) {
+    var text = answerText(ask);
     if (text.trim() === "") {
-      state.statuses[askId] = EMPTY_ANSWER_MESSAGE;
+      state.statuses[ask.id] = EMPTY_ANSWER_MESSAGE;
       fetchBoard();
       return;
     }
-    postAskAction(askId, "answer", { answer: text });
+    postAskAction(ask.id, "answer", { answer: text });
   }
 
   function submitDismiss(askId) {
@@ -1226,17 +1237,59 @@ realmDoctorLines: [],
     });
   }
 
-  function renderOptionButton(ask, optionText, area) {
-    var button = textEl("button", optionText);
-    button.type = "button";
-    button.className = "option-button";
-    button.disabled = state.busy[ask.id] === true;
-    button.addEventListener("click", function () {
-      state.drafts[ask.id] = optionText;
-      area.value = optionText;
-      area.focus();
+  function recommendedIndex(ask) {
+    if (ask.recommend === null) {
+      return -1;
+    }
+    var recommend = ask.recommend.trim().toLowerCase();
+    var best = -1;
+    var bestAt = recommend.length;
+    ask.options.forEach(function (optionText, index) {
+      var needle = optionText.trim().toLowerCase();
+      var at = needle === "" ? -1 : recommend.indexOf(needle);
+      if (at !== -1 && at < bestAt) {
+        best = index;
+        bestAt = at;
+      }
     });
-    return button;
+    return best;
+  }
+
+  function showsOther(ask) {
+    return ask.options.length === 0 || state.choices[ask.id] === OTHER_CHOICE;
+  }
+
+  function renderChoice(ask, index, label, tagged, onChange) {
+    var card = el("label");
+    card.className = "option-card";
+    var radio = el("input");
+    radio.type = "radio";
+    radio.name = "ask-choice-" + ask.id;
+    radio.checked = state.choices[ask.id] === index;
+    radio.disabled = state.busy[ask.id] === true;
+    radio.addEventListener("change", function () {
+      state.choices[ask.id] = index;
+      onChange();
+    });
+    card.appendChild(radio);
+    card.appendChild(textEl("span", label));
+    if (tagged) {
+      card.appendChild(classedText("span", "recommended", "muted"));
+    }
+    return card;
+  }
+
+  function renderOptionGroup(ask, onChange) {
+    var group = el("fieldset");
+    group.className = "ask-options";
+    group.role = "radiogroup";
+    group.ariaLabel = "Answer options";
+    var recommended = recommendedIndex(ask);
+    ask.options.forEach(function (optionText, index) {
+      group.appendChild(renderChoice(ask, index, optionText, index === recommended, onChange));
+    });
+    group.appendChild(renderChoice(ask, OTHER_CHOICE, "Other…", false, onChange));
+    return group;
   }
 
   function renderAnswerArea(ask) {
@@ -1245,10 +1298,8 @@ realmDoctorLines: [],
     area.rows = 3;
     area.value = state.drafts[ask.id] || "";
     area.disabled = state.busy[ask.id] === true;
+    area.hidden = !showsOther(ask);
     area.dataset.askId = String(ask.id);
-    area.addEventListener("input", function () {
-      state.drafts[ask.id] = area.value;
-    });
     return area;
   }
 
@@ -1288,22 +1339,25 @@ realmDoctorLines: [],
     var controls = el("div");
     controls.className = "ask-controls";
     var area = renderAnswerArea(ask);
+    var answer = renderActionButton(ask, "Answer", "btn-primary", function () {
+      submitAnswer(ask);
+    });
+    function sync() {
+      area.hidden = !showsOther(ask);
+      answer.disabled = state.busy[ask.id] === true || answerText(ask).trim() === "";
+    }
+    area.addEventListener("input", function () {
+      state.drafts[ask.id] = area.value;
+      sync();
+    });
     if (ask.options.length > 0) {
-      var choices = el("div");
-      choices.className = "option-buttons";
-      ask.options.forEach(function (optionText) {
-        choices.appendChild(renderOptionButton(ask, optionText, area));
-      });
-      controls.appendChild(choices);
+      controls.appendChild(renderOptionGroup(ask, sync));
     }
     controls.appendChild(area);
+    sync();
     var actions = el("div");
     actions.className = "ask-actions";
-    actions.appendChild(
-      renderActionButton(ask, "Answer", "btn-primary", function () {
-        submitAnswer(ask.id);
-      })
-    );
+    actions.appendChild(answer);
     actions.appendChild(
       renderRowMenu("ask|" + ask.id, [
         {
@@ -1519,32 +1573,32 @@ realmDoctorLines: [],
     return details;
   }
 
+  function renderAskMeta(ask) {
+    var meta = el("p");
+    meta.className = "muted ask-meta";
+    meta.appendChild(textEl("span", ["#" + ask.id, ask.party].concat(ask.refs).join(" · ")));
+    if (ask.dates !== null) {
+      meta.appendChild(textEl("span", " · "));
+      meta.appendChild(datesEl("span", ask.dates));
+    }
+    meta.appendChild(textEl("span", " · "));
+    meta.appendChild(explain(textEl("span", blocksText(ask)), "ui", "askBlocks"));
+    return meta;
+  }
+
   function renderAsk(ask) {
     var article = el("article");
     article.className = "card ask";
+    article.appendChild(textEl("strong", ask.question));
+    article.appendChild(renderAskMeta(ask));
 
-    var head = el("div");
-    head.className = "card-head";
-    head.appendChild(textEl("span", "#" + ask.id));
-    head.appendChild(textEl("span", ask.party));
-    head.appendChild(textEl("strong", ask.question));
-    article.appendChild(head);
-
-    if (ask.options.length > 0) {
-      article.appendChild(textEl("p", "options: " + ask.options.join(" | ")));
-    }
     if (ask.recommend !== null) {
       var recommend = el("div");
       recommend.className = "ask-recommend";
-      recommend.appendChild(textEl("strong", "recommend:"));
+      recommend.appendChild(textEl("strong", "recommended:"));
       recommend.appendChild(renderAskText(ask.recommend));
       article.appendChild(recommend);
     }
-    article.appendChild(textEl("p", "refs: " + ask.refs.join(", ")));
-    if (ask.dates !== null) {
-      article.appendChild(datesEl("p", ask.dates));
-    }
-    article.appendChild(explain(textEl("p", blocksText(ask)), "ui", "askBlocks"));
 
     var details = el("details");
     details.open = contextOpen(ask.id);
@@ -1553,8 +1607,11 @@ realmDoctorLines: [],
     details.addEventListener("toggle", function () {
       state.openContexts[ask.id] = details.open;
     });
-    article.appendChild(details);
-    article.appendChild(renderAskDetailControl(ask));
+    var disclosures = el("div");
+    disclosures.className = "ask-disclosures";
+    disclosures.appendChild(details);
+    disclosures.appendChild(renderAskDetailControl(ask));
+    article.appendChild(disclosures);
     article.appendChild(renderAskControls(ask));
 
     return article;

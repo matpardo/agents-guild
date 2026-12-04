@@ -2382,6 +2382,89 @@ class WebAskTextBehaviorTests(unittest.TestCase):
         self.assertFalse([node for node in hidden if node["className"] == "ask-recommend"])
 
 
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebAskCardBehaviorTests(unittest.TestCase):
+    def _card(self, mode, **kwargs):
+        ask = _ask(options=["alpha", "beta", "gamma"], **kwargs.pop("ask", {}))
+        rendered = _render_at(dict(_BOARD, asks=[ask]), _view_hash("all", "all"), "asks", mode, token="t", **kwargs)
+        return json.loads(rendered)
+
+    def _radios(self, tree):
+        return _find(tree, lambda n: n["tag"] == "input" and n["type"] == "radio")
+
+    def _answer_button(self, tree):
+        return _find(tree, lambda n: n["tag"] == "button" and n["text"] == "Answer")[0]
+
+    def _textarea(self, tree):
+        return _find(tree, lambda n: n["tag"] == "textarea")[0]
+
+    def test_options_are_radios_plus_other_and_no_options_paragraph(self):
+        tree = self._card("tree")
+        self.assertEqual(len(self._radios(tree)), 4)
+        labels = [n["text"] for n in _find(tree, lambda n: n["tag"] == "label")]
+        self.assertEqual([label for label in labels if label], [])
+        spans = [n["text"] for n in _find(tree, lambda n: n["tag"] == "span")]
+        for expected in ("alpha", "beta", "gamma", "Other\u2026"):
+            self.assertIn(expected, spans)
+        self.assertFalse([n for n in _find(tree, lambda n: n["tag"] == "p") if n["text"].startswith("options:")])
+        self.assertEqual([n["attrs"]["role"] for n in _find(tree, lambda n: n["tag"] == "fieldset")], ["radiogroup"])
+
+    def test_answer_is_disabled_until_a_choice_and_posts_the_chosen_option(self):
+        before = self._card("tree")
+        self.assertTrue(self._answer_button(before)["disabled"])
+        actions = [{"choose": 1}, {"click": "Answer"}]
+        after = self._card("tree", actions=actions[:1])
+        self.assertFalse(self._answer_button(after)["disabled"])
+        self.assertEqual(self._card("posts", actions=actions), [["/api/asks/3/answer", {"answer": "beta"}]])
+
+    def test_other_reveals_the_textarea_and_posts_the_typed_text(self):
+        self.assertTrue(self._textarea(self._card("tree"))["hidden"])
+        opened = self._card("tree", actions=[{"choose": 3}])
+        self.assertFalse(self._textarea(opened)["hidden"])
+        self.assertTrue(self._answer_button(opened)["disabled"])
+        actions = [{"choose": 3}, {"type": "something else"}, {"click": "Answer"}]
+        self.assertEqual(self._card("posts", actions=actions), [["/api/asks/3/answer", {"answer": "something else"}]])
+
+    def test_an_ask_without_options_shows_the_textarea_and_no_radios(self):
+        ask = _ask(options=[])
+        rendered = _render_at(dict(_BOARD, asks=[ask]), _view_hash("all", "all"), "asks", "tree")
+        tree = json.loads(rendered)
+        self.assertEqual(self._radios(tree), [])
+        self.assertFalse(self._textarea(tree)["hidden"])
+
+    def _tagged(self, recommend):
+        tree = self._card("tree", ask={"recommend": recommend})
+        cards = _find(tree, lambda n: n["tag"] == "label")
+        return [[c["text"] for c in card["children"] if c["tag"] == "span"] for card in cards]
+
+    def test_recommended_tag_marks_only_the_option_the_recommendation_contains(self):
+        tagged = self._tagged("Go with BETA because it is cheaper")
+        self.assertEqual(tagged, [["alpha"], ["beta", "recommended"], ["gamma"], ["Other\u2026"]])
+
+    def test_no_recommended_tag_without_a_match(self):
+        for recommend in (None, "none of them"):
+            tagged = self._tagged(recommend)
+            self.assertFalse([spans for spans in tagged if "recommended" in spans])
+
+    def test_selection_survives_a_rerender(self):
+        tree = self._card("tree", actions=[{"choose": 2}], steps=["poll"])
+        self.assertEqual([n["checked"] for n in self._radios(tree)], [False, False, True, False])
+        self.assertFalse(self._answer_button(tree)["disabled"])
+
+    def test_typed_other_text_survives_a_rerender(self):
+        tree = self._card("tree", actions=[{"choose": 3}, {"type": "kept"}], steps=["poll"])
+        self.assertEqual(self._textarea(tree)["value"], "kept")
+        self.assertFalse(self._textarea(tree)["hidden"])
+
+    def test_meta_is_one_muted_line(self):
+        tree = self._card("tree")
+        meta = _find(tree, lambda n: "ask-meta" in n["className"])
+        self.assertEqual(len(meta), 1)
+        texts = [child["text"] for child in meta[0]["children"]]
+        self.assertEqual(texts[0], "#3 \u00b7 a \u00b7 card:ABC-1")
+        self.assertIn("blocks 0 of 1 (may be stale)", texts)
+
+
 def _render_opened(board, out_id, responses, open_summaries):
     return node_harness.request(
         _HARNESS_NAME,

@@ -324,3 +324,17 @@ updated: 2026-11-11
 - [x] Bases render as a summary line over a `<details>` holding every base row.
 - [x] The needs-you view with no asks, ready PRs or review PRs shows only the all-clear line.
 - [x] Party memory shows three items and a toggle that reveals the rest and survives a re-render.
+
+## T38 — Ask card with selectable options and one answer button
+
+**Depends on:** T37
+**Status:** [x] done
+
+**What:** an open ask card shows the question as its title over one muted meta line (`#31 · party · refs · created 6h ago · blocks 1 of 1`), drops the raw `options:` text, and lists the options as a radio group of full-width cards plus a last `Other…` choice that reveals the answer field (an ask with no options shows it directly). The recommendation sits above the options and tags the option whose text it contains. One `Answer` button, disabled until an option is chosen or Other text is typed, sends the chosen option text or the typed text as before. The choice and the typed text survive the poll. Context and detail sit side by side as collapsed disclosures.
+
+**Acceptance:**
+- [x] Options render as radios plus `Other…` and no `options:` paragraph.
+- [x] `Answer` is disabled until a choice and posts the chosen option text.
+- [x] `Other…` reveals the field and posts the typed text.
+- [x] The recommended tag marks only an option the recommendation contains.
+- [x] The choice and the typed text survive a re-render.

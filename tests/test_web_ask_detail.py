@@ -83,7 +83,7 @@ class AskDetailControlSourceTests(unittest.TestCase):
     def setUp(self):
         source = (_WEB_DIR / "app.js").read_text()
         start = source.index("var askDetails =")
-        end = source.index("function renderAsk(ask) {")
+        end = source.index("function renderAskMeta(ask) {")
         self.block = source[start:end]
         self.source = source
 
@@ -105,7 +105,7 @@ class AskDetailControlSourceTests(unittest.TestCase):
         self.assertNotIn("recent events", self.block)
 
     def test_render_ask_mounts_the_control(self):
-        self.assertIn("article.appendChild(renderAskDetailControl(ask));", self.source)
+        self.assertIn("disclosures.appendChild(renderAskDetailControl(ask));", self.source)
 
     def test_detail_is_fetched_from_the_ask_endpoint(self):
         self.assertIn('"/api/asks/" + askId', self.block)
