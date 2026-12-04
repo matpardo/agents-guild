@@ -782,6 +782,9 @@ realmDoctorLines: [],
         state.openRowMenu = null;
       }
     });
+    menu.addEventListener("click", function (event) {
+      event.stopPropagation();
+    });
     var summary = textEl("summary", "\u22ef");
     summary.ariaLabel = "actions";
     menu.appendChild(summary);
@@ -1130,6 +1133,10 @@ realmDoctorLines: [],
     return items;
   }
 
+  function renderPrMenu(ref, blockedExternal, location) {
+    return renderRowMenu(location + "|" + ref, prMenuItems(ref, blockedExternal, location));
+  }
+
   function renderPrBlockControls(ref, blockedExternal, location) {
     var key = location + "|" + ref;
     var controls = el("span");
@@ -1151,7 +1158,6 @@ realmDoctorLines: [],
         })
       );
     }
-    controls.appendChild(renderRowMenu(key, prMenuItems(ref, blockedExternal, location)));
     var status = textEl("span", state.prStatuses[key] || "");
     status.className = "ask-status";
     controls.appendChild(status);
@@ -2756,11 +2762,7 @@ realmDoctorLines: [],
       flagBadge.className = "badge memory-flagged";
       head.appendChild(flagBadge);
     }
-    article.appendChild(head);
-    article.appendChild(textEl("p", item.text));
-    var actions = el("div");
-    actions.className = "notice-actions";
-    actions.appendChild(
+    head.appendChild(
       renderRowMenu("memory|" + item.id, [
         {
           label: "Remove",
@@ -2781,10 +2783,11 @@ realmDoctorLines: [],
         },
       ])
     );
+    article.appendChild(head);
+    article.appendChild(textEl("p", item.text));
     var status = textEl("span", state.memoryStatuses[item.id] || "");
     status.className = "ask-status";
-    actions.appendChild(status);
-    article.appendChild(actions);
+    article.appendChild(status);
     return article;
   }
 
@@ -3749,6 +3752,7 @@ realmDoctorLines: [],
     head.appendChild(renderChecks(entry));
     head.appendChild(renderPartyTag(entry.party, highlightParty));
     head.appendChild(textEl("span", entry.task || "-"));
+    head.appendChild(renderPrMenu(entry.ref, entry.blocked_external, "queue"));
     return head;
   }
 
@@ -4283,27 +4287,29 @@ realmDoctorLines: [],
   function renderPr(pr) {
     var row = el("li");
     row.className = PR_STATE_CLASSES[pr.lifecycle] ? "pr " + PR_STATE_CLASSES[pr.lifecycle] : "pr";
-    row.appendChild(link(pr.url, pr.repo + "#" + pr.number));
+    var head = el("div");
+    head.className = "pr-head";
+    head.appendChild(link(pr.url, pr.repo + "#" + pr.number));
     var lifecycle = textEl("span", pr.lifecycle);
     lifecycle.className = "pill lifecycle-" + pr.lifecycle;
-    row.appendChild(explain(lifecycle, "lifecycle", pr.lifecycle));
+    head.appendChild(explain(lifecycle, "lifecycle", pr.lifecycle));
     if (pr.branch) {
-      row.appendChild(branchEl(pr.branch));
+      head.appendChild(branchEl(pr.branch));
     }
     if (pr.fixes_main) {
       var fixesMain = textEl("span", "fixes-main");
       fixesMain.className = "pill lifecycle-fixes-main";
-      row.appendChild(explain(fixesMain, "flag", "fixes-main"));
+      head.appendChild(explain(fixesMain, "flag", "fixes-main"));
     }
     if (pr.fixes_flaky) {
       var fixesFlaky = textEl("span", "fixes-flaky");
       fixesFlaky.className = "pill lifecycle-fixes-flaky";
-      row.appendChild(explain(fixesFlaky, "flag", "fixes-flaky"));
+      head.appendChild(explain(fixesFlaky, "flag", "fixes-flaky"));
     }
     if (pr.needs_ask_answer) {
       var ask = textEl("span", "needs-ask-answer");
       ask.className = "pill lifecycle-needs-ask-answer";
-      row.appendChild(explain(ask, "flag", "needs-ask-answer"));
+      head.appendChild(explain(ask, "flag", "needs-ask-answer"));
       if (pr.ask_id !== null) {
         ask.textContent = "needs-ask-answer (ask #" + pr.ask_id + ")";
         ask.title = "An open ask refs this PR; answering ask #" + pr.ask_id + " unblocks it.";
@@ -4312,24 +4318,26 @@ realmDoctorLines: [],
     if (pr.needs_human_pr_review) {
       var review = textEl("span", "needs-human-pr-review");
       review.className = "pill lifecycle-needs-human-pr-review";
-      row.appendChild(explain(review, "flag", "needs-human-pr-review"));
+      head.appendChild(explain(review, "flag", "needs-human-pr-review"));
     }
     if (isManuallyBlocked(pr.blocked_external)) {
-      row.appendChild(renderBlockedExternalPill(pr.blocked_external));
-      row.appendChild(textEl("span", pr.blocked_external));
+      head.appendChild(renderBlockedExternalPill(pr.blocked_external));
+      head.appendChild(textEl("span", pr.blocked_external));
     }
     if (pr.base_branch && DEFAULT_BRANCHES.indexOf(pr.base_branch) === -1) {
       var base = textEl("span", "on " + pr.base_branch);
       base.className = "branch";
-      row.appendChild(explain(base, "ui", "baseBranch"));
+      head.appendChild(explain(base, "ui", "baseBranch"));
     }
-    appendAll(row, renderReasonTexts(pr.review_reasons));
+    appendAll(head, renderReasonTexts(pr.review_reasons));
     if (pr.behind) {
       var behind = classedText("span", pr.behind, "muted");
       behind.title = "The PR branch is " + pr.behind.split(" ")[0] + " commits behind its base branch, as of its last local push.";
-      row.appendChild(behind);
+      head.appendChild(behind);
     }
-    row.appendChild(renderChecks(pr));
+    head.appendChild(renderChecks(pr));
+    head.appendChild(renderPrMenu(pr.repo + "#" + pr.number, pr.blocked_external, "card"));
+    row.appendChild(head);
     row.appendChild(renderPrBlockControls(pr.repo + "#" + pr.number, pr.blocked_external, "card"));
     if (pr.card_url) {
       row.appendChild(link(pr.card_url, pr.card));
@@ -4422,11 +4430,15 @@ realmDoctorLines: [],
     }
     controls.appendChild(classedText("span", state.taskMoveStatuses[key] || "", "ask-status"));
     controls.appendChild(classedText("span", state.taskDiscardStatuses[key] || "", "ask-status"));
-    var items = taskMenuItems(quest, task);
-    if (items.length > 0) {
-      controls.appendChild(renderRowMenu("task|" + key, items));
-    }
     return controls;
+  }
+
+  function appendTaskMenu(head, quest, task) {
+    var items = taskMenuItems(quest, task);
+    if (items.length === 0) {
+      return;
+    }
+    head.appendChild(renderRowMenu("task|" + quest.slug + "/" + task.tid, items));
   }
 
   function renderDiscardedTask(quest, task) {
@@ -4479,6 +4491,7 @@ realmDoctorLines: [],
     if (task.card_url) {
       head.appendChild(link(task.card_url, task.tid + " card"));
     }
+    appendTaskMenu(head, quest, task);
     item.appendChild(head);
     if (task.dates) {
       item.appendChild(datesEl("p", task.dates));
@@ -4809,10 +4822,6 @@ realmDoctorLines: [],
     actions.appendChild(renderPartyParkControls(party));
     actions.appendChild(renderPartyGoalControls(party));
     actions.appendChild(classedText("span", state.partyStarStatuses[party.name] || "", "ask-status"));
-    var items = partyMenuItems(party);
-    if (items.length > 0) {
-      actions.appendChild(renderRowMenu("party|" + party.name, items));
-    }
     return actions;
   }
 
@@ -4888,6 +4897,10 @@ realmDoctorLines: [],
     }
     facts.push(explain(textEl("span", leaderText), "ui", leaderKey));
     summary.appendChild(joinInline(facts));
+    var menuItems = partyMenuItems(party);
+    if (menuItems.length > 0) {
+      summary.appendChild(renderRowMenu("party|" + party.name, menuItems));
+    }
     details.appendChild(summary);
 
     var statusDetail = renderStatusDetail(party.status);
@@ -6289,7 +6302,7 @@ realmDoctorLines: [],
   document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("click", function (event) {
       closeRowMenus(event.target, false);
-    });
+    }, true);
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         closeRowMenus(null, true);
