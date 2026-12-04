@@ -130,6 +130,12 @@ class GuildThemeTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r'content: "[^"]+" / "";', self.css)), len(glyph_rules))
 
 
+class SidebarGlyphTests(unittest.TestCase):
+    def test_sidebar_links_carry_no_glyph_rule(self):
+        css = (_WEB_DIR / "app.css").read_text()
+        self.assertNotRegex(css, r"#sidebar a[^{]*::before")
+
+
 class ChecksAndTaskColorTests(unittest.TestCase):
     def setUp(self):
         self.js = (_WEB_DIR / "app.js").read_text()

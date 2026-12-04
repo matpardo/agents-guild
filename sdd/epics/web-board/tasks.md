@@ -351,3 +351,18 @@ updated: 2026-11-11
 - [x] A 403 from the board shows the out-of-date wording.
 - [x] During the first load only the `loading…` line shows.
 - [x] A hashchange to `#t=<token>` stores the token and fetches the board with it.
+
+## T40 — Header toolbar and label polish
+
+**Depends on:** T39
+**Status:** [x] done
+
+**What:** the bases summary, the muted resources text and `Revive all` share one header row, `Revive all` at the far right. The `state` PR filter sits in the merge queue heading line. Counts use singular and plural nouns (`1 ask`, `2 asks`). Sidebar links carry no emoji. Empty cells of the tasks-per-day tables show a muted `·` (the tooltips keep the two meanings). The session-link message shows `guild web` as a code element on the board, history and progress pages. A long PR branch truncates with an ellipsis, its full name in the title, so the `⋯` menu stays on the first line.
+
+**Acceptance:**
+- [x] The header row holds the bases summary, resources and `Revive all` aligned, with `Revive all` at the right.
+- [x] The PR filter renders inside the merge queue heading.
+- [x] The sidebar prints `1 ask` and `2 asks`.
+- [x] No sidebar link has a glyph rule.
+- [x] The session-link message holds `guild web` in a code element.
+- [x] A PR branch element carries its full name as title and truncates.

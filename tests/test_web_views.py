@@ -184,7 +184,7 @@ class WebViewBehaviorTests(unittest.TestCase):
     def test_party_view_shows_its_daily_tasks(self):
         self.assertEqual(
             self._daily_tasks_text("#party/a"),
-            ["tasks", "per", "day", "day", "10-24", "10-25", "created", "1", "1", "done", "0", "-"],
+            ["tasks", "per", "day", "day", "10-24", "10-25", "created", "1", "1", "done", "0", "\u00b7"],
         )
 
     def test_raid_view_sums_the_daily_tasks_of_its_members(self):
@@ -196,7 +196,7 @@ class WebViewBehaviorTests(unittest.TestCase):
     def test_party_view_marks_days_without_a_session(self):
         self.assertEqual(
             self._daily_tasks_text("#party/c"),
-            ["tasks", "per", "day", "day", "10-24", "10-25", "created", "-", "-", "done", "-", "-"],
+            ["tasks", "per", "day", "day", "10-24", "10-25", "created", "\u00b7", "\u00b7", "done", "\u00b7", "\u00b7"],
         )
 
     def test_dash_cells_explain_themselves_in_a_tooltip(self):
@@ -213,7 +213,7 @@ class WebViewBehaviorTests(unittest.TestCase):
         titles = []
 
         def walk(node):
-            if node["text"] == "-":
+            if node["text"] == "\u00b7":
                 titles.append(node["title"])
             for child in node["children"]:
                 walk(child)
@@ -235,21 +235,21 @@ class WebViewBehaviorTests(unittest.TestCase):
         )
         return _render(board, hash_value, "daily-tasks", "tree")
 
-    def test_days_before_the_party_existed_show_x_with_a_tooltip(self):
+    def test_days_before_the_party_existed_show_a_dot_with_a_tooltip(self):
         tree = json.loads(self._missing_day_tree("#party/a"))
         titles = []
 
         def walk(node):
-            if node["text"] == "x":
+            if node["text"] == "\u00b7":
                 titles.append(node["title"])
             for child in node["children"]:
                 walk(child)
 
         walk(tree)
-        self.assertEqual(titles, ["party did not exist yet"] * 2)
+        self.assertEqual(titles.count("party did not exist yet"), 2)
 
     def test_raid_day_exists_when_any_member_existed(self):
-        self.assertNotIn('"text": "x"', self._missing_day_tree("#raid/r").replace('":"', '": "'))
+        self.assertNotIn("party did not exist yet", self._missing_day_tree("#raid/r"))
 
     def _activity_board(self, contributors):
         days = [
@@ -380,7 +380,7 @@ class WebViewBehaviorTests(unittest.TestCase):
         nodes = _walk(json.loads(_render(board, "", "sidebar", "tree")), [])
         pairs = [(node["text"], node["className"]) for node in nodes]
         for pair in (
-            ("1 asks", "pill needs-asks"),
+            ("1 ask", "pill needs-asks"),
             ("2 blocked", "pill needs-blocked"),
         ):
             with self.subTest(pair=pair):
