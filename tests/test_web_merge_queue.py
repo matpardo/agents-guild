@@ -252,7 +252,7 @@ class MergeQueuePageTests(MergeQueueTestCase):
 
     def test_page_renders_reason_pills_ready_check_detail_and_next_to_merge(self):
         for token in (
-            "renderReasonPills(entry.reasons)",
+            "renderReasonTexts(entry.reasons)",
             "entry.gates",
             "entry.blockers",
             "entry.waits",

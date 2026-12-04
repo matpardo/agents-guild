@@ -888,7 +888,7 @@ class WebBasesBehaviorTests(unittest.TestCase):
         tree = self._tree(bases)
         return [(line["children"][0]["className"], line["children"][0]["text"]) for line in tree["children"][1:]]
 
-    def test_behind_repo_shows_a_warning_pill_and_up_to_date_an_ok_pill(self):
+    def test_behind_repo_shows_a_warning_pill_and_up_to_date_stays_quiet(self):
         bases = [
             {
                 "repo": "o/a",
@@ -911,7 +911,7 @@ class WebBasesBehaviorTests(unittest.TestCase):
             self._pills(bases),
             [
                 ("pill res-warn", "o/a main: 2 behind (never fetched)"),
-                ("pill res-ok", "o/b main: up to date (fetched 1m ago)"),
+                ("muted", "o/b main: up to date (fetched 1m ago)"),
             ],
         )
 
@@ -939,7 +939,7 @@ class WebBasesBehaviorTests(unittest.TestCase):
         lines = self._tree(bases)["children"][1:]
         self.assertEqual(
             [(line["children"][0]["className"], line["children"][1]["text"]) for line in lines],
-            [("pill res-ok", "pause"), ("pill lifecycle-blocked-external", "resume")],
+            [("muted", "pause"), ("pill lifecycle-blocked-external", "resume")],
         )
 
     def test_no_bases_renders_nothing(self):
@@ -991,7 +991,7 @@ class WebAskDatesBehaviorTests(unittest.TestCase):
         return _render(dict(_BOARD, asks=[ask]), "all", "all", "asks", "text")
 
     def test_open_ask_shows_dates(self):
-        self.assertIn("created 2026-10-24 10:00", self._text(_ask()))
+        self.assertRegex(self._text(_ask()), r"created \d+d ago")
 
     def test_null_dates_are_hidden(self):
         self.assertNotIn("created", self._text(_ask(dates=None)))
@@ -1015,17 +1015,17 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
     def test_reason_and_start_time_show_only_when_present(self):
         out = self._text([_adventurer(reason="one PR job")])
         self.assertIn("reason: one PR job", out)
-        self.assertIn("created 2026-10-24 10:00", out)
+        self.assertRegex(out, r"created \d+d ago")
         self.assertNotIn("reason:", self._text([_adventurer()]))
 
     def test_done_adventurer_shows_both_dates(self):
         out = self._text([_adventurer(state="done", dates="created 2026-10-24 10:00 · updated 2026-10-24 11:00")])
-        self.assertIn("created 2026-10-24 10:00 · updated 2026-10-24 11:00", out)
+        self.assertRegex(out, r"updated \d+d ago")
 
     def test_party_card_shows_origin(self):
         party = dict(_BOARD["parties"][0], reason="grew to several PRs", from_adventurer=4)
         out = _render(dict(_BOARD, parties=[party]), "all", "all", "parties", "text")
-        self.assertIn("created 2026-10-24 10:00", out)
+        self.assertRegex(out, r"created \d+d ago")
         self.assertIn("from adventurer 4", out)
         self.assertIn("reason: grew to several PRs", out)
         plain = _render(_BOARD, "all", "all", "parties", "text")
@@ -1222,7 +1222,7 @@ class WebNoticeAndRaidBehaviorTests(unittest.TestCase):
         out = self._rendered(dict(self._board(False), ideas=[self._idea()]), "ideas")
         self.assertNotIn("worked by", out)
         self.assertIn("not linked yet", out)
-        self.assertIn("created 2026-10-01 10:00", out)
+        self.assertRegex(out, r"created \d+d ago")
         self.assertIn("Link", out)
 
     def test_linked_idea_is_not_marked_unlinked(self):
@@ -2026,7 +2026,7 @@ class WebQuestBoardBehaviorTests(unittest.TestCase):
         self.assertNotIn("Release", hidden)
 
     def test_open_quest_shows_dates_only_when_known(self):
-        self.assertIn("created 2026-10-24 09:00", self._text(_QUEST_BOARD))
+        self.assertRegex(self._text(_QUEST_BOARD), r"created \d+d ago")
         undated = dict(_QUEST_BOARD, open_quests=[dict(_QUEST_BOARD["open_quests"][0], dates=None)])
         self.assertNotIn("created", self._text(undated))
 

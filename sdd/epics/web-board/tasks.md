@@ -288,3 +288,15 @@ updated: 2026-11-11
 **Acceptance:**
 - [x] The board renders at most five distinct computed font sizes in every theme.
 - [x] No element computes a font family outside the sans, mono and display tokens.
+
+## T35 — One status badge per row and relative times
+
+**Depends on:** T34
+**Status:** [x] done
+
+**What:** each party, adventurer, task, PR, base and quest row shows one status badge in its tier color; counts, ages, roles, review reasons and branch names are plain muted text joined by ` · `. Only fixes-main, needs-ask-answer and needs-human-pr-review stay as extra pills. Healthy bases and resources (up to date, disk, ram, cpu, docker) render as muted text. Rows print one relative age (`updated 5h ago`) with the absolute created and updated datetimes in the `title`.
+
+**Acceptance:**
+- [x] A party row has exactly one status pill and its counts as muted text.
+- [x] A row shows a relative age with the absolute datetimes in its title.
+- [x] An up-to-date base has no ok pill; a behind base has a warn pill.

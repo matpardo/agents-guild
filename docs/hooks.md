@@ -287,7 +287,7 @@ A party whose live leader session is at or above the project's `handoff_threshol
   - With a `handoff_margin` it names the source: `context: 42% (handoff at 76%, compaction 85% − 10%)`, or `session start 12% + 5` when the starting floor wins.
   - The heading is a counter only; no per-party line is added above the parties.
 - A party left in `awaiting-leader` by `guild handoff` also gets a `resume: cd <cwd> && GUILD_RESUME=<party> claude -n <party>-g<next> …` line, so the command to start the next generation survives the session that printed it. `guild revive` starts the same fresh next generation for such a party.
-- `guild web` / `/api/board`: a `context <pct>% / <threshold>%` badge on the party, with `(compaction 85% − 10%)` or `(session start 12% + 5)` when derived, warn-styled only when high, and the counter in the asks heading (`context high (1)`). Per party the model carries `ctx` (`pct`, `threshold`, `source`, `high`, or `null` without a live leader or a recorded percentage) and `resume_command` (or `null`).
+- `guild web` / `/api/board`: a `context <pct>% / <threshold>%` text on the party row, with `(compaction 85% − 10%)` or `(session start 12% + 5)` when derived, warn-styled only when high, and the counter in the asks heading (`context high (1)`). Per party the model carries `ctx` (`pct`, `threshold`, `source`, `high`, or `null` without a live leader or a recorded percentage) and `resume_command` (or `null`).
 
 ### Push command
 

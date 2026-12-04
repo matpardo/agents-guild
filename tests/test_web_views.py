@@ -478,9 +478,10 @@ class WebSidebarStateTests(unittest.TestCase):
         details = [node for node in self._nodes() if node["className"] == "status-detail"]
         self.assertEqual([node["text"] for node in details], ["legal answer"])
 
-    def test_ask_count_pill_only_for_parties_with_asks(self):
-        pills = [node["text"] for node in self._nodes() if node["className"] == "pill ask-count"]
-        self.assertEqual(pills, ["2 asks"])
+    def test_ask_count_is_plain_text_only_for_parties_with_asks(self):
+        nodes = self._nodes()
+        self.assertEqual([node["text"] for node in nodes if node["text"].endswith(" asks")], ["2 asks", "2 asks"])
+        self.assertEqual([node for node in nodes if node["className"] == "pill ask-count"], [])
 
     def test_stopped_without_report_pill(self):
         pills = [node for node in self._nodes() if node["className"] == "pill stopped-without-report"]
@@ -510,6 +511,37 @@ class WebSidebarStateTests(unittest.TestCase):
         ]
         badges = [c for c in _walk(header[0], []) if c["className"].startswith("status-badge")]
         self.assertEqual([b["className"] for b in badges], ["status-badge status-waiting-ask"])
+
+
+_DATED = "created 2020-01-01 10:00 \u00b7 updated 2020-01-02 10:00"
+
+
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebBadgeDietTests(unittest.TestCase):
+    def _summary(self, party_name):
+        tree = json.loads(_render(_STATE_BOARD, "#party/" + party_name, "parties", "tree"))
+        return [node for node in _walk(tree, []) if node["tag"] == "summary"][0]
+
+    def test_party_row_has_one_status_pill_and_counts_as_muted_text(self):
+        summary = self._summary("w")
+        nodes = _walk(summary, [])
+        self.assertEqual(
+            [node["className"] for node in nodes if node["className"].startswith(("pill", "status-badge"))],
+            ["status-badge status-working"],
+        )
+        facts = [node for node in nodes if node["className"] == "inline-facts muted"]
+        self.assertEqual(len(facts), 1)
+        self.assertIn("2 left", "".join(child["text"] for child in facts[0]["children"]))
+        self.assertIn(" \u00b7 ", [child["text"] for child in facts[0]["children"]])
+
+    def test_row_shows_a_relative_age_with_the_absolute_dates_in_title(self):
+        board = dict(_STATE_BOARD, parties=[dict(_state_party("w", [], "working"), dates=_DATED)])
+        tree = json.loads(_render(board, "#party/w", "parties", "tree"))
+        origin = [node for node in _walk(tree, []) if node["text"].startswith("updated ")]
+        self.assertEqual(len(origin), 1)
+        self.assertRegex(origin[0]["text"], r"^updated \d+d ago")
+        self.assertNotIn("2020", origin[0]["text"])
+        self.assertIn(_DATED, origin[0]["title"])
 
 
 if __name__ == "__main__":

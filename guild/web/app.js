@@ -1401,7 +1401,7 @@ realmDoctorLines: [],
     }
     article.appendChild(textEl("p", "refs: " + ask.refs.join(", ")));
     if (ask.dates !== null) {
-      article.appendChild(classedText("p", ask.dates, "muted"));
+      article.appendChild(datesEl("p", ask.dates));
     }
     article.appendChild(explain(textEl("p", blocksText(ask)), "ui", "askBlocks"));
 
@@ -1510,7 +1510,7 @@ realmDoctorLines: [],
       article.appendChild(renderAskText(ask.answer));
     }
     if (ask.dates !== null) {
-      article.appendChild(classedText("p", ask.dates, "muted"));
+      article.appendChild(datesEl("p", ask.dates));
     }
     var status = classedText("span", "", "ask-status");
     article.appendChild(
@@ -1953,7 +1953,7 @@ realmDoctorLines: [],
       parts.push("due " + idea.deadline + (idea.overdue ? " (overdue)" : ""));
     }
     if (idea.dates) {
-      parts.push(idea.dates);
+      parts.push(datesAge(idea.dates));
     }
     return parts.join(" · ");
   }
@@ -2288,7 +2288,7 @@ realmDoctorLines: [],
       parts.push("task " + adventurer.task);
     }
     parts.push(adventurer.live ? "live" : "stopped");
-    parts.push(adventurer.dates);
+    parts.push(datesAge(adventurer.dates));
     return parts.join(" · ");
   }
 
@@ -2336,7 +2336,9 @@ realmDoctorLines: [],
     var article = el("article");
     article.className = "card adventurer" + adventurerStateClass(adventurer);
     article.appendChild(textEl("h3", "adventurer " + adventurer.id + " " + adventurer.job));
-    article.appendChild(classedText("p", adventurerMeta(adventurer), "muted"));
+    var meta = classedText("p", adventurerMeta(adventurer), "muted");
+    meta.title = adventurer.dates;
+    article.appendChild(meta);
     if (adventurer.reason !== null) {
       article.appendChild(explain(textEl("p", "reason: " + adventurer.reason), "ui", "bindingReason"));
     }
@@ -2741,7 +2743,7 @@ realmDoctorLines: [],
     article.appendChild(textEl("h4", quest.slug + " \u2014 " + quest.title));
     article.appendChild(classedText("p", quest.epic === null ? "no epic" : "epic " + quest.epic, "muted"));
     if (quest.dates) {
-      article.appendChild(classedText("p", quest.dates, "muted"));
+      article.appendChild(datesEl("p", quest.dates));
     }
     if (quest.left_by !== null) {
       article.appendChild(classedText("p", "left by " + quest.left_by, "muted"));
@@ -3581,11 +3583,9 @@ realmDoctorLines: [],
     return base;
   }
 
-  function renderReasonPills(reasons) {
+  function renderReasonTexts(reasons) {
     return reasons.map(function (reason) {
-      var pill = textEl("span", reason);
-      pill.className = "pill reason-pill";
-      return explain(pill, "reason", reasonKind(reason));
+      return explain(classedText("span", reason, "muted"), "reason", reasonKind(reason));
     });
   }
 
@@ -3646,7 +3646,7 @@ realmDoctorLines: [],
     if (entry.why) {
       item.appendChild(classedText("p", entry.why, "queue-reason"));
     }
-    appendAll(item, renderReasonPills(entry.reasons));
+    appendAll(item, renderReasonTexts(entry.reasons));
     var detail = renderQueueDetail(entry);
     if (detail) {
       item.appendChild(detail);
@@ -4143,10 +4143,9 @@ realmDoctorLines: [],
       base.className = "branch";
       row.appendChild(explain(base, "ui", "baseBranch"));
     }
-    appendAll(row, renderReasonPills(pr.review_reasons));
+    appendAll(row, renderReasonTexts(pr.review_reasons));
     if (pr.behind) {
-      var behind = textEl("span", pr.behind);
-      behind.className = "pill behind-pill";
+      var behind = classedText("span", pr.behind, "muted");
       behind.title = "The PR branch is " + pr.behind.split(" ")[0] + " commits behind its base branch, as of its last local push.";
       row.appendChild(behind);
     }
@@ -4159,7 +4158,7 @@ realmDoctorLines: [],
     }
     row.appendChild(textEl("span", pr.what));
     if (pr.dates) {
-      row.appendChild(classedText("span", pr.dates, "muted"));
+      row.appendChild(datesEl("span", pr.dates));
     }
     if (pr.waits) {
       row.appendChild(textEl("span", "waits: " + pr.waits));
@@ -4278,7 +4277,7 @@ realmDoctorLines: [],
     }
     item.appendChild(head);
     if (task.dates) {
-      item.appendChild(classedText("p", task.dates, "muted"));
+      item.appendChild(datesEl("p", task.dates));
     }
     var movable = task.state === "queued" || task.state === "blocked";
     if (movable && quest.move_targets.length > 0) {
@@ -4380,7 +4379,7 @@ realmDoctorLines: [],
     article.className = "quest";
     article.appendChild(textEl("h4", quest.slug + " — " + quest.title));
     if (quest.dates) {
-      article.appendChild(classedText("p", quest.dates, "muted"));
+      article.appendChild(datesEl("p", quest.dates));
     }
     if (quest.close_blockers) {
       article.appendChild(renderCloseBlockers(quest.close_blockers));
@@ -4406,10 +4405,20 @@ realmDoctorLines: [],
     return article;
   }
 
+  function joinInline(items) {
+    var line = classedText("span", "", "inline-facts muted");
+    items.forEach(function (item, index) {
+      if (index > 0) {
+        line.appendChild(document.createTextNode(" · "));
+      }
+      line.appendChild(item);
+    });
+    return line;
+  }
+
   function renderRoleBadge(raids) {
     var badge = el("span");
     var modifier = raids.length === 0 ? "role-solo" : "role-member";
-    badge.className = "role-badge " + modifier;
     explain(badge, "role", modifier.slice("role-".length));
     badge.textContent =
       raids.length === 0
@@ -4432,7 +4441,6 @@ realmDoctorLines: [],
     }
     var left = remaining.pending + remaining.extra_prs;
     var badge = textEl("span", left + " left");
-    badge.className = "status-badge badge-warn";
     explain(badge, "ui", "remaining");
     var perQuest = remaining.quests
       .map(function (quest) {
@@ -4603,7 +4611,7 @@ realmDoctorLines: [],
   function partyOrigin(party) {
     var parts = [];
     if (party.dates !== null) {
-      parts.push(party.dates);
+      parts.push(datesAge(party.dates));
     }
     if (party.from_adventurer !== null) {
       parts.push("from adventurer " + party.from_adventurer);
@@ -4632,20 +4640,19 @@ realmDoctorLines: [],
 
     var summary = el("summary");
     summary.appendChild(textEl("strong", party.name));
-    summary.appendChild(renderRoleBadge(party.raids));
     summary.appendChild(renderStatusBadge(party.status));
-    summary.appendChild(renderRemainingBadge(party.remaining));
     if (party.stopped_without_report) {
       summary.appendChild(classedText("span", STOPPED_WITHOUT_REPORT_TEXT, "pill stopped-without-report"));
     }
+    var facts = [renderRoleBadge(party.raids), renderRemainingBadge(party.remaining)];
     if (party.ctx !== null) {
       var ctxSource = party.ctx.source === "configured" ? "" : " (" + party.ctx.source + ")";
-      var ctxBadge = textEl("span", "context " + party.ctx.pct + "% / " + party.ctx.threshold + "%" + ctxSource);
-      ctxBadge.className = party.ctx.high ? "status-badge badge-warn" : "status-badge";
-      summary.appendChild(explain(ctxBadge, "ui", party.ctx.high ? "ctxHigh" : "ctx"));
+      var ctxText = textEl("span", "context " + party.ctx.pct + "% / " + party.ctx.threshold + "%" + ctxSource);
+      ctxText.className = party.ctx.high ? "text-warn" : "";
+      facts.push(explain(ctxText, "ui", party.ctx.high ? "ctxHigh" : "ctx"));
     }
-    summary.appendChild(explain(textEl("span", party.state), "partyState", party.state));
-    summary.appendChild(explain(textEl("span", "gen " + party.generation), "ui", "generation"));
+    facts.push(explain(textEl("span", party.state), "partyState", party.state));
+    facts.push(explain(textEl("span", "gen " + party.generation), "ui", "generation"));
     var leaderKey = "noLeader";
     var leaderText = "no leader";
     if (party.leader_session_name) {
@@ -4655,7 +4662,8 @@ realmDoctorLines: [],
       leaderKey = "unnamedLeader";
       leaderText = "unnamed session " + party.leader_session_id.slice(0, 8);
     }
-    summary.appendChild(explain(textEl("span", leaderText), "ui", leaderKey));
+    facts.push(explain(textEl("span", leaderText), "ui", leaderKey));
+    summary.appendChild(joinInline(facts));
     details.appendChild(summary);
 
     var statusDetail = renderStatusDetail(party.status);
@@ -4665,7 +4673,11 @@ realmDoctorLines: [],
 
     var origin = partyOrigin(party);
     if (origin !== null) {
-      details.appendChild(explain(textEl("p", origin), "ui", "bindingReason"));
+      var originLine = explain(textEl("p", origin), "ui", "bindingReason");
+      if (party.dates !== null) {
+        originLine.title = originLine.title + " " + party.dates;
+      }
+      details.appendChild(originLine);
     }
 
     if (party.quest_order !== null) {
@@ -4733,7 +4745,7 @@ realmDoctorLines: [],
     if (party.claims.length > 0) {
       var claimsText = party.claims
         .map(function (claim) {
-          return claim.dates ? claim.area + " (" + claim.dates + ")" : claim.area;
+          return claim.dates ? claim.area + " (" + datesAge(claim.dates) + ")" : claim.area;
         })
         .join(", ");
       details.appendChild(explain(textEl("p", "claims: " + claimsText), "ui", "claims"));
@@ -4964,6 +4976,9 @@ realmDoctorLines: [],
   var CPU_WARN_PER_CORE = 0.8;
 
   function pill(text, tone) {
+    if (tone === "ok") {
+      return classedText("span", text, "muted");
+    }
     return classedText("span", text, "pill res-" + tone);
   }
 
@@ -5271,6 +5286,25 @@ realmDoctorLines: [],
   function agoLabel(iso) {
     var age = ageSince(iso);
     return age === iso ? iso : age + " ago";
+  }
+
+  var DATES_PATTERN = /^created (\S+ \S+)(?: · updated (\S+ \S+))?$/;
+
+  function datesAge(dates) {
+    var match = DATES_PATTERN.exec(dates);
+    if (match === null) {
+      return dates;
+    }
+    if (match[2] === undefined) {
+      return "created " + agoLabel(match[1].replace(" ", "T"));
+    }
+    return "updated " + agoLabel(match[2].replace(" ", "T"));
+  }
+
+  function datesEl(tag, dates) {
+    var element = classedText(tag, datesAge(dates), "muted");
+    element.title = dates;
+    return element;
   }
 
   function timestampLine(prefix, iso) {
@@ -5710,13 +5744,15 @@ realmDoctorLines: [],
     var badges = el("div");
     badges.className = "sidebar-badges";
     badges.appendChild(renderStatusBadge(row.status));
-    if (row.asks > 0) {
-      badges.appendChild(classedText("span", row.asks + " asks", "pill ask-count"));
-    }
-    badges.appendChild(renderRemainingBadge(row.remaining));
     if (row.stoppedWithoutReport) {
       badges.appendChild(classedText("span", STOPPED_WITHOUT_REPORT_TEXT, "pill stopped-without-report"));
     }
+    var sidebarFacts = [];
+    if (row.asks > 0) {
+      sidebarFacts.push(textEl("span", row.asks + " asks"));
+    }
+    sidebarFacts.push(renderRemainingBadge(row.remaining));
+    badges.appendChild(joinInline(sidebarFacts));
     item.appendChild(badges);
     var statusDetail = renderStatusDetail(row.status);
     if (statusDetail !== null) {
@@ -5908,7 +5944,12 @@ realmDoctorLines: [],
     bases.forEach(function (entry) {
       var line = el("p");
       line.className = "base-row";
-      var pillClass = entry.paused ? "pill lifecycle-blocked-external" : "pill res-" + (entry.warn ? "warn" : "ok");
+      var pillClass = "muted";
+      if (entry.paused) {
+        pillClass = "pill lifecycle-blocked-external";
+      } else if (entry.warn) {
+        pillClass = "pill res-warn";
+      }
       var pill = classedText("span", entry.text, pillClass);
       pill.title = entry.text;
       line.appendChild(pill);
