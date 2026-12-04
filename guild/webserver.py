@@ -43,6 +43,7 @@ _STATIC_FILES = {
     "/theme.js": ("theme.js", "application/javascript; charset=utf-8"),
     "/history.js": ("history.js", "application/javascript; charset=utf-8"),
     "/progress.js": ("progress.js", "application/javascript; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 
 _PAGE_FILES = ("index.html", "history.html", "progress.html")

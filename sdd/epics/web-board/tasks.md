@@ -232,3 +232,15 @@ updated: 2026-11-11
 **Acceptance:**
 - [x] No stored theme renders dark; a stored `light` renders light; the toggle flips the theme and stores it.
 - [x] A 403 from the board endpoint shows the session token message and any other failure shows its status.
+
+## T30 — Modern polish for the web board
+
+**Depends on:** T29
+**Status:** [x] done
+
+**What:** the web board gets a calmer, more modern look: 10px radius, a raised surface and soft shadow on cards, tabular figures on counts, roomier section spacing, relative `generated`/`sampled` times with the ISO time in the title, a `loading…` placeholder before the first render, zero counts hidden from the sidebar badges and the needs-you heading, resources as a collapsed panel with a one-line disk summary, an icon theme toggle with an `aria-label`, and an inline favicon.
+
+**Acceptance:**
+- [x] Zero needs-you counts are not shown; the empty heading keeps `nothing needs you`.
+- [x] `generated` and `sampled` show a relative age and keep the ISO time in the element title.
+- [x] The theme toggle shows `☀` or `☾` with a matching `aria-label`.
