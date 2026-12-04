@@ -149,8 +149,10 @@ def _newest_created_first(entries, name_key):
     return dated + undated
 
 
-def _snapshot_quest(slug, snapshot):
+def _snapshot_quest(slug, snapshot, merged_prs):
     quest = {key: snapshot[key] for key in _SNAPSHOT_KEYS}
+    merged_since = {record["ref"] for record in merged_prs if record["quest"] == slug}
+    quest["prs_merged"] = sorted(set(snapshot["prs_merged"]) | merged_since)
     quest["slug"] = slug
     quest["snapshot"] = True
     quest["duration_seconds"] = _seconds_between(snapshot["started_at"], snapshot["done_at"])
@@ -211,7 +213,7 @@ def _all_quests(by_kind, merged_prs):
         if snapshot is None:
             quests[slug] = _legacy_quest(by_kind, merged_prs, added_by_slug, event)
             continue
-        quests[slug] = _snapshot_quest(slug, snapshot)
+        quests[slug] = _snapshot_quest(slug, snapshot, merged_prs)
     return _newest_created_first(list(quests.values()), "slug")
 
 
