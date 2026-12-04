@@ -2442,3 +2442,76 @@ class WebDungeonBehaviorTests(unittest.TestCase):
     def test_open_quest_shows_its_dungeons(self):
         board = dict(_BOARD, quest_boards=[_QUEST_BOARD])
         self.assertIn("dungeon: payments, growth", _render(board, "all", "all", "quest-board", "text"))
+
+
+_THEME_JS_PATH = _APP_JS_PATH.parent / "theme.js"
+
+
+class WebBoardErrorTests(unittest.TestCase):
+    def _generated_at(self, status):
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": _BOARD,
+            "hash": _view_hash("all", "all"),
+            "outId": "generated-at",
+            "mode": "text",
+            "boardStatus": status,
+            "token": "bad",
+        }
+        return node_harness.request(_HARNESS_NAME, request)
+
+    def test_forbidden_board_tells_to_reopen_the_url(self):
+        self.assertIn("session token missing", self._generated_at(403))
+
+    def test_other_board_failure_shows_the_status(self):
+        self.assertEqual(self._generated_at(500), "board unavailable (500)")
+
+    def test_forbidden_board_leaves_the_bases_untouched(self):
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": _BOARD,
+            "hash": _view_hash("all", "all"),
+            "outId": "bases",
+            "mode": "text",
+            "boardStatus": 403,
+        }
+        self.assertEqual(node_harness.request(_HARNESS_NAME, request), "")
+
+
+class WebThemeTests(unittest.TestCase):
+    def _theme(self, theme, click):
+        request = {
+            "src": str(_THEME_JS_PATH),
+            "data": _BOARD,
+            "hash": "",
+            "outId": "theme-toggle",
+            "mode": "theme",
+            "theme": theme,
+        }
+        if click:
+            request["click"] = click
+        return json.loads(node_harness.request(_HARNESS_NAME, request))
+
+    def test_dark_is_the_default(self):
+        result = self._theme(None, None)
+        self.assertEqual(result["theme"], "dark")
+        self.assertEqual(result["label"], "light")
+
+    def test_stored_light_theme_is_applied(self):
+        result = self._theme("light", None)
+        self.assertEqual(result["theme"], "light")
+        self.assertEqual(result["label"], "dark")
+
+    def test_unknown_stored_theme_falls_back_to_dark(self):
+        self.assertEqual(self._theme("neon", None)["theme"], "dark")
+
+    def test_toggle_flips_and_stores_the_theme(self):
+        result = self._theme(None, "light")
+        self.assertEqual(result["theme"], "light")
+        self.assertEqual(result["stored"], "guild-theme=light")
+        self.assertEqual(result["label"], "dark")
+
+    def test_toggle_back_to_dark(self):
+        result = self._theme("light", "dark")
+        self.assertEqual(result["theme"], "dark")
+        self.assertEqual(result["stored"], "guild-theme=dark")

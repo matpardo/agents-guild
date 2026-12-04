@@ -221,3 +221,14 @@ updated: 2026-11-11
 
 **Acceptance:**
 - [x] The state of a queue entry renders as a pill whose class names the state.
+
+## T29 — Dark-first theme and uniform controls
+
+**Depends on:** —
+**Status:** [x] done
+
+**What:** the web pages are dark by default with a light variant chosen by a header toggle (stored in `localStorage` as `guild-theme`, applied by `theme.js` before first paint, no `prefers-color-scheme`). One spacing and type scale, one style for buttons, inputs, selects and textareas (`btn-primary`, `btn-danger`), a tidy header grid with one-line bases, and a state accent on party, adventurer and PR cards. A board request refused with 403 shows the reopen-the-URL message instead of failing silently.
+
+**Acceptance:**
+- [x] No stored theme renders dark; a stored `light` renders light; the toggle flips the theme and stores it.
+- [x] A 403 from the board endpoint shows the session token message and any other failure shows its status.

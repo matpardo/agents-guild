@@ -40,6 +40,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _STATIC_FILES = {
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/theme.js": ("theme.js", "application/javascript; charset=utf-8"),
     "/history.js": ("history.js", "application/javascript; charset=utf-8"),
     "/progress.js": ("progress.js", "application/javascript; charset=utf-8"),
 }

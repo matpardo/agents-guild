@@ -19,8 +19,15 @@ _TASK_STATES = ("active", "blocked", "queued")
 _CHECK_CLASSES = ("checks-failing", "checks-clear", "checks-passing", "checks-pending", "checks-none")
 
 
+_LIGHT_SELECTOR = ':root[data-theme="light"]'
+
+
 def _dark_block(css):
-    start = css.index("prefers-color-scheme: dark")
+    return css[: css.index(_LIGHT_SELECTOR)]
+
+
+def _light_block(css):
+    start = css.index(_LIGHT_SELECTOR)
     return css[start : css.index("\n}\n", start)]
 
 
@@ -139,7 +146,7 @@ class RoleBadgeTests(unittest.TestCase):
 
     def test_role_colors_defined_in_both_themes(self):
         dark = _dark_block(self.css)
-        light = self.css[: self.css.index("prefers-color-scheme: dark")]
+        light = _light_block(self.css)
         for role in ("member", "solo"):
             for suffix in ("fg", "bg"):
                 variable = "--role-{}-{}:".format(role, suffix)
