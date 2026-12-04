@@ -57,6 +57,7 @@ var REALM_FLAG_TEXT = "[flagged: looks like an instruction or a command] read it
     raidFilter: "all",
     openParties: {},
     resourcesOpen: false,
+    resourcesPanelOpen: false,
     soloMenuOpen: false,
     renderedHash: "",
     resourcesModel: null,
@@ -1461,27 +1462,30 @@ realmDoctorLines: [],
     return line;
   }
 
+  function needsHeading(asks, blocked, waitingHuman, ctxHigh, solo) {
+    var buckets = [
+      ["asks", asks],
+      ["blocked", blocked],
+      ["waiting human", waitingHuman],
+      ["context high", ctxHigh],
+      ["solo", solo],
+    ];
+    var shown = buckets
+      .filter(function (bucket) {
+        return bucket[1] > 0;
+      })
+      .map(function (bucket) {
+        return bucket[0] + " (" + bucket[1] + ")";
+      });
+    return shown.length === 0 ? "needs you" : shown.join(" · ");
+  }
+
   function renderAsks(asks, blocked, parties, soloPending) {
     var section = document.getElementById("asks");
     var ctxHigh = ctxHighCount(parties);
     var waitingHuman = waitingHumanParties(parties);
     clear(section);
-    section.appendChild(
-      textEl(
-        "h2",
-        "asks (" +
-          asks.length +
-          ") · blocked (" +
-          blocked.length +
-          ") · waiting human (" +
-          waitingHuman.length +
-          ") · context high (" +
-          ctxHigh +
-          ") · solo (" +
-          soloPending.length +
-          ")"
-      )
-    );
+    section.appendChild(textEl("h2", needsHeading(asks.length, blocked.length, waitingHuman.length, ctxHigh, soloPending.length)));
     if (asks.length === 0 && blocked.length === 0 && waitingHuman.length === 0 && ctxHigh === 0 && soloPending.length === 0) {
       section.appendChild(textEl("p", "nothing needs you"));
       return;
@@ -5187,12 +5191,37 @@ realmDoctorLines: [],
     }
   }
 
+  function resourcesSummary(model) {
+    var summary = classedText("summary", "resources", "resources-summary");
+    if (model.machine !== null && model.machine.disk_percent !== null) {
+      summary.appendChild(pill("disk " + model.machine.disk_percent + "%", diskTone(model.machine.disk_percent)));
+    }
+    if (model.machine === null) {
+      return summary;
+    }
+    if (model.machine.mem_available !== null && ramTone(model.machine) !== "ok") {
+      summary.appendChild(pill("ram " + formatBytes(model.machine.mem_available) + " low", ramTone(model.machine)));
+    }
+    if (model.machine.load_per_core !== null && cpuTone(model.machine.load_per_core) !== "ok") {
+      summary.appendChild(pill("cpu " + model.machine.load_per_core.toFixed(1) + "/core", cpuTone(model.machine.load_per_core)));
+    }
+    return summary;
+  }
+
   function renderResources(model) {
     state.resourcesModel = model;
     var section = document.getElementById("resources");
     clear(section);
     renderSidebarResources(model);
-    section.appendChild(textEl("h2", "resources"));
+    var panel = el("details");
+    panel.className = "resources-panel";
+    panel.open = state.resourcesPanelOpen;
+    panel.addEventListener("toggle", function () {
+      state.resourcesPanelOpen = panel.open;
+    });
+    panel.appendChild(resourcesSummary(model));
+    section.appendChild(panel);
+    section = panel;
     if (model.machine === null) {
       section.appendChild(textEl("p", NO_RESOURCES_MESSAGE));
       return;
@@ -5202,7 +5231,7 @@ realmDoctorLines: [],
       pills.appendChild(machinePill);
     });
     section.appendChild(pills);
-    section.appendChild(classedText("p", "sampled at " + model.machine.sampled_at, "muted"));
+    section.appendChild(timestampLine("sampled", model.machine.sampled_at));
     section.appendChild(renderCompactControls());
     section.appendChild(renderResourceProjects(model));
   }
@@ -5237,6 +5266,17 @@ realmDoctorLines: [],
       return Math.floor(seconds / 3600) + "h";
     }
     return Math.floor(seconds / 86400) + "d";
+  }
+
+  function agoLabel(iso) {
+    var age = ageSince(iso);
+    return age === iso ? iso : age + " ago";
+  }
+
+  function timestampLine(prefix, iso) {
+    var line = classedText("p", prefix + " " + agoLabel(iso), "muted");
+    line.title = iso;
+    return line;
   }
 
   function realmProjectLine(project) {
@@ -5713,21 +5753,30 @@ realmDoctorLines: [],
   }
 
   function needsCount(count, label, type) {
-    var text = count + " " + label;
-    return count > 0 ? classedText("span", text, "pill needs-" + type) : classedText("span", text, "muted");
+    return classedText("span", count + " " + label, "pill needs-" + type);
   }
 
   function sidebarNeedsCounts(model) {
     var counts = el("div");
     counts.className = "sidebar-badges";
-    appendAll(counts, [
-      needsCount(model.asks, "asks", "asks"),
-      needsCount(model.ready, "ready", "ready"),
-      needsCount(model.review, "review", "review"),
-      needsCount(model.blocked, "blocked", "blocked"),
-      needsCount(model.waitingHuman, "waiting human", "waiting-human"),
-      needsCount(model.ctxHigh, "context high", "ctx-high"),
-    ]);
+    var buckets = [
+      [model.asks, "asks", "asks"],
+      [model.ready, "ready", "ready"],
+      [model.review, "review", "review"],
+      [model.blocked, "blocked", "blocked"],
+      [model.waitingHuman, "waiting human", "waiting-human"],
+      [model.ctxHigh, "context high", "ctx-high"],
+    ];
+    appendAll(
+      counts,
+      buckets
+        .filter(function (bucket) {
+          return bucket[0] > 0;
+        })
+        .map(function (bucket) {
+          return needsCount(bucket[0], bucket[1], bucket[2]);
+        })
+    );
     return counts;
   }
 
@@ -5879,7 +5928,9 @@ realmDoctorLines: [],
 
   function render(data, onlyIfChanged) {
     rememberFocus();
-    document.getElementById("generated-at").textContent = "generated at " + data.generated_at;
+    var generatedAt = document.getElementById("generated-at");
+    generatedAt.textContent = "generated " + agoLabel(data.generated_at);
+    generatedAt.title = data.generated_at;
     document.getElementById("board-title").textContent = data.guild_name ? "guild board · " + data.guild_name : "guild board";
     document.getElementById("guild-version").textContent = data.version || "";
     var view = currentView();

@@ -18,7 +18,8 @@ class CtxPressureSourceTests(unittest.TestCase):
         self.assertIn(
             "[filtered.asks, filtered.blocked, filtered.parties, filtered.solo_pending],\n      renderAsks", self.source
         )
-        self.assertIn("context high (", self.block)
+        self.assertIn("needsHeading(", self.block)
+        self.assertIn('["context high", ctxHigh]', self.source)
 
     def test_empty_state_accounts_for_context_high(self):
         self.assertIn("ctxHigh === 0", self.block)

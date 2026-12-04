@@ -67,7 +67,7 @@ class WebResourceColourTests(unittest.TestCase):
 
     def _disk(self, percent):
         rendered = self._render(_machine(percent, 50, 0, 0, 0), [])
-        return self._class_of(rendered["resources"], "disk " + str(percent) + "%"), rendered["sidebar"]
+        return self._class_of(rendered["resources"], "disk " + str(percent) + "% used"), rendered["sidebar"]
 
     def test_disk_thresholds(self):
         self.assertEqual(self._disk(50)[0], "pill res-ok")
@@ -81,12 +81,12 @@ class WebResourceColourTests(unittest.TestCase):
     def test_ram_thresholds(self):
         for available, expected in ((5, "pill res-bad"), (20, "pill res-warn"), (60, "pill res-ok")):
             rendered = self._render(_machine(10, available, 0, 0, 0), [])
-            self.assertEqual(self._class_of(rendered["resources"], "ram"), expected)
+            self.assertEqual(self._class_of(rendered["resources"], "available of"), expected)
 
     def test_cpu_thresholds_and_text(self):
         for load, expected in ((0.5, "pill res-ok"), (0.8, "pill res-warn"), (1.5, "pill res-bad")):
             rendered = self._render(_machine(10, 50, 0, 0, 0, load), [])["resources"]
-            self.assertEqual(self._class_of(rendered, "cpu"), expected)
+            self.assertEqual(self._class_of(rendered, "cores, 15m"), expected)
         rendered = self._render(_machine(10, 50, 0, 0, 0, 1.8), [])["resources"]
         self.assertEqual(self._class_of(rendered, "cpu 1.8/core (load 7.2 on 4 cores, 15m 1.0)"), "pill res-bad")
 
@@ -114,6 +114,20 @@ class WebResourceColourTests(unittest.TestCase):
         self.assertEqual(self._class_of(pills, "missing"), "pill res-dim")
         self.assertEqual(self._class_of(pills, "+1 B"), "pill res-warn")
         self.assertEqual(self._class_of(pills, "-1 B"), "pill res-ok")
+
+    def test_resources_are_a_collapsed_panel_with_a_disk_summary(self):
+        rendered = self._render(_machine(90, 50, 0, 0, 0), [])
+        self.assertEqual(rendered["panel"], {"open": False, "summary": "resourcesdisk 90%"})
+
+    def test_collapsed_summary_keeps_ram_and_cpu_alerts_visible(self):
+        rendered = self._render(_machine(10, 1, 0, 0, 0, load_per_core=9.0), [])
+        self.assertEqual(rendered["panel"]["summary"], "resourcesdisk 10% ram 1 B low cpu 9.0/core")
+
+    def test_sampled_at_is_relative_with_the_iso_in_the_title(self):
+        machine = dict(_machine(10, 50, 0, 0, 0), sampled_at="2020-01-01T00:00:00+00:00")
+        sampled = self._render(machine, [])["sampled"]
+        self.assertRegex(sampled["text"], r"^sampled \d+d ago$")
+        self.assertEqual(sampled["title"], "2020-01-01T00:00:00+00:00")
 
     def test_no_machine_leaves_the_sidebar_empty(self):
         rendered = node_harness.request(

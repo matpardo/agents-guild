@@ -122,6 +122,20 @@ class AppCssTests(unittest.TestCase):
         self.assertTrue(self.source.startswith(":root {\n  color-scheme: dark;"))
         self.assertIn(':root[data-theme="light"] {\n  color-scheme: light;', self.source)
 
+    def test_defines_elevation_tokens_in_both_themes(self):
+        light = self.source[self.source.index(':root[data-theme="light"]') :]
+        for token in ("--shadow-1:", "--surface-raised:"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.source.split(':root[data-theme="light"]')[0])
+                self.assertIn(token, light)
+
+    def test_every_page_links_the_served_favicon(self):
+        for name in _PAGES:
+            with self.subTest(page=name):
+                self.assertIn(
+                    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">', (_WEB_DIR / name).read_text()
+                )
+
     def test_is_responsive_down_to_phone_width(self):
         self.assertIn("@media (max-width:", self.source)
 

@@ -1698,7 +1698,7 @@ class WebWaitingHumanBehaviorTests(unittest.TestCase):
         self.assertIn("merge acme/app#7", out)
 
     def test_party_without_the_status_is_not_counted(self):
-        self.assertIn("waiting human (0)", _render(_BOARD, "all", "all", "asks", "text"))
+        self.assertNotIn("waiting human", _render(_BOARD, "all", "all", "asks", "text"))
 
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
@@ -1882,7 +1882,7 @@ class WebReadyForReviewBehaviorTests(unittest.TestCase):
     @unittest.skipIf(shutil.which("node") is None, "node not installed")
     def test_sidebar_counts_the_items(self):
         self.assertIn("2 review", self._text("sidebar", "all", "all", [self._ITEM, self._ADVENTURER]))
-        self.assertIn("0 review", self._text("sidebar", "all", "all", []))
+        self.assertNotIn("review", self._text("sidebar", "all", "all", []))
 
 
 class WebSoloTodoBehaviorTests(unittest.TestCase):
@@ -2679,6 +2679,44 @@ class WebBoardErrorTests(unittest.TestCase):
         self.assertEqual(node_harness.request(_HARNESS_NAME, request), "")
 
 
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebPolishBehaviorTests(unittest.TestCase):
+    def _board(self, **changes):
+        return dict(_BOARD, **changes)
+
+    def test_generated_at_is_relative_with_the_iso_in_the_title(self):
+        board = self._board(generated_at="2020-01-01T00:00:00+00:00")
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": board,
+            "hash": _view_hash("all", "all"),
+            "outId": "generated-at",
+        }
+        text = node_harness.request(_HARNESS_NAME, dict(request, mode="text"))
+        title = node_harness.request(_HARNESS_NAME, dict(request, mode="title"))
+        self.assertRegex(text, r"^generated \d+d ago$")
+        self.assertEqual(title, "2020-01-01T00:00:00+00:00")
+
+    def test_zero_needs_you_badges_are_hidden(self):
+        text = _render(self._board(asks=[{"party": "a"}]), "all", "all", "sidebar", "text")
+        self.assertIn("1 asks", text)
+        for zero in ("0 ready", "0 review", "0 blocked", "0 waiting human", "0 context high"):
+            with self.subTest(badge=zero):
+                self.assertNotIn(zero, text)
+
+    def test_needs_you_heading_lists_only_non_zero_buckets(self):
+        text = _render(self._board(asks=[{"party": "a"}]), "all", "all", "asks", "text")
+        self.assertIn("asks (1)", text)
+        self.assertNotIn("blocked (0)", text)
+        self.assertNotIn("solo (0)", text)
+
+    def test_empty_needs_you_keeps_the_empty_text(self):
+        text = _render(self._board(asks=[], blocked=[]), "all", "all", "asks", "text")
+        self.assertIn("nothing needs you", text)
+        self.assertNotIn("(0)", text)
+
+
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebThemeTests(unittest.TestCase):
     def _theme(self, theme, click):
         request = {
@@ -2696,23 +2734,26 @@ class WebThemeTests(unittest.TestCase):
     def test_dark_is_the_default(self):
         result = self._theme(None, None)
         self.assertEqual(result["theme"], "dark")
-        self.assertEqual(result["label"], "light")
+        self.assertEqual(result["label"], "\u2600")
+        self.assertEqual(result["aria"], "switch to light theme")
 
     def test_stored_light_theme_is_applied(self):
         result = self._theme("light", None)
         self.assertEqual(result["theme"], "light")
-        self.assertEqual(result["label"], "dark")
+        self.assertEqual(result["label"], "\u263e")
+        self.assertEqual(result["aria"], "switch to dark theme")
 
     def test_unknown_stored_theme_falls_back_to_dark(self):
         self.assertEqual(self._theme("neon", None)["theme"], "dark")
 
     def test_toggle_flips_and_stores_the_theme(self):
-        result = self._theme(None, "light")
+        result = self._theme(None, "\u2600")
         self.assertEqual(result["theme"], "light")
         self.assertEqual(result["stored"], "guild-theme=light")
-        self.assertEqual(result["label"], "dark")
+        self.assertEqual(result["label"], "\u263e")
+        self.assertEqual(result["aria"], "switch to dark theme")
 
     def test_toggle_back_to_dark(self):
-        result = self._theme("light", "dark")
+        result = self._theme("light", "\u263e")
         self.assertEqual(result["theme"], "dark")
         self.assertEqual(result["stored"], "guild-theme=dark")

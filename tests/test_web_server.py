@@ -92,6 +92,12 @@ class RouteTests(WebServerTestCase):
         self.assertEqual(response.getheader("Content-Type"), "text/css; charset=utf-8")
         self.assertTrue(body)
 
+    def test_favicon_served_as_svg(self):
+        response, body = self._get("/favicon.svg", self._host())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.getheader("Content-Type"), "image/svg+xml")
+        self.assertIn(b"<svg", body)
+
     def test_unknown_path_is_404(self):
         response, body = self._get("/nope", self._host())
         self.assertEqual(response.status, 404)

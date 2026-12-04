@@ -42,7 +42,10 @@ async function run({ src, model }) {
   vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
   doc.h();
   await wait(50);
-  return { resources: pills(doc.getElementById("resources"), []), sidebar: pills(doc.getElementById("sidebar-resources"), []) };
+  const root = doc.getElementById("resources");
+  const panel = root.children.find((n) => n.tag === "details");
+  const sampled = panel && panel.children.find((n) => n.tag === "p" && n.textContent.startsWith("sampled"));
+  return { panel: panel ? { open: panel.open === true, summary: panel.children[0].textContent } : null, sampled: sampled ? { text: sampled.textContent, title: sampled.title } : null, resources: pills(root, []), sidebar: pills(doc.getElementById("sidebar-resources"), []) };
 }
 readline.createInterface({ input: process.stdin }).on("line", async (line) => {
   console.log(JSON.stringify(await run(JSON.parse(line))));

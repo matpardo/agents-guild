@@ -375,18 +375,19 @@ class WebViewBehaviorTests(unittest.TestCase):
         positions = [text.index(label) for label in order]
         self.assertEqual(positions, sorted(positions))
 
-    def test_needs_you_counts_above_zero_are_pills_by_type(self):
+    def test_needs_you_counts_above_zero_are_pills_by_type_and_zeros_are_hidden(self):
         board = dict(_VIEWS_BOARD, asks=[{"party": "a"}], ready_for_you=[], blocked=[{}, {}])
         nodes = _walk(json.loads(_render(board, "", "sidebar", "tree")), [])
         pairs = [(node["text"], node["className"]) for node in nodes]
         for pair in (
             ("1 asks", "pill needs-asks"),
             ("2 blocked", "pill needs-blocked"),
-            ("0 ready", "muted"),
-            ("0 context high", "muted"),
         ):
             with self.subTest(pair=pair):
                 self.assertIn(pair, pairs)
+        texts = [text for text, _ in pairs]
+        self.assertNotIn("0 ready", texts)
+        self.assertNotIn("0 context high", texts)
 
     def test_needs_you_is_the_default_for_empty_and_unknown_hashes(self):
         expected = _PANE_IDS - {"asks", "ready-for-you", "ready-for-review", "answered-asks", "guild-tasks"}

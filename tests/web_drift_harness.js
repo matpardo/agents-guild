@@ -11,7 +11,7 @@ function mk(tag) {
   });
   o.appendChild = (c) => { o.children.push(c); if (tag === "select") o.options.push(c);  return c; };
   o.removeChild = (c) => { o.options = o.options.filter((x) => x !== c); o.children = o.children.filter((x) => x !== c); };
-  o.setAttribute = () => {};
+  o.setAttribute = (k, v) => { o.attrs[k] = v; };
   o.attributes = { setNamedItem: (attribute) => { o.attrs[attribute.name] = attribute.value; } };
   o.addEventListener = (n, f) => { (o.h = o.h || {})[n] = f; };
   o.focus = () => {};
@@ -106,7 +106,8 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     await tick();
   }
   if (mode === "clipboard") return JSON.stringify(Object.keys(clipboardWrites[0] || {}).sort().map((type) => [type, clipboardWrites[0][type].text]));
-  if (mode === "theme") return JSON.stringify({ theme: doc.documentElement.dataset.theme, stored: storedTheme, label: out._text });
+  if (mode === "theme") return JSON.stringify({ theme: doc.documentElement.dataset.theme, stored: storedTheme, label: out._text, aria: out.attrs["aria-label"] });
+  if (mode === "title") return out.title;
   if (mode === "hash") return ctx.location.hash;
   if (mode === "posts") return JSON.stringify(posts);
   if (mode === "hidden") return JSON.stringify(Object.keys(byId).filter((id) => byId[id].hidden === true).sort());
