@@ -2731,8 +2731,14 @@ class WebThemeTests(unittest.TestCase):
             request["click"] = click
         return json.loads(node_harness.request(_HARNESS_NAME, request))
 
-    def test_dark_is_the_default(self):
+    def test_guild_is_the_default(self):
         result = self._theme(None, None)
+        self.assertEqual(result["theme"], "guild")
+        self.assertEqual(result["label"], "\u263e")
+        self.assertEqual(result["aria"], "switch to dark theme")
+
+    def test_stored_dark_theme_is_applied(self):
+        result = self._theme("dark", None)
         self.assertEqual(result["theme"], "dark")
         self.assertEqual(result["label"], "\u2600")
         self.assertEqual(result["aria"], "switch to light theme")
@@ -2743,9 +2749,9 @@ class WebThemeTests(unittest.TestCase):
         self.assertEqual(result["label"], "\u2694")
         self.assertEqual(result["aria"], "switch to guild theme")
 
-    def test_unknown_stored_theme_falls_back_to_dark(self):
-        self.assertEqual(self._theme("neon", None)["theme"], "dark")
-        self.assertEqual(self._theme("constructor", None)["theme"], "dark")
+    def test_unknown_stored_theme_falls_back_to_guild(self):
+        self.assertEqual(self._theme("neon", None)["theme"], "guild")
+        self.assertEqual(self._theme("constructor", None)["theme"], "guild")
 
     def test_stored_guild_theme_is_applied(self):
         result = self._theme("guild", None)
@@ -2755,9 +2761,9 @@ class WebThemeTests(unittest.TestCase):
 
     def test_toggle_cycles_dark_light_guild_dark(self):
         steps = (
-            (None, "\u2600", "light", "\u2694", "switch to guild theme"),
+            ("dark", "\u2600", "light", "\u2694", "switch to guild theme"),
             ("light", "\u2694", "guild", "\u263e", "switch to dark theme"),
-            ("guild", "\u263e", "dark", "\u2600", "switch to light theme"),
+            (None, "\u263e", "dark", "\u2600", "switch to light theme"),
         )
         for stored, clicked, theme, label, aria in steps:
             with self.subTest(theme=theme):

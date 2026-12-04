@@ -256,3 +256,14 @@ updated: 2026-11-11
 - [x] The toggle cycles dark, light, guild, dark and shows the icon of the next theme with a matching `aria-label`.
 - [x] The guild theme defines every color property the dark theme defines.
 - [x] Glyphs exist only in the guild theme and carry empty alt text.
+
+## T32 — Guild theme as the web default
+
+**Depends on:** T31
+**Status:** [x] done
+
+**What:** with no stored choice the web board opens in the `guild` theme, and an unknown stored value falls back to `guild`. A stored `dark` or `light` choice is kept.
+
+**Acceptance:**
+- [x] No stored theme renders guild; a stored `dark` renders dark; an unknown value renders guild.
+- [x] The toggle keeps cycling dark, light, guild.

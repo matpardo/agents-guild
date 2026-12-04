@@ -9,9 +9,9 @@
   function readTheme() {
     try {
       var stored = window.localStorage.getItem(THEME_KEY);
-      return Object.prototype.hasOwnProperty.call(NEXT_THEME, stored) ? stored : "dark";
+      return Object.prototype.hasOwnProperty.call(NEXT_THEME, stored) ? stored : "guild";
     } catch (error) {
-      return "dark";
+      return "guild";
     }
   }
 
