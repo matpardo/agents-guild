@@ -876,12 +876,60 @@ a:hover,
   margin-top: var(--space-2);
 }
 
-.option-buttons, .ask-actions {
+.ask-actions {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
   align-items: center;
   margin: var(--space-1) 0;
+}
+
+.ask-meta {
+  margin: var(--space-1) 0;
+}
+
+.ask-disclosures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: flex-start;
+}
+
+.ask-disclosures > details[open] {
+  flex: 1 1 100%;
+}
+
+.ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 0;
+  margin: var(--space-1) 0;
+  padding: 0;
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.option-card .muted {
+  margin-left: auto;
+}
+
+.option-card:has(input:checked) {
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border-color: var(--info-fg);
+}
+
+.answer-field[hidden] {
+  display: none;
 }
 
 .answer-field {

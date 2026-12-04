@@ -37,7 +37,7 @@ function svgNode(tag) {
   return o;
 }
 const geometry = (n) => (n.x ? { x: n.x.baseVal.value, y: n.y.baseVal.value, width: n.width.baseVal.value, height: n.height.baseVal.value } : null);
-const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, attrs: { list: n.attrs.list, role: n.role, "aria-selected": n.ariaSelected }, geometry: geometry(n), aria: n.ariaLabel || "", id: n._id || "", dataset: n.dataset });
+const tree = (n) => ({ tag: n.tag, className: n.className || "", type: n.type || "", value: n.value, placeholder: n.placeholder || "", title: n.title || "", text: n._text, children: n.children.map(tree), open: n.open === true, checked: n.checked === true, disabled: n.disabled === true, hidden: n.hidden === true, attrs: { list: n.attrs.list, role: n.role, "aria-selected": n.ariaSelected }, geometry: geometry(n), aria: n.ariaLabel || "", id: n._id || "", dataset: n.dataset });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const walk = (n) => [n].concat(...n.children.map(walk));
 async function openDetails(root, summaries) {
@@ -97,6 +97,8 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     else if (action.clickDialog !== undefined) await clickButtons([doc.body], action.clickDialog);
     else if (action.fill !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "text") node.value = action.fill; }
     else if (action.check !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "checkbox") node.checked = action.check; }
+    else if (action.choose !== undefined) { const radio = walk(out).filter((n) => n.tag === "input" && n.type === "radio")[action.choose]; radio.checked = true; radio.h.change(); await tick(); await tick(); }
+    else if (action.type !== undefined) { const area = walk(out).find((n) => n.tag === "textarea"); area.value = action.type; area.h.input(); await tick(); await tick(); }
     else if (action.open !== undefined) await openDetails(out, action.open);
     else await changeField(out, action.change.key, action.change.value);
   }
