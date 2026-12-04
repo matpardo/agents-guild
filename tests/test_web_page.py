@@ -122,6 +122,9 @@ class AppCssTests(unittest.TestCase):
         self.assertTrue(self.source.startswith(":root {\n  color-scheme: dark;"))
         self.assertIn(':root[data-theme="light"] {\n  color-scheme: light;', self.source)
 
+    def test_guild_theme_is_opt_in_and_dark_schemed(self):
+        self.assertIn(':root[data-theme="guild"] {\n  color-scheme: dark;', self.source)
+
     def test_defines_elevation_tokens_in_both_themes(self):
         light = self.source[self.source.index(':root[data-theme="light"]') :]
         for token in ("--shadow-1:", "--surface-raised:"):
