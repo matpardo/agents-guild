@@ -90,16 +90,19 @@ def _render(board, party_filter, raid_filter, out_id, mode):
     return _render_at(board, _view_hash(party_filter, raid_filter), out_id, mode)
 
 
-def _render_at(board, view_hash, out_id, mode):
+def _render_at(board, view_hash, out_id, mode, **extra):
     return node_harness.request(
         _HARNESS_NAME,
-        {
-            "src": str(_APP_JS_PATH),
-            "data": board,
-            "hash": view_hash,
-            "outId": out_id,
-            "mode": mode,
-        },
+        dict(
+            {
+                "src": str(_APP_JS_PATH),
+                "data": board,
+                "hash": view_hash,
+                "outId": out_id,
+                "mode": mode,
+            },
+            **extra,
+        ),
     )
 
 
@@ -269,6 +272,9 @@ class WebDriftBehaviorTests(unittest.TestCase):
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebQueueBlockBehaviorTests(unittest.TestCase):
     def _queue_text(self, blocked_external):
+        return _render(self._queue_board(blocked_external), "all", "all", "merge-queues", "text")
+
+    def _queue_board(self, blocked_external):
         labels = [] if blocked_external in (None, _MISSING) else ["blocked-external"]
         entry = {
             "ref": "o/r#1",
@@ -307,7 +313,55 @@ class WebQueueBlockBehaviorTests(unittest.TestCase):
             "main": [],
             "queue": [entry],
         }
-        return _render(dict(_BOARD, merge_queues=[queue]), "all", "all", "merge-queues", "text")
+        return dict(_BOARD, merge_queues=[queue])
+
+    def _menu_tree(self, **extra):
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": self._queue_board(None),
+            "hash": _view_hash("all", "all"),
+            "outId": "merge-queues",
+            "mode": "tree",
+        }
+        return json.loads(node_harness.request(_HARNESS_NAME, dict(request, **extra)))
+
+    def test_pr_row_has_no_visible_action_buttons_only_a_menu(self):
+        tree = self._menu_tree()
+        menus = _find(tree, lambda n: n["className"] == "row-menu")
+        self.assertEqual(len(menus), 1)
+        menu_labels = [n["text"] for n in _find(menus[0], lambda n: n["tag"] == "button")]
+        self.assertEqual(menu_labels, ["Block manually", "Relink", "Untrack"])
+        outside = [
+            n["text"]
+            for n in _find(tree, lambda n: n["tag"] == "button")
+            if n["text"] in ("Block manually", "Relink", "Untrack") and n not in _flatten(menus[0])
+        ]
+        self.assertEqual(outside, [])
+
+    def test_menu_summary_is_labelled_actions(self):
+        summary = _find(self._menu_tree(), lambda n: n["tag"] == "summary" and n["text"] == "\u22ef")
+        self.assertEqual([n["aria"] for n in summary], ["actions"])
+
+    def test_relink_from_the_menu_opens_its_inputs(self):
+        tree = self._menu_tree(actions=[{"click": "Relink"}], token="t")
+        placeholders = [n["placeholder"] for n in _find(tree, lambda n: n["tag"] == "input")]
+        self.assertEqual(placeholders, ["quest/tid", "card key"])
+        self.assertTrue(_find(tree, lambda n: n["tag"] == "button" and n["text"] == "Confirm relink"))
+
+    def test_untrack_opens_a_dialog_and_posts_nothing_until_confirmed(self):
+        actions = [{"click": "Untrack"}]
+        dialogs = self._menu_tree(actions=actions, token="t", mode="dialogs")
+        self.assertEqual(len(_find(dialogs, lambda n: n["tag"] == "dialog" and n["open"])), 1)
+        self.assertEqual(self._menu_tree(actions=actions, token="t", mode="posts"), [])
+
+    def test_cancelling_the_untrack_dialog_posts_nothing(self):
+        actions = [{"click": "Untrack"}, {"clickDialog": "Cancel"}]
+        self.assertEqual(self._menu_tree(actions=actions, token="t", mode="posts"), [])
+
+    def test_confirming_untrack_posts(self):
+        actions = [{"click": "Untrack"}, {"clickDialog": "Untrack"}]
+        posts = self._menu_tree(actions=actions, token="t", mode="posts")
+        self.assertEqual(posts, [["/api/prs/o/r/1/untrack", {}]])
 
     def _human_board(self, **overrides):
         entry = {
@@ -1578,6 +1632,9 @@ class WebPartyWaitsBehaviorTests(unittest.TestCase):
         self.assertNotIn("waits on:", self._rendered([]))
 
 
+_OPEN_MOVE = [{"click": "Move to..."}]
+
+
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebTaskMoveBehaviorTests(unittest.TestCase):
     def _rendered(self, task_state, move_targets):
@@ -1600,7 +1657,9 @@ class WebTaskMoveBehaviorTests(unittest.TestCase):
             "order_options": [],
         }
         parties = [dict(_BOARD["parties"][0], name="a", quests=[quest])]
-        return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
+        return _render_at(
+            dict(_BOARD, parties=parties), _view_hash("all", "all"), "parties", "text", actions=_OPEN_MOVE, token="t"
+        ).strip()
 
     def test_queued_task_lists_the_move_targets(self):
         out = self._rendered("queued", [{"slug": "dst", "open": False}, {"slug": "dst2", "open": True}])
@@ -1640,6 +1699,81 @@ class WebTaskDiscardBehaviorTests(unittest.TestCase):
         }
         parties = [dict(_BOARD["parties"][0], name="a", quests=[quest])]
         return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
+
+    def _tree(self, **extra):
+        task = {
+            "tid": "T01",
+            "title": "First",
+            "state": "queued",
+            "summary": None,
+            "blocked_reason": None,
+            "card_url": None,
+            "prs": [],
+        }
+        quest = {
+            "slug": "src",
+            "title": "Src",
+            "move_targets": [{"slug": "dst", "open": False}],
+            "tasks": [task],
+            "discarded": [],
+            "after": None,
+            "order_options": [],
+        }
+        parties = [dict(_BOARD["parties"][0], name="a", quests=[quest])]
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": dict(_BOARD, parties=parties),
+            "hash": _view_hash("all", "all"),
+            "outId": "parties",
+            "mode": "tree",
+        }
+        return json.loads(node_harness.request(_HARNESS_NAME, dict(request, **extra)))
+
+    def test_task_row_has_no_visible_discard_button_only_a_menu_holding_it(self):
+        tree = self._tree()
+        task_row = _find(tree, lambda n: n["tag"] == "li" and n["className"].startswith("task "))[0]
+        menus = _find(task_row, lambda n: n["className"] == "row-menu")
+        self.assertEqual(len(menus), 1)
+        in_menu = _find(menus[0], lambda n: n["tag"] == "button")
+        self.assertEqual([n["text"] for n in in_menu], ["Move to...", "Discard"])
+        visible = [n for n in _find(task_row, lambda n: n["tag"] == "button") if n not in in_menu]
+        self.assertEqual([n["text"] for n in visible if n["text"] in ("Discard", "Move to...")], [])
+        self.assertEqual(_find(task_row, lambda n: n["tag"] == "select"), [])
+
+    def test_move_to_reveals_the_select(self):
+        tree = self._tree(actions=[{"click": "Move to..."}], token="t")
+        self.assertEqual(len(_find(tree, lambda n: n["tag"] == "select")), 1)
+
+    def _discard_posts(self, force):
+        actions = [
+            {"click": "Discard"},
+            {"fill": "wrong task"},
+            {"check": force},
+            {"clickDialog": "Discard"},
+        ]
+        return self._tree(actions=actions, token="t", mode="posts")
+
+    def test_discard_dialog_shows_the_force_checkbox(self):
+        dialogs = self._tree(actions=[{"click": "Discard"}], token="t", mode="dialogs")
+        checkboxes = _find(dialogs, lambda n: n["tag"] == "input" and n["type"] == "checkbox")
+        self.assertEqual(len(checkboxes), 1)
+        self.assertTrue(_find(dialogs, lambda n: n["tag"] == "button" and n["className"] == "btn-danger"))
+
+    def test_confirming_discard_posts_force_true(self):
+        self.assertEqual(
+            self._discard_posts(True),
+            [["/api/quests/src/tasks/T01/discard", {"reason": "wrong task", "force": True}]],
+        )
+
+    def test_confirming_discard_posts_force_false(self):
+        self.assertEqual(
+            self._discard_posts(False),
+            [["/api/quests/src/tasks/T01/discard", {"reason": "wrong task", "force": False}]],
+        )
+
+    def test_discard_without_a_reason_posts_nothing(self):
+        actions = [{"click": "Discard"}, {"fill": " "}, {"clickDialog": "Discard"}]
+        self.assertEqual(self._tree(actions=actions, token="t", mode="posts"), [])
 
     def test_unfinished_task_has_a_discard_button(self):
         self.assertIn("Discard", self._rendered("queued", []))

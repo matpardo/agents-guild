@@ -1639,3 +1639,83 @@ progress.dungeon-bar {
   height: 0.6rem;
   accent-color: var(--ok);
 }
+
+.row-menu {
+  position: relative;
+  display: inline-block;
+  margin-left: var(--space-2);
+}
+
+.row-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.row-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-menu > summary:hover,
+.row-menu[open] > summary {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+.row-menu > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.row-menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 10rem;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row-menu-list button {
+  text-align: left;
+}
+
+.confirm-dialog {
+  max-width: 28rem;
+  color: var(--fg);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.confirm-dialog label,
+.confirm-dialog input[type="text"] {
+  display: block;
+  margin: var(--space-2) 0;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.party-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
