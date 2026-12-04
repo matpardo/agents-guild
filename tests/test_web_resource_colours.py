@@ -70,7 +70,7 @@ class WebResourceColourTests(unittest.TestCase):
         return self._class_of(rendered["resources"], "disk " + str(percent) + "% used"), rendered["sidebar"]
 
     def test_disk_thresholds(self):
-        self.assertEqual(self._disk(50)[0], "pill res-ok")
+        self.assertEqual(self._disk(50)[0], "muted")
         self.assertEqual(self._disk(80)[0], "pill res-warn")
         self.assertEqual(self._disk(90)[0], "pill res-bad")
 
@@ -79,12 +79,12 @@ class WebResourceColourTests(unittest.TestCase):
         self.assertEqual(sidebar, [{"text": "disk 90%", "cls": "pill res-bad"}])
 
     def test_ram_thresholds(self):
-        for available, expected in ((5, "pill res-bad"), (20, "pill res-warn"), (60, "pill res-ok")):
+        for available, expected in ((5, "pill res-bad"), (20, "pill res-warn"), (60, "muted")):
             rendered = self._render(_machine(10, available, 0, 0, 0), [])
             self.assertEqual(self._class_of(rendered["resources"], "available of"), expected)
 
     def test_cpu_thresholds_and_text(self):
-        for load, expected in ((0.5, "pill res-ok"), (0.8, "pill res-warn"), (1.5, "pill res-bad")):
+        for load, expected in ((0.5, "muted"), (0.8, "pill res-warn"), (1.5, "pill res-bad")):
             rendered = self._render(_machine(10, 50, 0, 0, 0, load), [])["resources"]
             self.assertEqual(self._class_of(rendered, "cores, 15m"), expected)
         rendered = self._render(_machine(10, 50, 0, 0, 0, 1.8), [])["resources"]
@@ -97,7 +97,7 @@ class WebResourceColourTests(unittest.TestCase):
     def test_machine_deltas_and_docker(self):
         rendered = self._render(_machine(10, 50, 5, -5, 7), [])["resources"]
         self.assertEqual(self._class_of(rendered, "in 1d"), "pill res-warn")
-        self.assertEqual(self._class_of(rendered, "untracked growth"), "pill res-ok")
+        self.assertEqual(self._class_of(rendered, "untracked growth"), "muted")
         self.assertEqual(self._class_of(rendered, "docker"), "pill res-warn")
 
     def test_project_category_and_item_values(self):
@@ -109,11 +109,11 @@ class WebResourceColourTests(unittest.TestCase):
         ]
         pills = self._render(_machine(10, 50, 0, 0, 0), items)["resources"]
         self.assertEqual(self._class_of(pills, "merged, still on disk"), "pill res-warn")
-        self.assertEqual(self._class_of(pills, "-3 B"), "pill res-ok")
+        self.assertEqual(self._class_of(pills, "-3 B"), "muted")
         self.assertEqual(self._class_of(pills, "new"), "pill res-warn")
         self.assertEqual(self._class_of(pills, "missing"), "pill res-dim")
         self.assertEqual(self._class_of(pills, "+1 B"), "pill res-warn")
-        self.assertEqual(self._class_of(pills, "-1 B"), "pill res-ok")
+        self.assertEqual(self._class_of(pills, "-1 B"), "muted")
 
     def test_resources_are_a_collapsed_panel_with_a_disk_summary(self):
         rendered = self._render(_machine(90, 50, 0, 0, 0), [])

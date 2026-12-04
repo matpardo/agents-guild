@@ -120,7 +120,7 @@ An adventurer always starts on a task (`adventurer start --task`, required excep
 
 ### Dates
 
-Quests and quest tasks show when they were created and, if they changed later, when they last changed, as `created 2026-10-24 09:15 · updated 2026-10-24 11:02` (local time, minute precision; just `created …` while nothing changed). The label appears on open quests, on the quests and tasks of a party in `guild board` and in the web (`dates` in the quest and task models, `null` when unknown).
+Quests and quest tasks show when they were created and, if they changed later, when they last changed, as `created 2026-10-24 09:15 · updated 2026-10-24 11:02` (local time, minute precision; just `created …` while nothing changed). The label appears on open quests, on the quests and tasks of a party in `guild board` and in the web (`dates` in the quest and task models, `null` when unknown). The web prints one relative age (`updated 5h ago`) and keeps the absolute label in the `title` tooltip.
 
 - A quest changes when it is taken, released, done or closed with its party, or when a task is added or moved.
 - A task changes when it starts, blocks, finishes or moves.

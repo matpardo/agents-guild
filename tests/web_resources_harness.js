@@ -17,7 +17,7 @@ function mk(tag) {
   return o;
 }
 function pills(node, found) {
-  if ((node.className || "").split(" ").indexOf("pill") !== -1) found.push({ text: node.textContent, cls: node.className });
+  if ((node.className || "").split(" ").some((name) => name === "pill" || name === "muted")) found.push({ text: node.textContent, cls: node.className });
   node.children.forEach((child) => pills(child, found));
   return found;
 }
