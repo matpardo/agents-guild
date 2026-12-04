@@ -7,7 +7,7 @@ Every guild command, grouped by what you want to do. `guild --help` lists every 
 - [Conventions](#conventions)
 - [Getting started](#getting-started): `whoami`, `doctor`, `init-project`, `wire-settings`
 - [Parties and sessions](#parties-and-sessions): `party`, `handoff`, `revive`, `brief`, `next`, `board`, `memory`, adventurers
-- [Quests and tasks](#quests-and-tasks): `quest`, `task`, `drift`
+- [Quests and tasks](#quests-and-tasks): `quest`, `task`, `drift`, `dungeon`
 - [PRs and merging](#prs-and-merging): `pr`, `sync`, `merge-queue`, `review-md`, `main`, `base`, lifecycle commands, waiting
 - [Asks, notices and claims](#asks-notices-and-claims): `ask`, `answer`, `notice`, `claim`
 - [Raids](#raids): `raid`
@@ -337,11 +337,13 @@ guild quest add <slug> --title "..." --followups-of <quest> [--tasks A,B [--titl
 guild quest add <slug> --open --title "..." (--epic <slug> --tasks T09 | --no-epic --tasks A,B --titles "First,Second")
 guild quest take <slug>
 guild quest release <slug>
+guild quest order <slug> (--after <other> | --no-after)
 guild quest board [--project <name>]
 guild quest done <slug> [--accept-drift] [--force]
 guild quest incomplete <slug> --reason "..."
 ```
 
+- `order` makes a quest of your party run after another active quest of the same party; `--no-after` clears it. It refuses an unknown, open or done quest, itself and a cycle.
 - `add --epic` without `--tasks` creates an empty epic quest. `--reason` is optional on every `quest add`.
 - `add --open` creates an open quest no party owns. It works with no session. `take` lets your party take an open quest of its project. `release` returns a quest with only queued tasks (no open PR or claim) to the board. `board` lists open quests and the synced SDD tasks no quest covers.
 - `add --followups-of <quest>` creates a no-epic quest for extra work that belongs in its own quest. `<quest>` must exist and be owned by your party. The link is recorded in the `quest.added` payload (`followups_of`). `--tasks` and `--titles` work as with `--no-epic`. Combining it with `--epic` or `--no-epic` is rejected.
@@ -378,6 +380,43 @@ guild task restore <quest>/<tid>
   - On an epic quest it asks you to remove the task from `tasks.md`. The drift rule `discarded task in SDD` catches it if you forget.
   - The web board shows a `Discard` button (reason prompt, `force` checkbox) on unfinished tasks and a collapsed `Discarded (N)` list per quest with a `Restore` button.
 - `restore` brings a discarded task back as `queued`.
+
+### `guild dungeon`
+
+Tracks the pieces of one large effort, whoever owns them. A dungeon only displays: it never starts, takes or moves work. See [Concepts](concepts.md#dungeons).
+
+```
+guild dungeon add <slug> --title "..." --goal "..." --done-when "..." [--project <name>]
+guild dungeon link <slug> <kind>:<ref> [--note "..."]
+guild dungeon unlink <slug> <kind>:<ref>
+guild dungeon set-item <slug> item:<name> --state todo|doing|waiting|done
+guild dungeon show <slug> [--tree] [--open]
+guild dungeon list [--project <name>]
+guild dungeon suggest [--project <name>]
+guild dungeon clear <slug> [--force]
+```
+
+- Any session, adventurer or the human terminal can run every subcommand. `--project` defaults to the project of the current directory; the other subcommands read the project from the dungeon. A slug is unique across projects and follows the slug rule.
+- A piece is `quest:<slug>`, `epic:<slug>`, `task:<quest-or-epic>/<tid>`, `pr:<owner/repo>#<n>`, `card:<KEY>` or `item:<name>`. `link` refuses an unknown quest, epic, task, card or an untracked PR, and a piece already linked. An item needs `--note`, its text.
+- `set-item` sets the manual state of an item; it is the only state a dungeon owns. `unlink` of an item drops its state.
+- `suggest` lists candidate groups: an epic whose active quests belong to two or more parties, a Jira card with two or more open children, and the active quests without an epic that no open dungeon holds; it prints `none` when there is nothing to group. `guild next --all` and the web `dungeons` view show the same lines. Pieces linked only to a cleared dungeon still count as ungrouped.
+- `quest add` and `task add` end with a hint line: `covered by dungeon <slug> through <kind> <ref>` when an open dungeon holds the quest, its epic or the task, else `open dungeons: <slug> (<title>), ...; link with: guild dungeon link <dungeon> <ref>`. With no open dungeon there is no hint.
+- `show` prints the title, goal, done-when, a progress line (`3/7 done, 2 doing, 1 blocked, 1 waiting, 1 no owner`) and one line per linked piece with its state, owner, progress, open asks and next step.
+- `show --tree` prints the pieces as a tree: a quest shows its tasks and PRs, an epic its tasks. `--open` hides the pieces that are done, in the flat and the tree view, with their children. A tree line is `<glyph> <kind> <ref>: <title> [<owner>] <done>/<total> ask #<n> — <next step or note>`, and the glyph is coloured on a terminal (never with `NO_COLOR` or a pipe):
+
+  ```
+  ├── ▶ quest wave [alpha] 1/3
+  │   ├── ✓ task wave/T01: First step [alpha]
+  │   └── ○ task wave/T02: Second step [no owner]
+  └── ○ item docs: Write the docs — Write the docs
+  ```
+
+  Glyphs: `✓` done, `▶` doing, `✗` blocked, `…` waiting, `○` todo, `?` unknown.
+- `list` prints `<slug> (<state>) <done>/<total> — <title>` for each dungeon of the project, followed by `[<n> no owner]` when open pieces anywhere in the tree have no owner.
+- `clear` marks the dungeon cleared. It refuses while a piece is not done and lists them; `--force` clears anyway and lists them in the output. A cleared dungeon accepts no `link`, `unlink` or `set-item`.
+- `guild brief` adds `dungeon: <slug> <done>/<total>` for each open dungeon that links an active quest of your party. `guild quest board` and `guild next --all` tag an open quest with `[dungeon <slug>, ...]`.
+- Text (title, goal, done-when, note) is capped at 300 characters and goes through the email, secret and project-pattern checks. All dungeon events are local: `guild export` skips them and `guild rebuild` replays them.
+- The web board has a `dungeons` view with the same tree, filters and edits; see [Concepts](concepts.md#web-dungeons).
 
 ### `guild drift`
 
@@ -954,10 +993,11 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 | `#solo-players` | solo players, one tab per project, each with its players and then its channel. `#solo-players/<project>` opens that tab, `#solo-players` the first |
 | `#ideas` | ideas |
 | `#quests` | quest board |
+| `#dungeons` | dungeons |
 | `#activity` | guild tasks per day and a chart of tasks done per day |
 | `#overview` | notices, raids, drift, projects |
 
-- The menu lists needs you, adventurers, solo players, ideas, quest board, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- The menu lists needs you, adventurers, solo players, ideas, quest board, dungeons, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
 - A party view shows the whole merge queue of its raids, or its own queue when it has no raid. The header keeps the PR state filter.
@@ -987,7 +1027,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 - PR links open `https://github.com/<repo>/pull/<n>` in a new tab. PR cards show review pills (`N unresolved threads`, `changes requested`, `behind base`, `merge conflict`, the same reasons as the merge queue) and `on <base>` when the PR targets a branch other than `main` or `master`. A task links to its tracker card when the project configures `tracker.browse_url` (see [Configuration](configuration.md)).
 - A "bases" section ([`guild base`](#guild-base)) and a collapsible "resources" section at the bottom ([`guild resources`](#guild-resources)).
 
-**Colors.** CSS classes only (no inline style), with light and dark variants through `prefers-color-scheme`. Text labels stay, so color is never the only signal.
+**Colors.** CSS classes only (no inline style), dark by default, with a light variant. The button beside the page title (`light` / `dark`) switches theme on every page and remembers the choice in the browser (`localStorage` key `guild-theme`). Text labels stay, so color is never the only signal. Buttons, inputs and selects share one themed style; primary actions (Answer, Add, Link, Create) are filled and destructive ones (Dismiss, Delete, Unlink, Clear dungeon) are outlined red. Party, adventurer and PR cards get a left accent by state: red blocked, amber waiting, green ready.
 
 - PR lifecycle badge: `converging` amber, `ready` green, `draft` gray, `merged` purple, `closed` muted gray. The type is a neutral gray chip next to it.
 - Urgency marks and human flags: `fixes-main` red, `fixes-flaky` blue, `needs-ask-answer` red, `needs-human-pr-review` amber.
@@ -1020,6 +1060,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
   - `POST /api/parties/<name>/hand-off` (body `{}`);
   - `POST /api/revive`, `POST /api/parties/<name>/revive` and `POST /api/adventurers/<id>/revive` (body `{}`);
   - `POST /api/quests/create-open`, `POST /api/quests/<slug>/take` and `POST /api/quests/<slug>/release`;
+  - `POST /api/dungeons/add`, `POST /api/dungeons/<slug>/link`, `.../unlink`, `.../set-item` and `.../clear`;
   - `POST /api/prs/<owner>/<repo>/<n>/block` (body `{"reason": "<text>"}`) and `.../unblock`;
   - the idea, base and other routes listed in their sections.
   `<id>` and `<n>` are positive integers (otherwise `404`). Every other method, including `OPTIONS`, is `405`, and no response carries CORS headers, so cross-origin preflights fail.
@@ -1171,7 +1212,7 @@ guild hook subagent-start  # marks a running subagent
 guild hook subagent-stop
 guild hook pre-compact     # records the context percentage before an automatic compaction; bound sessions get summary instructions
 guild inbox --since-last
-guild statusline --session <id> [--ctx <pct>]   # bound: [⚔ <raid>[ ⏸], ...] · g<N> · ⚑<n> asks · <n> notices · ⏸<n> blocked
+guild statusline --session <id> [--ctx <pct>]   # bound: <project>/<party> · [⚔ <raid>[ ⏸], ...] · g<N> · ⚑<n> asks · <n> notices · ⏸<n> blocked; unbound: <project of the folder> first
 ```
 
 ### Data commands

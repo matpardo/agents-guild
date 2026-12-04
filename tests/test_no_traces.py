@@ -38,6 +38,27 @@ class PublishableTextTests(GuildTestCase):
         self.assertIsNone(_TRACE_RE.search(track_out))
         self.assertIsNone(_TRACE_RE.search(set_out))
 
+    def test_output_of_linked_pieces_has_no_dungeon_traces(self):
+        self.run_cli(
+            ["dungeon", "add", "payments-revamp", "--title", "T", "--goal", "g", "--done-when", "w"],
+            "sess-1",
+            self.repo_dir,
+        )
+        self.run_cli(["dungeon", "link", "payments-revamp", "quest:demo"], "sess-1", self.repo_dir)
+        outputs = []
+        for argv in (
+            ["pr", "track", "acme/app#1", "--task", "demo/T01", "--what", "x", "--waits", "y"],
+            ["pr", "set", "acme/app#1", "--lifecycle", "ready"],
+            ["task", "done", "demo/T01"],
+            ["quest", "done", "demo"],
+        ):
+            code, out, err = self.run_cli(argv, "sess-1", self.repo_dir)
+            self.assertEqual(code, 0, err)
+            outputs.append(out)
+        pattern = re.compile(_TRACE_RE.pattern + "|dungeon", re.IGNORECASE)
+        for out in outputs:
+            self.assertIsNone(pattern.search(out))
+
     def test_adventurer_pr_track_output_has_no_traces(self):
         self.run_cli(
             ["quest", "add", "chore", "--open", "--no-epic", "--title", "chore", "--tasks", "T01", "--titles", "one"],

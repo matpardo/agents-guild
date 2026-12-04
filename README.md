@@ -25,6 +25,7 @@ And the Guild keeps its own counsel. No trace of it leaves your machine: your PR
 | --- | --- | --- |
 | Ledger | Local SQLite state, written only by code | `guild board`, `guild whoami` |
 | Quest, task | Units of work: a quest holds tasks | `guild quest`, `guild task` |
+| Dungeon | A tracker that links pieces of any owner and shows their state; it never assigns work | `guild dungeon` |
 | Party | A durable line of work that outlives any one session | `guild party` |
 | Handoff, generation | A fresh session takes over when context runs low | `guild handoff`, `guild revive` |
 | Adventurer | A session that does one job and reports | `guild adventurer`, `guild adventurers` |
@@ -119,7 +120,8 @@ Then remove by hand the `@~/.claude/GUILD.md` line from `~/.claude/CLAUDE.md`.
 ## Core concepts
 
 - **Party**: a named line of work. Sessions come and go, the party stays. When a session's context runs low it hands off and a fresh one continues.
-- **Quest and task**: a quest is a goal, a task is one step of it. Tasks can come from an SDD epic or be added by hand.
+- **Quest and task**: a quest is a goal, a task is one step of it. Tasks can come from an SDD epic or be added by hand. A party can order its quests with `guild quest order <slug> --after <other>`.
+- **Dungeon**: a long-lived tracker that links quests, epics, tasks, PRs, cards and free items of any owner, so one command (`guild dungeon show <slug> --tree`) or the `dungeons` view of the web board shows how far a large effort has come. It only displays: it never starts, takes or moves work.
 - **Adventurer**: a session that does one job, opens one PR, reports and ends.
 - **Ask**: a decision a session cannot make. It waits in `guild asks` until you answer.
 - **Notice and claim**: a notice is a broadcast between sessions. A claim reserves a shared area, such as a CI workflow, so two sessions do not edit it at once.

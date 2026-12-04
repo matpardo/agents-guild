@@ -1,4 +1,4 @@
-from guild import config, identity, localbase, notices, pii, raid_members, render
+from guild import config, dungeon_tree, identity, localbase, notices, party_progress, pii, raid_members, render
 from guild.commands import claim as claim_commands
 from guild.commands import drift as drift_commands
 from guild.commands import inbox as inbox_commands
@@ -43,6 +43,14 @@ def _drift_lines(ctx, binding):
     return lines
 
 
+def _dungeon_lines(conn, party):
+    lines = []
+    for slug in dungeon_tree.slugs_for_party(conn, party):
+        counts = dungeon_tree.build(conn, slug)["counts"]
+        lines.append("dungeon: {} {}/{}".format(slug, counts["done"], counts["total"]))
+    return lines
+
+
 def _adventurer_line(adventurer):
     line = "{}: {}".format(identity.adventurer_label(adventurer["id"]), adventurer["job"])
     if adventurer["task"] is not None:
@@ -75,6 +83,10 @@ def render_brief(ctx):
         for lane_name in ("active", "queued", "blocked", "discarded"):
             if lanes[lane_name]:
                 lines.append("  {}: {}".format(lane_name, ", ".join(lanes[lane_name])))
+    order = party_progress.quest_order(ctx.conn, binding["party"])
+    if order is not None:
+        lines.append(party_progress.quest_order_text(order))
+    lines.extend(_dungeon_lines(ctx.conn, binding["party"]))
 
     prs = ctx.conn.execute("SELECT * FROM prs WHERE party = ?", (binding["party"],)).fetchall()
     for pr_row in prs:

@@ -1,4 +1,4 @@
-from guild import config, resolve, task_holders, timeutil
+from guild import config, dungeon_tree, resolve, task_holders, timeutil
 
 _HIDDEN_EPIC_STATUSES = ("done", "archived")
 
@@ -17,6 +17,7 @@ def _open_quest_models(conn, project):
         " ORDER BY rowid ASC",
         (project,),
     ).fetchall()
+    dungeons = dungeon_tree.dungeons_by_quest(conn)
     models = []
     for quest_row in quests:
         tasks = conn.execute(
@@ -29,6 +30,7 @@ def _open_quest_models(conn, project):
                 "epic": quest_row["epic"],
                 "title": quest_row["title"],
                 "left_by": quest_row["left_by"],
+                "dungeons": dungeons.get(quest_row["slug"], []),
                 "dates": timeutil.dates_label(quest_row["created_at"], quest_row["updated_at"]),
                 "tasks": [
                     {
@@ -148,13 +150,21 @@ def _details_suffix(quest):
     return "{} · left by {}".format(_dates_suffix(quest), quest["left_by"])
 
 
-def _open_quest_lines(quests):
+def _open_quest_lines(quests, dungeons):
     if not quests:
         return ["  none"]
     lines = []
     for quest in quests:
         scope = "epic {}".format(quest["epic"]) if quest["epic"] else "no epic"
-        lines.append("  {} ({}{}): {}".format(quest["slug"], scope, _details_suffix(quest), quest["title"]))
+        lines.append(
+            "  {} ({}{}): {}{}".format(
+                quest["slug"],
+                scope,
+                _details_suffix(quest),
+                quest["title"],
+                dungeon_tree.quest_tag(dungeons, quest["slug"]),
+            )
+        )
         lines.extend(_task_line(task) for task in quest["tasks"])
     return lines
 
@@ -182,7 +192,7 @@ def board(ctx, project):
     name = _resolve_project(ctx, project)
     model = data(ctx, name)
     lines = ["project {}".format(name), "open quests:"]
-    lines.extend(_open_quest_lines(model["open_quests"]))
+    lines.extend(_open_quest_lines(model["open_quests"], dungeon_tree.dungeons_by_quest(ctx.conn)))
     lines.append("free tasks:")
     lines.extend(_free_task_lines(model["free_tasks"]))
     return lines

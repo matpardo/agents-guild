@@ -210,6 +210,14 @@ def _quest_released(conn, event):
     )
 
 
+def _quest_ordered(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        'UPDATE quests SET "after" = ?, updated_at = ? WHERE slug = ?',
+        (payload["after"], event["ts"], payload["slug"]),
+    )
+
+
 def _task_added(conn, event):
     payload = event["payload"]
     conn.execute(
@@ -1028,7 +1036,62 @@ def _finding_recorded(conn, event):
     )
 
 
+def _dungeon_added(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT INTO dungeons (slug, project, title, goal, done_when, state, created_by, created_at)"
+        " VALUES (?, ?, ?, ?, ?, 'open', ?, ?)",
+        (
+            payload["slug"],
+            payload["project"],
+            payload["title"],
+            payload["goal"],
+            payload["done_when"],
+            payload["created_by"],
+            event["ts"],
+        ),
+    )
+
+
+def _dungeon_linked(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT OR IGNORE INTO dungeon_items (dungeon, kind, ref, note, added_by, added_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (payload["dungeon"], payload["kind"], payload["ref"], payload["note"], payload["added_by"], event["ts"]),
+    )
+
+
+def _dungeon_unlinked(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "DELETE FROM dungeon_items WHERE dungeon = ? AND kind = ? AND ref = ?",
+        (payload["dungeon"], payload["kind"], payload["ref"]),
+    )
+    if payload["kind"] == "item":
+        conn.execute(
+            "DELETE FROM dungeon_item_state WHERE dungeon = ? AND ref = ?", (payload["dungeon"], payload["ref"])
+        )
+
+
+def _dungeon_item_set(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT INTO dungeon_item_state (dungeon, ref, state, updated_at) VALUES (?, ?, ?, ?)"
+        " ON CONFLICT(dungeon, ref) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at",
+        (payload["dungeon"], payload["ref"], payload["state"], event["ts"]),
+    )
+
+
+def _dungeon_cleared(conn, event):
+    conn.execute("UPDATE dungeons SET state = 'cleared' WHERE slug = ?", (event["payload"]["slug"],))
+
+
 _REDUCERS = {
+    "dungeon.added": _dungeon_added,
+    "dungeon.linked": _dungeon_linked,
+    "dungeon.unlinked": _dungeon_unlinked,
+    "dungeon.item_set": _dungeon_item_set,
+    "dungeon.cleared": _dungeon_cleared,
     "party.started": _party_started,
     "party.resumed": _party_resumed,
     "party.closed": _party_closed,
@@ -1047,6 +1110,7 @@ _REDUCERS = {
     "quest.done": _quest_done,
     "quest.taken": _quest_taken,
     "quest.released": _quest_released,
+    "quest.ordered": _quest_ordered,
     "quest.marked_incomplete": _quest_marked_incomplete,
     "task.added": _task_added,
     "task.started": _task_started,
@@ -1133,6 +1197,11 @@ _REDUCERS.update(
 
 
 _REQUIRED_KEYS = {
+    "dungeon.added": ("slug", "project", "title", "goal", "done_when", "created_by"),
+    "dungeon.linked": ("dungeon", "kind", "ref", "note", "added_by"),
+    "dungeon.unlinked": ("dungeon", "kind", "ref"),
+    "dungeon.item_set": ("dungeon", "ref", "state"),
+    "dungeon.cleared": ("slug",),
     "party.started": ("party", "session_name"),
     "party.resumed": ("party", "generation", "session_name"),
     "party.closed": ("party", "generation"),
@@ -1151,6 +1220,7 @@ _REQUIRED_KEYS = {
     "quest.done": ("slug",),
     "quest.taken": ("party", "slug"),
     "quest.released": ("slug", "party"),
+    "quest.ordered": ("slug", "after"),
     "quest.marked_incomplete": (),
     "task.added": ("quest", "tid", "title"),
     "task.started": ("summary", "quest", "tid"),
