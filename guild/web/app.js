@@ -43,6 +43,10 @@ var ANSWERED_ASKS_URL = "/api/asks/answered";
   var BLOCKED_EXTERNAL_TEXT = "blocked: manual";
   var STOPPED_WITHOUT_REPORT_TEXT = "stopped without report";
   var NO_SESSION_MESSAGE = "session token missing, reopen the URL printed by guild web";
+  var SESSION_LINK_HELP = "Run `guild web` and open the URL it prints (it ends in #t=…).";
+  var MISSING_LINK_MESSAGE = "This board needs its session link. " + SESSION_LINK_HELP;
+  var STALE_LINK_MESSAGE = "This board's session link is out of date. " + SESSION_LINK_HELP;
+  var TOKEN_HASH_PATTERN = /^#t=[A-Za-z0-9_-]+$/;
   var TMUX_ATTACH_HINT = "open it in a terminal: tmux attach -t guild, then Ctrl-b w picks the window";
   var sessionToken = readToken();
 
@@ -490,6 +494,9 @@ realmDoctorLines: [],
   }
 
   function apiGet(url) {
+    if (sessionToken === null) {
+      return Promise.resolve({ ok: false, status: 403 });
+    }
     return fetch(url, { headers: { "X-Guild-Token": sessionToken } });
   }
 
@@ -6387,12 +6394,29 @@ realmDoctorLines: [],
     restoreFocus();
   }
 
+  function showStateScreen(message) {
+    var screen = document.getElementById("state-screen");
+    screen.hidden = message === null;
+    screen.textContent = message === null ? "" : message;
+    document.getElementById("board-main").hidden = message !== null;
+    document.getElementById("bases-row").hidden = message !== null;
+  }
+
   function loadBoard(onlyIfChanged) {
     apiGet(BOARD_URL)
       .then(function (response) {
+        if (response.status === 403) {
+          document.getElementById("generated-at").textContent = "";
+          showStateScreen(sessionToken === null ? MISSING_LINK_MESSAGE : STALE_LINK_MESSAGE);
+          return null;
+        }
         if (!response.ok) {
-          document.getElementById("generated-at").textContent =
-            response.status === 403 ? NO_SESSION_MESSAGE : "board unavailable (" + response.status + ")";
+          var unavailable = "board unavailable (" + response.status + ")";
+          document.getElementById("generated-at").textContent = unavailable;
+          var screen = document.getElementById("state-screen");
+          if (!screen.hidden) {
+            screen.textContent = unavailable;
+          }
           return null;
         }
         return response.json();
@@ -6401,6 +6425,7 @@ realmDoctorLines: [],
         if (data === null) {
           return;
         }
+        showStateScreen(null);
         render(data, onlyIfChanged);
       })
       .catch(function (error) {
@@ -6428,11 +6453,18 @@ realmDoctorLines: [],
         closeRowMenus(null, true);
       }
     });
-    window.addEventListener("hashchange", fetchBoard);
+    window.addEventListener("hashchange", function () {
+      if (TOKEN_HASH_PATTERN.test(window.location.hash)) {
+        sessionToken = readToken();
+        fetchResources();
+      }
+      fetchBoard();
+    });
     document.getElementById("state-filter").addEventListener("change", function (event) {
       state.stateFilter = event.target.value;
       fetchBoard();
     });
+    showStateScreen("loading…");
     renderAnsweredAsks();
     fetchAnsweredAsks();
     fetchBoard();

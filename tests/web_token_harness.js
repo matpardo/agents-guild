@@ -17,7 +17,7 @@ function mk(tag) {
   return o;
 }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function run({ src, hash, stored }) {
+async function run({ src, hash, stored, then }) {
   const byId = {};
   const doc = {
     getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : "div")),
@@ -40,12 +40,18 @@ async function run({ src, hash, stored }) {
   }
   const ctx = { document: doc, window: {}, location: { hash, pathname: "/", search: "" }, sessionStorage,
     history: { replaceState: (state, title, url) => replaced.push(url) },
-    addEventListener() {}, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
+    addEventListener(name, handler) { if (name === "hashchange") ctx.onHashChange = handler; }, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
   doc.h();
   await wait(20);
+  if (then !== undefined) {
+    getHeaders.length = 0;
+    ctx.location.hash = then;
+    ctx.onHashChange();
+    await wait(20);
+  }
   return { getHeaders, replaced, saved };
 }
 readline.createInterface({ input: process.stdin }).on("line", async (line) => {
