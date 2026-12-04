@@ -1044,6 +1044,35 @@ def _ask(**overrides):
     return dict(entry, **overrides)
 
 
+def _pr_row(**overrides):
+    return dict(
+        {
+            "repo": "o/r",
+            "number": 7,
+            "lifecycle": "draft",
+            "what": "typo fix",
+            "task": None,
+            "card": "ABC-1",
+            "card_url": None,
+            "waits": "review",
+            "branch": "fix/typo",
+            "url": None,
+            "base_branch": None,
+            "needs_ask_answer": False,
+            "needs_human_pr_review": False,
+            "fixes_main": False,
+            "fixes_flaky": False,
+            "blocked_external": None,
+            "ask_id": None,
+            "review_reasons": [],
+            "checks_failing": 0,
+            "checks_passing": 0,
+            "checks_pending": 0,
+        },
+        **overrides,
+    )
+
+
 def _adventurer(**overrides):
     entry = {
         "id": 1,
@@ -1121,29 +1150,7 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
         self.assertNotIn("stopped without report", out)
 
     def test_adventurer_pr_shows_under_the_adventurer_and_not_under_a_party(self):
-        pr = {
-            "repo": "o/r",
-            "number": 7,
-            "lifecycle": "draft",
-            "what": "typo fix",
-            "task": None,
-            "card": "ABC-1",
-            "card_url": None,
-            "waits": "review",
-            "branch": "fix/typo",
-            "url": None,
-            "base_branch": None,
-            "needs_ask_answer": False,
-            "needs_human_pr_review": False,
-            "fixes_main": False,
-            "fixes_flaky": False,
-            "blocked_external": None,
-            "ask_id": None,
-            "review_reasons": [],
-            "checks_failing": 0,
-            "checks_passing": 0,
-            "checks_pending": 0,
-        }
+        pr = _pr_row()
         board = dict(_BOARD, adventurers=[_adventurer(prs=[pr])])
         adventurer_out = _render(board, "all", "all", "adventurers", "text")
         self.assertIn("typo fix", adventurer_out)
@@ -2942,18 +2949,24 @@ class WebBoardErrorTests(unittest.TestCase):
 
     def test_no_token_shows_only_the_session_link_message(self):
         self.assertEqual(
-            self._screen("text", token=""),
-            "This board needs its session link. Run `guild web` and open the URL it prints (it ends in #t=…).",
+            " ".join(self._screen("text", token="").split()),
+            "This board needs its session link. Run guild web and open the URL it prints (it ends in #t=…).",
         )
         hidden = json.loads(self._screen("hidden", token=""))
         self.assertIn("board-main", hidden)
         self.assertIn("bases-row", hidden)
         self.assertNotIn("state-screen", hidden)
 
+    def test_session_link_message_renders_guild_web_as_code(self):
+        tree = json.loads(self._screen("tree", token=""))
+        codes = _find(tree, lambda n: n["tag"] == "code")
+        self.assertEqual([code["text"] for code in codes], ["guild web"])
+        self.assertNotIn("`", self._screen("text", token=""))
+
     def test_forbidden_board_says_the_link_is_out_of_date(self):
-        text = self._screen("text", boardStatus=403, token="bad")
+        text = " ".join(self._screen("text", boardStatus=403, token="bad").split())
         self.assertIn("out of date", text)
-        self.assertIn("Run `guild web` and open the URL it prints", text)
+        self.assertIn("Run guild web and open the URL it prints", text)
         self.assertIn("board-main", json.loads(self._screen("hidden", boardStatus=403, token="bad")))
 
     def test_first_load_shows_only_the_loading_line(self):
@@ -3004,7 +3017,7 @@ class WebPolishBehaviorTests(unittest.TestCase):
 
     def test_zero_needs_you_badges_are_hidden(self):
         text = _render(self._board(asks=[{"party": "a"}]), "all", "all", "sidebar", "text")
-        self.assertIn("1 asks", text)
+        self.assertIn("1 ask", text)
         for zero in ("0 ready", "0 review", "0 blocked", "0 waiting human", "0 context high"):
             with self.subTest(badge=zero):
                 self.assertNotIn(zero, text)
@@ -3092,3 +3105,41 @@ class WebThemeTests(unittest.TestCase):
                 self.assertEqual(result["stored"], "guild-theme=" + theme)
                 self.assertEqual(result["label"], label)
                 self.assertEqual(result["aria"], aria)
+
+
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebSmallPolishBehaviorTests(unittest.TestCase):
+    def _sidebar(self, asks):
+        return _render_at(dict(_BOARD, asks=asks), "", "sidebar", "text")
+
+    def test_sidebar_pluralizes_the_ask_count(self):
+        one = self._sidebar([_ask(id=1)])
+        self.assertIn("1 ask", one)
+        self.assertNotIn("1 asks", one)
+        self.assertIn("2 asks", self._sidebar([_ask(id=1), _ask(id=2)]))
+
+    def test_sidebar_items_carry_no_emoji(self):
+        text = self._sidebar([_ask(id=1)])
+        self.assertIsNone(re.search("[\u2600-\u27bf\U0001f300-\U0001faff]", text))
+
+    def test_pr_branch_carries_the_full_name_as_title(self):
+        name = "feat/a-very-long-branch-name-that-needs-truncating-in-the-pr-head"
+        pr = _pr_row(branch=name)
+        board = dict(_BOARD, adventurers=[_adventurer(prs=[pr])])
+        tree = json.loads(_render_at(board, "", "adventurers", "tree"))
+        branches = _find(tree, lambda n: n["className"] == "branch" and n["text"] == name)
+        self.assertEqual([branch["title"] for branch in branches], [name])
+
+    def test_filter_moves_into_the_merge_queue_heading(self):
+        queue = {
+            "head": None,
+            "scope": "party:a",
+            "synced_at": "now",
+            "synced_label": "synced now",
+            "main": [],
+            "queue": [],
+        }
+        tree = json.loads(_render_at(dict(_BOARD, merge_queues=[queue]), "", "merge-queues", "tree"))
+        heads = _find(tree, lambda n: n["className"] == "section-head")
+        self.assertEqual([[child["text"] for child in head["children"]][:1] for head in heads], [["merge queue"]])
+        self.assertEqual(len(heads[0]["children"]), 2)

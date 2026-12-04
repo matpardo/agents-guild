@@ -22,8 +22,8 @@
   </div>
   <div id="bases-row" class="bases-row" hidden>
     <section id="bases" class="header-bases" aria-label="bases"></section>
-    <section id="revive-all" class="header-revive" aria-label="revive"></section>
     <section id="resources" class="header-resources" aria-label="resources"></section>
+    <section id="revive-all" class="header-revive" aria-label="revive"></section>
   </div>
 </header>
 <section id="state-screen" class="state-screen muted">loading…</section>
@@ -40,6 +40,7 @@
     <section id="answered-asks" aria-label="answered asks"></section>
     <section id="guild-tasks" aria-label="guild tasks per day"></section>
     <section id="activity-chart" aria-label="tasks done per day"></section>
+    <span id="pr-filter-slot">
     <label title="Show only PRs in this lifecycle or needing a human." id="pr-filter" class="pr-filter">
       state
       <select id="state-filter">
@@ -54,6 +55,7 @@
         <option value="merged">merged</option>
       </select>
     </label>
+    </span>
     <section id="merge-queues" aria-label="merge queue"></section>
     <section id="progress" aria-label="task progress"></section>
     <section id="daily-tasks" aria-label="tasks per day"></section>

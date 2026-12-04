@@ -173,11 +173,12 @@
     node.appendChild(table(model.active_quests, Date.now()));
   }
 
-  var SESSION_LINK_HELP = "Run `guild web` and open the URL it prints (it ends in #t=…).";
-
   function showBlocked(lead) {
     var screen = document.getElementById("state-screen");
-    screen.textContent = lead + " " + SESSION_LINK_HELP;
+    clear(screen);
+    screen.appendChild(document.createTextNode(lead + " Run "));
+    screen.appendChild(textEl("code", "guild web"));
+    screen.appendChild(document.createTextNode(" and open the URL it prints (it ends in #t=…)."));
     screen.hidden = false;
     document.getElementById("page-main").hidden = true;
   }

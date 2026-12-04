@@ -43,9 +43,8 @@ var ANSWERED_ASKS_URL = "/api/asks/answered";
   var BLOCKED_EXTERNAL_TEXT = "blocked: manual";
   var STOPPED_WITHOUT_REPORT_TEXT = "stopped without report";
   var NO_SESSION_MESSAGE = "session token missing, reopen the URL printed by guild web";
-  var SESSION_LINK_HELP = "Run `guild web` and open the URL it prints (it ends in #t=…).";
-  var MISSING_LINK_MESSAGE = "This board needs its session link. " + SESSION_LINK_HELP;
-  var STALE_LINK_MESSAGE = "This board's session link is out of date. " + SESSION_LINK_HELP;
+  var MISSING_LINK_LEAD = "This board needs its session link.";
+  var STALE_LINK_LEAD = "This board's session link is out of date.";
   var TOKEN_HASH_PATTERN = /^#t=[A-Za-z0-9_-]+$/;
   var TMUX_ATTACH_HINT = "open it in a terminal: tmux attach -t guild, then Ctrl-b w picks the window";
   var sessionToken = readToken();
@@ -3516,7 +3515,7 @@ realmDoctorLines: [],
     var busy = state.dungeonBusy[dungeon.slug] === true;
     return ideaActionButton("Clear dungeon", "btn-danger", busy, function () {
       var open = dungeonOpenPieces(dungeon);
-      if (open > 0 && !window.confirm("Clear " + dungeon.slug + " with " + open + " open pieces?")) {
+      if (open > 0 && !window.confirm("Clear " + dungeon.slug + " with " + plural(open, "open piece", "open pieces") + "?")) {
         return;
       }
       postDungeon("/api/dungeons/" + dungeon.slug + "/clear", { force: open > 0 }, dungeon.slug, function () {});
@@ -3761,7 +3760,7 @@ realmDoctorLines: [],
       var classes = el("ul");
       appendAll(classes, project.finding_classes.map(function (entry) {
         var threshold = entry.threshold === null ? "" : "/" + entry.threshold;
-        var item = textEl("li", entry.class + ": " + entry.count + threshold + " PR(s)" + (entry.at_threshold ? " \u2014 guard" : ""));
+        var item = textEl("li", entry.class + ": " + entry.count + threshold + " " + (entry.count === 1 ? "PR" : "PRs") + (entry.at_threshold ? " \u2014 guard" : ""));
         if (entry.at_threshold) {
           item.className = "finding-guard";
         }
@@ -3894,7 +3893,7 @@ realmDoctorLines: [],
   }
 
   function renderAckButton(entry) {
-    return prButton("queue", entry.ref, "Mark " + entry.unseen_comments + (entry.unseen_comments === 1 ? " comment" : " comments") + " read", function () {
+    return prButton("queue", entry.ref, "Mark " + plural(entry.unseen_comments, "comment", "comments") + " read", function () {
       postPrAction("queue", entry.ref, "ack", {});
     });
   }
@@ -4047,11 +4046,16 @@ realmDoctorLines: [],
 
   function renderMergeQueues(queues, highlightParty) {
     var section = document.getElementById("merge-queues");
+    document.getElementById("pr-filter-slot").appendChild(document.getElementById("pr-filter"));
     clear(section);
     if (queues.length === 0) {
       return;
     }
-    section.appendChild(textEl("h2", "merge queue"));
+    var head = el("div");
+    head.className = "section-head";
+    head.appendChild(textEl("h2", "merge queue"));
+    head.appendChild(document.getElementById("pr-filter"));
+    section.appendChild(head);
     appendAll(
       section,
       queues.map(function (queue) {
@@ -4117,7 +4121,7 @@ realmDoctorLines: [],
     }
     var done = quests.reduce(function (sum, quest) { return sum + quest.done; }, 0);
     var total = quests.reduce(function (sum, quest) { return sum + quest.total; }, 0);
-    section.appendChild(textEl("p", done + "/" + total + " tasks done (" + percentOf(done, total) + "%)"));
+    section.appendChild(textEl("p", done + "/" + total + " " + (total === 1 ? "task" : "tasks") + " done (" + percentOf(done, total) + "%)"));
     section.appendChild(progressBar(done, total));
     quests.forEach(function (quest) {
       section.appendChild(progressRow(quest.slug, quest.done, quest.total));
@@ -4154,7 +4158,7 @@ realmDoctorLines: [],
   }
 
   var DAILY_DASH_HINT =
-    "no session event this day; a session that sat idle across midnight leaves no event and also shows -";
+    "no session event this day; a session that sat idle across midnight leaves no event and also shows \u00b7";
 
   var DAILY_X_HINT = "party did not exist yet";
 
@@ -4163,13 +4167,13 @@ realmDoctorLines: [],
     row.appendChild(textEl("th", label));
     days.forEach(function (day) {
       if (!day.existed) {
-        var missing = classedText("td", "x", "muted");
+        var missing = classedText("td", "\u00b7", "muted");
         missing.title = DAILY_X_HINT;
         row.appendChild(missing);
         return;
       }
       if (!day.active && day[key] === 0) {
-        var cell = classedText("td", "-", "muted");
+        var cell = classedText("td", "\u00b7", "muted");
         cell.title = DAILY_DASH_HINT;
         row.appendChild(cell);
         return;
@@ -4300,7 +4304,7 @@ realmDoctorLines: [],
     clear(section);
     section.appendChild(textEl("h2", "tasks done per day"));
     if (activity.contributors.length === 0) {
-      section.appendChild(textEl("p", "no task done in the last " + activity.days.length + " days"));
+      section.appendChild(textEl("p", "no task done in the last " + plural(activity.days.length, "day", "days")));
       return;
     }
     var max = Math.max.apply(
@@ -6067,7 +6071,7 @@ realmDoctorLines: [],
     }
     var sidebarFacts = [];
     if (row.asks > 0) {
-      sidebarFacts.push(textEl("span", row.asks + " asks"));
+      sidebarFacts.push(textEl("span", plural(row.asks, "ask", "asks")));
     }
     sidebarFacts.push(renderRemainingBadge(row.remaining));
     badges.appendChild(joinInline(sidebarFacts));
@@ -6106,20 +6110,24 @@ realmDoctorLines: [],
     return group;
   }
 
-  function needsCount(count, label, type) {
-    return classedText("span", count + " " + label, "pill needs-" + type);
+  function plural(count, singular, pluralForm) {
+    return count + " " + (count === 1 ? singular : pluralForm);
+  }
+
+  function needsCount(count, singular, pluralForm, type) {
+    return classedText("span", plural(count, singular, pluralForm), "pill needs-" + type);
   }
 
   function sidebarNeedsCounts(model) {
     var counts = el("div");
     counts.className = "sidebar-badges";
     var buckets = [
-      [model.asks, "asks", "asks"],
-      [model.ready, "ready", "ready"],
-      [model.review, "review", "review"],
-      [model.blocked, "blocked", "blocked"],
-      [model.waitingHuman, "waiting human", "waiting-human"],
-      [model.ctxHigh, "context high", "ctx-high"],
+      [model.asks, "ask", "asks", "asks"],
+      [model.ready, "ready", "ready", "ready"],
+      [model.review, "review", "review", "review"],
+      [model.blocked, "blocked", "blocked", "blocked"],
+      [model.waitingHuman, "waiting human", "waiting human", "waiting-human"],
+      [model.ctxHigh, "context high", "context high", "ctx-high"],
     ];
     appendAll(
       counts,
@@ -6128,7 +6136,7 @@ realmDoctorLines: [],
           return bucket[0] > 0;
         })
         .map(function (bucket) {
-          return needsCount(bucket[0], bucket[1], bucket[2]);
+          return needsCount(bucket[0], bucket[1], bucket[2], bucket[3]);
         })
     );
     return counts;
@@ -6172,7 +6180,7 @@ realmDoctorLines: [],
       var attention = el("div");
       attention.className = "sidebar-badges";
       attention.appendChild(
-        classedText("span", model.dungeonsNeedingAttention + " need attention", "pill needs-blocked")
+        classedText("span", plural(model.dungeonsNeedingAttention, "needs attention", "need attention"), "pill needs-blocked")
       );
       dungeons.appendChild(attention);
     }
@@ -6284,7 +6292,7 @@ realmDoctorLines: [],
     var paused = bases.filter(function (entry) {
       return entry.paused;
     }).length;
-    var text = bases.length + (bases.length === 1 ? " base" : " bases");
+    var text = plural(bases.length, "base", "bases");
     if (behind > 0) {
       text += " · " + behind + " behind";
     }
@@ -6394,12 +6402,23 @@ realmDoctorLines: [],
     restoreFocus();
   }
 
-  function showStateScreen(message) {
+  function sessionLinkMessage(lead) {
+    var message = el("span");
+    message.appendChild(document.createTextNode(lead + " Run "));
+    message.appendChild(textEl("code", "guild web"));
+    message.appendChild(document.createTextNode(" and open the URL it prints (it ends in #t=…)."));
+    return message;
+  }
+
+  function showStateScreen(content) {
     var screen = document.getElementById("state-screen");
-    screen.hidden = message === null;
-    screen.textContent = message === null ? "" : message;
-    document.getElementById("board-main").hidden = message !== null;
-    document.getElementById("bases-row").hidden = message !== null;
+    screen.hidden = content === null;
+    clear(screen);
+    if (content !== null) {
+      screen.appendChild(content);
+    }
+    document.getElementById("board-main").hidden = content !== null;
+    document.getElementById("bases-row").hidden = content !== null;
   }
 
   function loadBoard(onlyIfChanged) {
@@ -6407,7 +6426,7 @@ realmDoctorLines: [],
       .then(function (response) {
         if (response.status === 403) {
           document.getElementById("generated-at").textContent = "";
-          showStateScreen(sessionToken === null ? MISSING_LINK_MESSAGE : STALE_LINK_MESSAGE);
+          showStateScreen(sessionLinkMessage(sessionToken === null ? MISSING_LINK_LEAD : STALE_LINK_LEAD));
           return null;
         }
         if (!response.ok) {
@@ -6464,7 +6483,7 @@ realmDoctorLines: [],
       state.stateFilter = event.target.value;
       fetchBoard();
     });
-    showStateScreen("loading…");
+    showStateScreen(textEl("span", "loading…"));
     renderAnsweredAsks();
     fetchAnsweredAsks();
     fetchBoard();

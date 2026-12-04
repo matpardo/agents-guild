@@ -201,22 +201,6 @@ h3 {
   color: var(--accent);
 }
 
-:root[data-theme="guild"] #sidebar a[href^="#party/"]::before {
-  content: "\2694  " / "";
-}
-
-:root[data-theme="guild"] #sidebar a[href="#ideas"]::before {
-  content: "\1F4DC  " / "";
-}
-
-:root[data-theme="guild"] #sidebar a[href="#quests"]::before {
-  content: "\1F5FA  " / "";
-}
-
-:root[data-theme="guild"] #sidebar a[href="#dungeons"]::before {
-  content: "\1F3F0  " / "";
-}
-
 * {
   box-sizing: border-box;
 }
@@ -264,7 +248,7 @@ header {
 .bases-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2) var(--space-4);
   margin-top: var(--space-3);
 }
@@ -285,6 +269,7 @@ header {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin-left: auto;
 }
 
 .base-row {
@@ -429,11 +414,7 @@ button:disabled {
 }
 
 .resources-panel {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-1);
-  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .resources-summary {
@@ -441,7 +422,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 600;
+  color: var(--muted);
 }
 
 .resources-panel[open] > .resources-summary {
@@ -508,6 +489,13 @@ main {
 
 .pane > section:empty {
   display: none;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .pr-filter:not([hidden]) {
@@ -1015,6 +1003,13 @@ a:hover,
   color: var(--branch-fg);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+}
+
+.pr-head > .branch {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lifecycle-needs-ask-answer {
@@ -1823,6 +1818,10 @@ details.party > summary > .row-menu {
   margin: 4rem auto;
   padding: 0 1rem;
   text-align: center;
+}
+
+.state-screen code {
+  font-family: var(--font-mono);
 }
 
 .state-screen[hidden],
