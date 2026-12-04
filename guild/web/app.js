@@ -28,7 +28,8 @@
 var REALM_DOCTOR_URL = "/api/realm/doctor";
 var REALM_INBOX_REFRESH_URL = "/api/realm/inbox/refresh";
 var REALM_FLAG_TEXT = "[flagged: looks like an instruction or a command] read it yourself before giving it to an agent";
-  var ANSWERED_ASKS_URL = "/api/asks/answered";
+  var MEMORY_PREVIEW_COUNT = 3;
+var ANSWERED_ASKS_URL = "/api/asks/answered";
   var RESOURCE_ITEMS_PER_CATEGORY = 10;
   var NO_RESOURCES_MESSAGE = "no samples yet; run guild resources collect";
   var EMPTY_REASON_MESSAGE = "write a reason first";
@@ -49,9 +50,12 @@ var REALM_FLAG_TEXT = "[flagged: looks like an instruction or a command] read it
     page: 1,
     model: null,
     error: null,
+    details: null,
   };
 
   var state = {
+    memoryShowAll: false,
+    basesOpen: false,
     partyFilter: "all",
     stateFilter: "all",
     raidFilter: "all",
@@ -1617,16 +1621,18 @@ realmDoctorLines: [],
     return shown.length === 0 ? "needs you" : shown.join(" · ");
   }
 
-  function renderAsks(asks, blocked, parties, soloPending) {
+  function renderAsks(asks, blocked, parties, soloPending, allClear) {
     var section = document.getElementById("asks");
     var ctxHigh = ctxHighCount(parties);
     var waitingHuman = waitingHumanParties(parties);
     clear(section);
-    section.appendChild(textEl("h2", needsHeading(asks.length, blocked.length, waitingHuman.length, ctxHigh, soloPending.length)));
     if (asks.length === 0 && blocked.length === 0 && waitingHuman.length === 0 && ctxHigh === 0 && soloPending.length === 0) {
-      section.appendChild(textEl("p", "nothing needs you"));
+      if (allClear) {
+        section.appendChild(classedText("p", "all clear — nothing needs you", "muted"));
+      }
       return;
     }
+    section.appendChild(textEl("h2", needsHeading(asks.length, blocked.length, waitingHuman.length, ctxHigh, soloPending.length)));
     appendAll(section, blocked.map(renderBlocked));
     appendAll(section, waitingHuman.map(renderWaitingHuman));
     appendAll(section, soloPending.map(renderSoloPending));
@@ -1682,6 +1688,10 @@ realmDoctorLines: [],
     return pager;
   }
 
+  function syncAnsweredVisibility() {
+    answered.details.hidden = answered.model !== null && answered.model.total === 0;
+  }
+
   function renderAnsweredBody(container) {
     clear(container);
     if (answered.error !== null) {
@@ -1709,6 +1719,7 @@ realmDoctorLines: [],
       .then(function (model) {
         answered.error = typeof model.error === "string" ? model.error : null;
         answered.model = answered.error === null ? model : null;
+        syncAnsweredVisibility();
         renderAnsweredBody(container);
       })
       .catch(function () {
@@ -1720,6 +1731,7 @@ realmDoctorLines: [],
   function renderAnsweredAsks() {
     var section = document.getElementById("answered-asks");
     var details = el("details");
+    answered.details = details;
     details.open = answered.open;
     details.appendChild(textEl("summary", "answered asks"));
     var container = el("div");
@@ -2751,7 +2763,7 @@ realmDoctorLines: [],
     section.appendChild(renderSoloPanel(selected, players, channel));
   }
 
-  function renderMemoryItem(item) {
+  function renderMemoryItem(item, collapsed) {
     var article = el("article");
     article.className = "card memory";
     var head = el("div");
@@ -2784,21 +2796,40 @@ realmDoctorLines: [],
       ])
     );
     article.appendChild(head);
-    article.appendChild(textEl("p", item.text));
+    var text = textEl("p", item.text);
+    text.className = collapsed ? "memory-text memory-clamped" : "memory-text";
+    article.appendChild(text);
     var status = textEl("span", state.memoryStatuses[item.id] || "");
     status.className = "ask-status";
     article.appendChild(status);
     return article;
   }
 
-  function renderMemory(items) {
+  function renderMemory(items, showAll) {
     var section = document.getElementById("memory");
     clear(section);
     if (items.length === 0) {
       return;
     }
     section.appendChild(textEl("h2", "memory (" + items.length + ")"));
-    appendAll(section, items.map(renderMemoryItem));
+    var collapsed = !showAll && items.length > MEMORY_PREVIEW_COUNT;
+    var shown = collapsed ? items.slice(-MEMORY_PREVIEW_COUNT) : items;
+    appendAll(
+      section,
+      shown.map(function (item) {
+        return renderMemoryItem(item, collapsed);
+      })
+    );
+    if (items.length <= MEMORY_PREVIEW_COUNT) {
+      return;
+    }
+    var toggle = textEl("button", showAll ? "show fewer" : "show all " + items.length);
+    toggle.type = "button";
+    toggle.addEventListener("click", function () {
+      state.memoryShowAll = !state.memoryShowAll;
+      fetchBoard();
+    });
+    section.appendChild(toggle);
   }
 
   function renderDriftEntry(entry) {
@@ -2859,11 +2890,10 @@ realmDoctorLines: [],
   function renderDrift(drift) {
     var section = document.getElementById("drift");
     clear(section);
-    section.appendChild(textEl("h2", "drift"));
     if (drift.length === 0) {
-      section.appendChild(textEl("p", "no projects in scope"));
       return;
     }
+    section.appendChild(textEl("h2", "drift"));
     appendAll(section, drift.map(renderDriftEntry));
   }
 
@@ -3906,11 +3936,10 @@ realmDoctorLines: [],
   function renderReadyForYou(items) {
     var section = document.getElementById("ready-for-you");
     clear(section);
-    section.appendChild(textEl("h2", "ready for you"));
     if (items.length === 0) {
-      section.appendChild(textEl("p", "nothing is ready for you"));
       return;
     }
+    section.appendChild(textEl("h2", "ready for you"));
     var list = el("ol");
     appendAll(list, items.map(renderReadyItem));
     section.appendChild(list);
@@ -3943,11 +3972,10 @@ realmDoctorLines: [],
   function renderReadyForReview(items) {
     var section = document.getElementById("ready-for-review");
     clear(section);
-    section.appendChild(textEl("h2", "ready for review (" + items.length + ")"));
     if (items.length === 0) {
-      section.appendChild(textEl("p", "no Ready PR waits for review"));
       return;
     }
+    section.appendChild(textEl("h2", "ready for review (" + items.length + ")"));
     var list = el("ol");
     appendAll(list, items.map(renderReviewItem));
     section.appendChild(list);
@@ -3956,11 +3984,10 @@ realmDoctorLines: [],
   function renderMergeQueues(queues, highlightParty) {
     var section = document.getElementById("merge-queues");
     clear(section);
-    section.appendChild(textEl("h2", "merge queue"));
     if (queues.length === 0) {
-      section.appendChild(textEl("p", "no open PRs in scope"));
       return;
     }
+    section.appendChild(textEl("h2", "merge queue"));
     appendAll(
       section,
       queues.map(function (queue) {
@@ -4008,11 +4035,10 @@ realmDoctorLines: [],
   function renderProgress(parties) {
     var section = document.getElementById("progress");
     clear(section);
-    section.appendChild(textEl("h2", "progress"));
     if (parties.length === 0) {
-      section.appendChild(textEl("p", "no party in view"));
       return;
     }
+    section.appendChild(textEl("h2", "progress"));
     var quests = [];
     var counts = { active: 0, blocked: 0, queued: 0 };
     parties.forEach(function (party) {
@@ -4022,7 +4048,7 @@ realmDoctorLines: [],
       });
     });
     if (quests.length === 0) {
-      section.appendChild(textEl("p", "no active quest"));
+      clear(section);
       return;
     }
     var done = quests.reduce(function (sum, quest) { return sum + quest.done; }, 0);
@@ -4109,12 +4135,11 @@ realmDoctorLines: [],
   function renderDailyTasks(parties) {
     var section = document.getElementById("daily-tasks");
     clear(section);
-    section.appendChild(textEl("h2", "tasks per day"));
     var days = summedDailyTasks(parties);
     if (days.length === 0) {
-      section.appendChild(textEl("p", "no party in view"));
       return;
     }
+    section.appendChild(textEl("h2", "tasks per day"));
     section.appendChild(dailyTasksTable(days));
   }
 
@@ -5810,6 +5835,7 @@ realmDoctorLines: [],
     "memory", "raids", "drift", "projects", "quest-board", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
     "guild-tasks", "activity-chart",
   ];
+  var PR_FILTER_VIEWS = ["party", "raid", "adventurers", "quests"];
   var DEFAULT_VIEW = { kind: "needs-you", name: "", hash: "needs-you" };
 
   function currentView() {
@@ -5832,6 +5858,7 @@ realmDoctorLines: [],
     ALL_SECTION_IDS.forEach(function (id) {
       document.getElementById(id).hidden = shown.indexOf(id) === -1;
     });
+    document.getElementById("pr-filter").hidden = PR_FILTER_VIEWS.indexOf(view.kind) === -1;
   }
 
   function partyViewQueues(data, partyName) {
@@ -6161,37 +6188,64 @@ realmDoctorLines: [],
     }
   }
 
+  function renderBaseRow(entry) {
+    var line = el("p");
+    line.className = "base-row";
+    var pillClass = "muted";
+    if (entry.paused) {
+      pillClass = "pill lifecycle-blocked-external";
+    } else if (entry.warn) {
+      pillClass = "pill res-warn";
+    }
+    var pill = classedText("span", entry.text, pillClass);
+    pill.title = entry.text;
+    line.appendChild(pill);
+    var action = entry.paused ? "resume" : "pause";
+    var button = textEl("button", action);
+    button.type = "button";
+    button.addEventListener("click", function () {
+      postBaseAction(entry.repo, action);
+    });
+    line.appendChild(button);
+    if (state.baseStatuses[entry.repo]) {
+      line.appendChild(classedText("span", state.baseStatuses[entry.repo], "ask-status"));
+    }
+    return line;
+  }
+
+  function basesSummary(bases) {
+    var behind = bases.filter(function (entry) {
+      return entry.warn;
+    }).length;
+    var paused = bases.filter(function (entry) {
+      return entry.paused;
+    }).length;
+    var text = bases.length + (bases.length === 1 ? " base" : " bases");
+    if (behind > 0) {
+      text += " · " + behind + " behind";
+    }
+    if (paused > 0) {
+      text += " · " + paused + " paused";
+    }
+    var tone = behind > 0 || paused > 0 ? "bases-summary bases-warn" : "bases-summary muted";
+    return classedText("summary", text, tone);
+  }
+
   function renderBases(bases) {
     var section = document.getElementById("bases");
     clear(section);
     if (bases.length === 0) {
       return;
     }
-    section.appendChild(textEl("h2", "bases"));
-    bases.forEach(function (entry) {
-      var line = el("p");
-      line.className = "base-row";
-      var pillClass = "muted";
-      if (entry.paused) {
-        pillClass = "pill lifecycle-blocked-external";
-      } else if (entry.warn) {
-        pillClass = "pill res-warn";
-      }
-      var pill = classedText("span", entry.text, pillClass);
-      pill.title = entry.text;
-      line.appendChild(pill);
-      var action = entry.paused ? "resume" : "pause";
-      var button = textEl("button", action);
-      button.type = "button";
-      button.addEventListener("click", function () {
-        postBaseAction(entry.repo, action);
-      });
-      line.appendChild(button);
-      if (state.baseStatuses[entry.repo]) {
-        line.appendChild(classedText("span", state.baseStatuses[entry.repo], "ask-status"));
-      }
-      section.appendChild(line);
+    var details = el("details");
+    details.className = "bases-panel";
+    details.open = state.basesOpen;
+    details.addEventListener("toggle", function () {
+      state.basesOpen = details.open;
     });
+    details.appendChild(basesSummary(bases));
+    appendAll(details, bases.map(renderBaseRow));
+    section.appendChild(details);
   }
 
   function render(data, onlyIfChanged) {
@@ -6218,7 +6272,13 @@ realmDoctorLines: [],
     renderSection("sidebar", [sidebarModel(data), view.hash], renderSidebar, onlyIfChanged);
     renderSection(
       "asks",
-      [filtered.asks, filtered.blocked, filtered.parties, filtered.solo_pending],
+      [
+        filtered.asks,
+        filtered.blocked,
+        filtered.parties,
+        filtered.solo_pending,
+        view.kind === "needs-you" && filtered.ready_for_you.length === 0 && filtered.ready_for_review.length === 0,
+      ],
       renderAsks,
       onlyIfChanged
     );
@@ -6244,7 +6304,7 @@ realmDoctorLines: [],
       renderSoloPlayers,
       onlyIfChanged
     );
-    renderSection("memory", [filtered.memory], renderMemory, onlyIfChanged);
+    renderSection("memory", [filtered.memory, state.memoryShowAll], renderMemory, onlyIfChanged);
     renderSection("raids", [filtered.raids], renderRaids, onlyIfChanged);
     renderSection(
       "merge-queues",
@@ -6296,6 +6356,9 @@ realmDoctorLines: [],
   }
 
   function pollBoard() {
+    if (!answered.open) {
+      fetchAnsweredAsks();
+    }
     loadBoard(true);
   }
 
@@ -6314,6 +6377,7 @@ realmDoctorLines: [],
       fetchBoard();
     });
     renderAnsweredAsks();
+    fetchAnsweredAsks();
     fetchBoard();
     fetchResources();
     setInterval(pollBoard, REFRESH_INTERVAL_MS);

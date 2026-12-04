@@ -18,28 +18,12 @@
       </div>
       <nav class="page-nav"><a href="/" aria-current="page">board</a> · <a href="/progress">in progress</a> · <a href="/history">achievements</a></nav>
       <p id="generated-at" class="muted">loading…</p>
-      <div id="filters" class="filters">
-        <label title="Show only PRs in this lifecycle or needing a human.">
-          state
-          <select id="state-filter">
-            <option value="all">all</option>
-            <option value="fixes-main">fixes-main</option>
-            <option value="fixes-flaky">fixes-flaky</option>
-            <option value="needs-ask-answer">needs-ask-answer</option>
-            <option value="needs-human-pr-review">needs-human-pr-review</option>
-            <option value="converging">converging</option>
-            <option value="ready">ready</option>
-            <option value="draft">draft</option>
-            <option value="merged">merged</option>
-          </select>
-        </label>
-      </div>
     </div>
-    <section id="resources" class="header-resources" aria-label="resources"></section>
   </div>
   <div class="bases-row">
     <section id="bases" class="header-bases" aria-label="bases"></section>
     <section id="revive-all" class="header-revive" aria-label="revive"></section>
+    <section id="resources" class="header-resources" aria-label="resources"></section>
   </div>
 </header>
 <main>
@@ -48,16 +32,30 @@
     <p id="sidebar-resources"></p>
   </div>
   <div class="pane">
+    <section id="parties" aria-label="parties"></section>
     <section id="asks" aria-label="asks"></section>
     <section id="ready-for-you" aria-label="ready for you"></section>
     <section id="ready-for-review" aria-label="ready for review"></section>
     <section id="answered-asks" aria-label="answered asks"></section>
     <section id="guild-tasks" aria-label="guild tasks per day"></section>
     <section id="activity-chart" aria-label="tasks done per day"></section>
+    <label title="Show only PRs in this lifecycle or needing a human." id="pr-filter" class="pr-filter">
+      state
+      <select id="state-filter">
+        <option value="all">all</option>
+        <option value="fixes-main">fixes-main</option>
+        <option value="fixes-flaky">fixes-flaky</option>
+        <option value="needs-ask-answer">needs-ask-answer</option>
+        <option value="needs-human-pr-review">needs-human-pr-review</option>
+        <option value="converging">converging</option>
+        <option value="ready">ready</option>
+        <option value="draft">draft</option>
+        <option value="merged">merged</option>
+      </select>
+    </label>
     <section id="merge-queues" aria-label="merge queue"></section>
     <section id="progress" aria-label="task progress"></section>
     <section id="daily-tasks" aria-label="tasks per day"></section>
-    <section id="parties" aria-label="parties"></section>
     <section id="memory" aria-label="memory"></section>
     <section id="adventurers" aria-label="adventurers"></section>
     <section id="health-jobs" aria-label="health jobs"></section>

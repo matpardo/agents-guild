@@ -109,7 +109,7 @@ class WebViewBehaviorTests(unittest.TestCase):
         return _render(_VIEWS_BOARD, hash_value, "merge-queues", "text")
 
     def _hidden(self, hash_value):
-        return set(json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden")))
+        return set(json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden"))) - {"pr-filter"}
 
     def test_party_in_a_raid_sees_the_whole_raid_queue(self):
         text = self._queues("#party/a")
@@ -160,8 +160,8 @@ class WebViewBehaviorTests(unittest.TestCase):
             "progress 4/8 tasks done (50%) x 1/4 y 3/4 active 2 · blocked 3 · queued 4 3 blocked — ci".split(),
         )
 
-    def test_party_without_quests_shows_no_active_quest(self):
-        self.assertEqual(self._progress("#party/c", "text").split(), ["progress", "no", "active", "quest"])
+    def test_party_without_quests_renders_no_progress_section(self):
+        self.assertEqual(self._progress("#party/c", "text"), "")
 
     def test_blocked_group_lists_its_tasks_in_a_tooltip(self):
         self.assertIn('"title": "x/T1, x/T2"', self._progress("#party/a", "tree").replace('":"', '": "'))
@@ -400,6 +400,21 @@ class WebViewBehaviorTests(unittest.TestCase):
             self._hidden("#party/a"),
             _PANE_IDS - {"asks", "merge-queues", "progress", "daily-tasks", "parties", "memory"},
         )
+
+    def test_state_filter_shows_only_in_views_with_pr_lists(self):
+        for hash_value, hidden in (
+            ("", True),
+            ("#activity", True),
+            ("#ideas", True),
+            ("#overview", True),
+            ("#party/a", False),
+            ("#raid/r", False),
+            ("#adventurers", False),
+            ("#quests", False),
+        ):
+            with self.subTest(hash=hash_value):
+                ids = json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden"))
+                self.assertEqual("pr-filter" in ids, hidden)
 
     def test_other_views_hide_their_complement(self):
         shown = {

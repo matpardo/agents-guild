@@ -240,9 +240,9 @@ class MergeQueuePageTests(MergeQueueTestCase):
         self.html = (_WEB_DIR / "index.html").read_text()
         self.css = (_WEB_DIR / "app.css").read_text()
 
-    def test_page_has_a_merge_queue_section_above_the_parties(self):
+    def test_page_has_a_merge_queue_section_right_after_the_party_cards(self):
         self.assertIn('id="merge-queues"', self.html)
-        self.assertLess(self.html.index('id="merge-queues"'), self.html.index('id="parties"'))
+        self.assertLess(self.html.index('id="parties"'), self.html.index('id="merge-queues"'))
 
     def test_page_renders_the_queue_with_lifecycle_pills_and_links(self):
         self.assertIn("function renderMergeQueues", self.js)

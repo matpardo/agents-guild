@@ -940,7 +940,10 @@ class WebBasesBehaviorTests(unittest.TestCase):
 
     def _pills(self, bases):
         tree = self._tree(bases)
-        return [(line["children"][0]["className"], line["children"][0]["text"]) for line in tree["children"][1:]]
+        return [
+            (line["children"][0]["className"], line["children"][0]["text"])
+            for line in tree["children"][0]["children"][1:]
+        ]
 
     def test_behind_repo_shows_a_warning_pill_and_up_to_date_stays_quiet(self):
         bases = [
@@ -990,11 +993,31 @@ class WebBasesBehaviorTests(unittest.TestCase):
                 "text": "o/b: paused",
             },
         ]
-        lines = self._tree(bases)["children"][1:]
+        lines = self._tree(bases)["children"][0]["children"][1:]
         self.assertEqual(
             [(line["children"][0]["className"], line["children"][1]["text"]) for line in lines],
             [("muted", "pause"), ("pill lifecycle-blocked-external", "resume")],
         )
+
+    def test_bases_collapse_to_a_summary_line_over_a_details_list(self):
+        bases = [
+            {"repo": "o/a", "paused": False, "warn": True, "text": "o/a main: 2 behind"},
+            {"repo": "o/b", "paused": False, "warn": False, "text": "o/b main: up to date"},
+            {"repo": "o/c", "paused": False, "warn": False, "text": "o/c main: up to date"},
+        ]
+        details = self._tree(bases)["children"][0]
+        self.assertEqual(details["tag"], "details")
+        self.assertFalse(details["open"])
+        self.assertEqual(details["children"][0]["tag"], "summary")
+        self.assertEqual(details["children"][0]["text"], "3 bases · 1 behind")
+        self.assertIn("bases-warn", details["children"][0]["className"])
+        self.assertEqual(len(details["children"]), 4)
+
+    def test_all_fine_summary_is_muted_without_a_behind_count(self):
+        bases = [{"repo": "o/b", "paused": False, "warn": False, "text": "o/b main: up to date"}]
+        summary = self._tree(bases)["children"][0]["children"][0]
+        self.assertEqual(summary["text"], "1 base")
+        self.assertIn("muted", summary["className"])
 
     def test_no_bases_renders_nothing(self):
         self.assertEqual(self._tree([])["children"], [])
@@ -1420,6 +1443,36 @@ class WebMemoryBehaviorTests(unittest.TestCase):
         items = [{"id": "a/1", "party": "a", "text": "plain", "flagged": False}]
         out = self._rendered(items, "all")
         self.assertNotIn("flagged", out)
+
+    def _many(self, count):
+        return [{"id": "a/%d" % n, "party": "a", "text": "note %d" % n, "flagged": False} for n in range(1, count + 1)]
+
+    def _shown(self, text):
+        return [n for n in range(1, 6) if "note %d" % n in text]
+
+    def test_party_memory_shows_the_newest_three_with_a_show_all_toggle(self):
+        out = self._rendered(self._many(5), "a")
+        self.assertEqual(self._shown(out), [3, 4, 5])
+        self.assertIn("show all 5", out)
+
+    def test_show_all_reveals_the_rest_and_survives_a_poll(self):
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": dict(_BOARD, memory=self._many(5)),
+            "hash": "#party/a",
+            "outId": "memory",
+            "mode": "text",
+            "actions": [{"click": "show all 5"}],
+            "steps": ["poll"],
+        }
+        out = node_harness.request(_HARNESS_NAME, request)
+        self.assertEqual(self._shown(out), [1, 2, 3, 4, 5])
+        self.assertIn("show fewer", out)
+
+    def test_three_items_or_fewer_have_no_toggle(self):
+        out = self._rendered(self._many(3), "a")
+        self.assertEqual(self._shown(out), [1, 2, 3])
+        self.assertNotIn("show all", out)
 
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
@@ -1908,8 +1961,8 @@ class WebReadyForYouBehaviorTests(unittest.TestCase):
         )
         self.assertIn("T o/r#1", text)
 
-    def test_empty_state(self):
-        self.assertEqual(self._text([], "all", "all", "text"), "ready for you nothing is ready for you")
+    def test_empty_section_renders_nothing(self):
+        self.assertEqual(self._text([], "all", "all", "text"), "")
 
     def test_review_first_pill_and_notes(self):
         text = self._text(self._ITEMS, "all", "all", "text")
@@ -1996,8 +2049,7 @@ class WebReadyForReviewBehaviorTests(unittest.TestCase):
     @unittest.skipIf(shutil.which("node") is None, "node not installed")
     def test_empty_text(self):
         text = self._text("ready-for-review", "all", "all", [])
-        self.assertIn("ready for review (0)", text)
-        self.assertIn("no Ready PR waits for review", text)
+        self.assertEqual(text, "")
 
     @unittest.skipIf(shutil.which("node") is None, "node not installed")
     def test_party_and_raid_filters(self):
@@ -2067,7 +2119,7 @@ class WebSoloTodoBehaviorTests(unittest.TestCase):
     def test_needs_you_hides_the_pending_item_in_a_party_view(self):
         text = self._text("asks", "a", "all", solo_pending=[self._SOLO_PENDING])
         self.assertNotIn("PR 9 needs a human", text)
-        self.assertIn("nothing needs you", text)
+        self.assertEqual(text, "")
 
 
 _QUEST_BOARD = {
@@ -2846,8 +2898,23 @@ class WebPolishBehaviorTests(unittest.TestCase):
 
     def test_empty_needs_you_keeps_the_empty_text(self):
         text = _render(self._board(asks=[], blocked=[]), "all", "all", "asks", "text")
-        self.assertIn("nothing needs you", text)
-        self.assertNotIn("(0)", text)
+        self.assertEqual(text, "all clear — nothing needs you")
+
+    def test_needs_you_view_shows_only_the_all_clear_line_when_every_inbox_is_empty(self):
+        board = self._board()
+        hash_value = _view_hash("all", "all")
+        self.assertEqual(_render_at(board, hash_value, "asks", "text").strip(), "all clear — nothing needs you")
+        for out_id in ("ready-for-you", "ready-for-review"):
+            with self.subTest(section=out_id):
+                self.assertEqual(_render_at(board, hash_value, out_id, "text"), "")
+
+    def test_all_clear_line_gives_way_when_a_ready_pr_waits(self):
+        item = dict(WebReadyForReviewBehaviorTests._ITEM)
+        board = self._board(ready_for_review=[item])
+        self.assertEqual(_render_at(board, _view_hash("all", "all"), "asks", "text"), "")
+
+    def test_party_view_does_not_show_the_all_clear_line(self):
+        self.assertEqual(_render_at(self._board(), "#party/a", "asks", "text"), "")
 
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
