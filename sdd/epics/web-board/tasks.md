@@ -267,3 +267,13 @@ updated: 2026-11-11
 **Acceptance:**
 - [x] No stored theme renders guild; a stored `dark` renders dark; an unknown value renders guild.
 - [x] The toggle keeps cycling dark, light, guild.
+
+## T33 — Count PRs merged after a quest's snapshot
+
+**Depends on:** T32
+**Status:** [x] done
+
+**What:** a completed quest card on the achievements page lists the PRs frozen in its snapshot plus the quest's tracked PRs that the event log shows merged later. A PR merged on GitHub but not yet synced when the quest closed is no longer left out.
+
+**Acceptance:**
+- [x] A PR of the quest merged after `quest.done` appears in the card's PR list; PRs of other quests do not.

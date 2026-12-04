@@ -171,6 +171,17 @@ class CompletedQuestTests(HistoryTestCase):
         self.assertEqual(quest["duration_seconds"], 50 * 3600)
         self.assertEqual(quest["median_answer_seconds"], 600.0)
 
+    def test_snapshot_quest_adds_its_prs_merged_after_the_snapshot(self):
+        self._pr_tracked(1, "acme/app", 1, "alpha", "acme", "q1", "T01")
+        self._pr_tracked(2, "acme/app", 2, "alpha", "acme", "q1", "T02")
+        self._pr_tracked(2, "acme/app", 3, "alpha", "acme", "other", "T01")
+        self._pr_merged(3, "acme/app", 1)
+        self._quest_done(50, "q1", "alpha", "acme", self._snapshot("q1", "alpha", "acme", 0, 50))
+        self._pr_merged(51, "acme/app", 2)
+        self._pr_merged(51, "acme/app", 3)
+        quest = self._model()["quests"][0]
+        self.assertEqual(quest["prs_merged"], ["acme/app#1", "acme/app#2"])
+
     def test_quests_are_newest_created_first(self):
         for slug, started, done in (("old", 1, 90), ("new", 50, 60), ("mid", 20, 30)):
             self._quest_done(done, slug, "alpha", "acme", self._snapshot(slug, "alpha", "acme", started, done))
