@@ -109,7 +109,7 @@ class WebViewBehaviorTests(unittest.TestCase):
         return _render(_VIEWS_BOARD, hash_value, "merge-queues", "text")
 
     def _hidden(self, hash_value):
-        return set(json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden"))) - {"pr-filter"}
+        return set(json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden"))) - {"pr-filter", "state-screen"}
 
     def test_party_in_a_raid_sees_the_whole_raid_queue(self):
         text = self._queues("#party/a")

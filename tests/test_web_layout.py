@@ -46,7 +46,7 @@ class BoardLayoutTests(unittest.TestCase):
         )
 
     def test_sidebar_sits_beside_the_pane(self):
-        main = re.search(r"<main>(.*?)</main>", self.html, re.DOTALL).group(1)
+        main = re.search(r'<main id="board-main" hidden>(.*?)</main>', self.html, re.DOTALL).group(1)
         self.assertLess(main.index('<nav id="sidebar"'), main.index('<div class="pane">'))
 
     def test_state_filter_sits_in_the_pane_and_resources_in_the_header(self):

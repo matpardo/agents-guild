@@ -2930,8 +2930,44 @@ class WebBoardErrorTests(unittest.TestCase):
         }
         return node_harness.request(_HARNESS_NAME, request)
 
-    def test_forbidden_board_tells_to_reopen_the_url(self):
-        self.assertIn("session token missing", self._generated_at(403))
+    def _screen(self, mode, **extra):
+        request = {
+            "src": str(_APP_JS_PATH),
+            "data": _BOARD,
+            "hash": _view_hash("all", "all"),
+            "outId": "state-screen",
+            "mode": mode,
+        }
+        return node_harness.request(_HARNESS_NAME, dict(request, **extra))
+
+    def test_no_token_shows_only_the_session_link_message(self):
+        self.assertEqual(
+            self._screen("text", token=""),
+            "This board needs its session link. Run `guild web` and open the URL it prints (it ends in #t=…).",
+        )
+        hidden = json.loads(self._screen("hidden", token=""))
+        self.assertIn("board-main", hidden)
+        self.assertIn("bases-row", hidden)
+        self.assertNotIn("state-screen", hidden)
+
+    def test_forbidden_board_says_the_link_is_out_of_date(self):
+        text = self._screen("text", boardStatus=403, token="bad")
+        self.assertIn("out of date", text)
+        self.assertIn("Run `guild web` and open the URL it prints", text)
+        self.assertIn("board-main", json.loads(self._screen("hidden", boardStatus=403, token="bad")))
+
+    def test_first_load_shows_only_the_loading_line(self):
+        self.assertEqual(self._screen("text", boardPending=True, token="t"), "loading…")
+        hidden = json.loads(self._screen("hidden", boardPending=True, token="t"))
+        self.assertIn("board-main", hidden)
+        self.assertNotIn("state-screen", hidden)
+
+    def test_valid_board_leaves_the_state_screen(self):
+        self.assertEqual(self._screen("text", token="t"), "")
+        hidden = json.loads(self._screen("hidden", token="t"))
+        self.assertIn("state-screen", hidden)
+        self.assertNotIn("board-main", hidden)
+        self.assertNotIn("bases-row", hidden)
 
     def test_other_board_failure_shows_the_status(self):
         self.assertEqual(self._generated_at(500), "board unavailable (500)")

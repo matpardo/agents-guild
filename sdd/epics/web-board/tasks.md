@@ -338,3 +338,16 @@ updated: 2026-11-11
 - [x] `Other…` reveals the field and posts the typed text.
 - [x] The recommended tag marks only an option the recommendation contains.
 - [x] The choice and the typed text survive a re-render.
+
+## T39 — Clear session-link and loading states
+
+**Depends on:** T38
+**Status:** [x] done
+
+**What:** the board, history and progress pages show one blocking message instead of a broken skeleton when the session token is missing (`This board needs its session link. Run `guild web` and open the URL it prints (it ends in #t=…).`) or the API answers 403 (same text saying the link is out of date). The board layout stays hidden until the first load succeeds, showing only a muted `loading…` line. A `#t=<token>` pasted into an already open board tab is read on `hashchange`, stored, and reloads the board and resources.
+
+**Acceptance:**
+- [x] No token shows only the blocking message and hides the board layout.
+- [x] A 403 from the board shows the out-of-date wording.
+- [x] During the first load only the `loading…` line shows.
+- [x] A hashchange to `#t=<token>` stores the token and fetches the board with it.

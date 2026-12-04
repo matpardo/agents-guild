@@ -17,16 +17,17 @@
         <button id="theme-toggle" class="theme-toggle" type="button"></button>
       </div>
       <nav class="page-nav"><a href="/" aria-current="page">board</a> · <a href="/progress">in progress</a> · <a href="/history">achievements</a></nav>
-      <p id="generated-at" class="muted">loading…</p>
+      <p id="generated-at" class="muted"></p>
     </div>
   </div>
-  <div class="bases-row">
+  <div id="bases-row" class="bases-row" hidden>
     <section id="bases" class="header-bases" aria-label="bases"></section>
     <section id="revive-all" class="header-revive" aria-label="revive"></section>
     <section id="resources" class="header-resources" aria-label="resources"></section>
   </div>
 </header>
-<main>
+<section id="state-screen" class="state-screen muted">loading…</section>
+<main id="board-main" hidden>
   <div class="sidebar-column">
     <nav id="sidebar" aria-label="views"></nav>
     <p id="sidebar-resources"></p>

@@ -977,7 +977,7 @@ guild web [--port <n>]
 guild web: http://127.0.0.1:<port>/#t=<token>
 ```
 
-- `--port` defaults to 8765. `--port 0` lets the OS pick a free port. It always prints the real resolved URL before serving, with the session token in the fragment (never sent to the server). Open that exact URL.
+- `--port` defaults to 8765. `--port 0` lets the OS pick a free port. It always prints the real resolved URL before serving, with the session token in the fragment (never sent to the server). Open that exact URL. Without the token, or with an old one, the board shows one message asking for the session link instead of the board; pasting the URL with `#t=<token>` into the same tab loads it without a reload.
 - The server serves the page files it loaded at start, so restart `guild web` after updating guild.
 - Every feature works in both the CLI and the web. A web write runs the same `guild/commands` function as the CLI, as the human actor.
 - While it runs, it is also the ticker of the [background jobs](#background-jobs).

@@ -173,19 +173,40 @@
     node.appendChild(table(model.active_quests, Date.now()));
   }
 
+  var SESSION_LINK_HELP = "Run `guild web` and open the URL it prints (it ends in #t=…).";
+
+  function showBlocked(lead) {
+    var screen = document.getElementById("state-screen");
+    screen.textContent = lead + " " + SESSION_LINK_HELP;
+    screen.hidden = false;
+    document.getElementById("page-main").hidden = true;
+  }
+
   function showError(message) {
     document.getElementById("generated-at").textContent = message;
   }
 
   function load() {
+    if (sessionToken === null) {
+      showBlocked("This page needs its session link.");
+      return;
+    }
     fetch(HISTORY_URL, { cache: "no-store", headers: { "X-Guild-Token": sessionToken } })
       .then(function (response) {
+        if (response.status === 403) {
+          showBlocked("This page's session link is out of date.");
+          return null;
+        }
         if (!response.ok) {
           throw new Error("progress request failed: " + response.status);
         }
         return response.json();
       })
-      .then(render)
+      .then(function (model) {
+        if (model !== null) {
+          render(model);
+        }
+      })
       .catch(function (error) {
         showError(error.message);
       });

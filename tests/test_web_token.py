@@ -28,6 +28,12 @@ class WebTokenBehaviorTests(unittest.TestCase):
         self.assertEqual(result["replaced"], [])
         self.assertEqual(set(result["getHeaders"]), {"kept"})
 
+    def test_token_pasted_after_load_is_stored_and_fetches_the_board(self):
+        request = {"src": str(_WEB_DIR / "app.js"), "hash": "", "stored": None, "then": "#t=abc"}
+        result = node_harness.request(_HARNESS_NAME, request)
+        self.assertEqual(result["saved"], {"guild-token": "abc"})
+        self.assertEqual(set(result["getHeaders"]), {"abc"})
+
     def test_view_fragment_is_not_taken_for_a_token(self):
         result = self._load("app.js", "#party/alpha", "kept")
         self.assertEqual(result["saved"], {})

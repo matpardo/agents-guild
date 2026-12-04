@@ -1817,3 +1817,16 @@ details.party > summary > .row-menu {
 .queue-entry-head {
   align-items: baseline;
 }
+
+.state-screen {
+  max-width: 36rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.state-screen[hidden],
+main[hidden],
+.bases-row[hidden] {
+  display: none;
+}

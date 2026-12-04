@@ -62,7 +62,7 @@ async function changeField(out, key, value) {
   await tick();
   await tick();
 }
-async function render({ src, data, hash, outId, mode, responses, open, click, change, actions, steps, token, boardStatus, theme }) {
+async function render({ src, data, hash, outId, mode, responses, open, click, change, actions, steps, token, boardStatus, boardPending, theme }) {
   byId = {};
   const doc = {
     getElementById: (id) => (byId[id] = byId[id] || mk(id.endsWith("-filter") ? "select" : id === "theme-toggle" ? "button" : "div")),
@@ -75,9 +75,9 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
   const posts = [];
   let storedTheme = null;
   const ctx = { document: doc, window: {}, SVGLength: { SVG_LENGTHTYPE_PX }, location: { hash }, addEventListener(n, f) { ctx.hashchange = f; }, console, Blob: class { constructor(parts) { this.text = parts[0]; } }, ClipboardItem: class { constructor(items) { this.items = items; } },
-    navigator: { clipboard: { write: (items) => { clipboardWrites.push(items[0].items); return Promise.resolve(); } } }, setInterval(f) { intervals.push(f); }, setTimeout() {}, sessionStorage: { getItem: () => token || null },
+    navigator: { clipboard: { write: (items) => { clipboardWrites.push(items[0].items); return Promise.resolve(); } } }, setInterval(f) { intervals.push(f); }, setTimeout() {}, sessionStorage: { getItem: () => (token === undefined ? "t" : token || null) },
     localStorage: { getItem: () => theme || null, setItem: (k, v) => { storedTheme = k + "=" + v; } },
-    fetch: (url, options) => { if (options && options.method === "POST") posts.push([url, JSON.parse(options.body)]); return Promise.resolve({ ok: !(url === "/api/board" && boardStatus), status: url === "/api/board" && boardStatus ? boardStatus : 200, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? (boardStatus ? { error: "forbidden" } : data) : { token: "t" }) }); } };
+    fetch: (url, options) => { if (boardPending && url === "/api/board") return new Promise(() => {}); if (options && options.method === "POST") posts.push([url, JSON.parse(options.body)]); return Promise.resolve({ ok: !(url === "/api/board" && boardStatus), status: url === "/api/board" && boardStatus ? boardStatus : 200, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? (boardStatus ? { error: "forbidden" } : data) : { token: "t" }) }); } };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
