@@ -8,31 +8,13 @@ import sys
 import threading
 from http import server as http_server
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
-from guild import ask_detail, context, db, due_jobs, origin, paths, timeutil, tmux_windows
-from guild.commands import adventurer as adventurer_commands
-from guild.commands import ask as ask_commands
-from guild.commands import base_pause as base_pause_commands
+from guild import ask_detail, due_jobs
 from guild.commands import board as board_commands
-from guild.commands import compact as compact_commands
-from guild.commands import dungeon as dungeon_commands
-from guild.commands import handoff as handoff_commands
-from guild.commands import history as history_commands
-from guild.commands import idea as idea_commands
-from guild.commands import memory as memory_commands
-from guild.commands import notice as notice_commands
-from guild.commands import party as party_commands
-from guild.commands import pr as pr_commands
-from guild.commands import quest as quest_commands
-from guild.commands import raid_pause as raid_pause_commands
-from guild.commands import realm as realm_commands
-from guild.commands import resources as resources_commands
-from guild.commands import revive as revive_commands
-from guild.commands import task as task_commands
+from guild.commands import web_actions
 from guild.errors import GuildError
 from guild.realm import hub as realm_hub
-from guild.resources import report as resources_report
 
 _DUE_JOBS_TICK_SECONDS = 60
 _WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -92,7 +74,6 @@ _ASK_DETAIL_RE = re.compile(r"^/api/asks/(\d+)$")
 _API_GET_PATHS = ("/api/board", _ANSWERED_ASKS_PATH, "/api/history", "/api/resources")
 _ASK_ID_RE = re.compile(r"^[1-9][0-9]{0,17}$")
 _JSON_CONTENT_TYPE = "application/json; charset=utf-8"
-_RESOURCES_SINCE = "1d"
 
 _SECURITY_HEADERS = (
     (
@@ -103,418 +84,6 @@ _SECURITY_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
 )
-
-
-def _board_context():
-    conn = db.connect(paths.db_path())
-    return context.RunContext(
-        conn,
-        None,
-        None,
-        timeutil.utcnow(),
-        None,
-        paths.claude_sessions_dir(),
-        paths.projects_config_dir(),
-        paths.state_dir(),
-    )
-
-
-def _action_context():
-    conn = db.connect(paths.db_path())
-    return context.RunContext(
-        conn,
-        None,
-        Path.cwd(),
-        timeutil.utcnow(),
-        origin.current_origin(),
-        paths.claude_sessions_dir(),
-        paths.projects_config_dir(),
-        paths.state_dir(),
-    )
-
-
-def _history_model(query):
-    params = parse_qs(query)
-
-    def build(ctx):
-        return history_commands.build_model(
-            ctx.conn,
-            ctx.now,
-            _first_param(params, "party"),
-            _first_param(params, "raid"),
-            _first_param(params, "project"),
-            ctx.projects_dir,
-        )
-
-    return build
-
-
-def _resources_model(query):
-    params = parse_qs(query)
-    since = _first_param(params, "since") or _RESOURCES_SINCE
-
-    def build(ctx):
-        return resources_report.build_model(ctx.conn, ctx.now, _first_param(params, "project"), since, ctx.projects_dir)
-
-    return build
-
-
-def _answered_asks_model(query):
-    page_text = _first_param(parse_qs(query), "page")
-
-    def build(ctx):
-        if page_text is None:
-            return board_commands.answered_asks_model(ctx.conn, 1)
-        if not page_text.isdigit():
-            raise GuildError("page must be a positive integer", 1)
-        return board_commands.answered_asks_model(ctx.conn, int(page_text))
-
-    return build
-
-
-def _first_param(params, name):
-    values = params.get(name)
-    if not values:
-        return None
-    return values[0]
-
-
-def _run_ask_action(action, ask_id, payload):
-    ctx = _action_context()
-    try:
-        if action == "answer":
-            return ask_commands.answer(ctx, ask_id, payload["answer"])
-        return ask_commands.dismiss(ctx, ask_id)
-    finally:
-        ctx.conn.close()
-
-
-def _run_notice_action(action, notice_id):
-    ctx = _action_context()
-    try:
-        if action == "seen":
-            return notice_commands.mark_seen(ctx, notice_id)
-        return notice_commands.mark_unseen(ctx, notice_id)
-    finally:
-        ctx.conn.close()
-
-
-def _run_seen_all():
-    ctx = _action_context()
-    try:
-        return notice_commands.mark_all_seen(ctx)
-    finally:
-        ctx.conn.close()
-
-
-def _run_notice_create(payload):
-    ctx = _action_context()
-    try:
-        return notice_commands.create(ctx, payload["text"], payload["to"], payload["ttl"], None)
-    finally:
-        ctx.conn.close()
-
-
-_IDEA_TEXT_KEYS = ("title", "description", "requester", "deadline", "project")
-
-
-def _run_idea_create(payload):
-    ctx = _action_context()
-    try:
-        return idea_commands.add(
-            ctx,
-            payload["title"],
-            payload["description"],
-            payload.get("requester"),
-            payload.get("deadline"),
-            payload.get("project"),
-        )
-    finally:
-        ctx.conn.close()
-
-
-def _idea_export_file(prefix):
-    directory = paths.ensure_private_dir(paths.idea_exports_dir())
-    return str(directory / "{}-{}.md".format(prefix, secrets.token_hex(4)))
-
-
-def _run_idea_export(payload):
-    ctx = _action_context()
-    try:
-        return idea_commands.export_ids(ctx, payload["ids"], payload["destination"], _idea_export_file("ideas"))
-    finally:
-        ctx.conn.close()
-
-
-def _run_idea_export_project(payload):
-    ctx = _action_context()
-    try:
-        return idea_commands.export_project(ctx, payload["project"], payload["destination"], _idea_export_file("ideas"))
-    finally:
-        ctx.conn.close()
-
-
-def _run_idea_import(payload):
-    ctx = _action_context()
-    try:
-        return idea_commands.import_text(ctx, payload["text"], _idea_export_file("receipt"), payload.get("project"))
-    finally:
-        ctx.conn.close()
-
-
-def _run_idea_confirm_export(payload):
-    ctx = _action_context()
-    try:
-        return idea_commands.confirm_export_text(ctx, payload["text"])
-    finally:
-        ctx.conn.close()
-
-
-def _run_idea_action(action, idea_id, payload):
-    ctx = _action_context()
-    try:
-        if action == "delete":
-            return idea_commands.delete(ctx, idea_id)
-        if action == "unexport":
-            return idea_commands.unexport(ctx, idea_id)
-        if action == "link" and "adventurer" in payload:
-            return idea_commands.link_for_adventurer(ctx, idea_id, payload["adventurer"])
-        if action == "unlink" and "adventurer" in payload:
-            return idea_commands.unlink_for_adventurer(ctx, idea_id, payload["adventurer"])
-        if action == "link":
-            return idea_commands.link_for_party(ctx, idea_id, payload["party"])
-        if action == "unlink":
-            return idea_commands.unlink_for_party(ctx, idea_id, payload["party"])
-        fields = {key: payload[key] for key in _IDEA_TEXT_KEYS if key in payload}
-        return idea_commands.edit(ctx, idea_id, fields)
-    finally:
-        ctx.conn.close()
-
-
-def _run_quest_create(payload):
-    ctx = _action_context()
-    try:
-        return quest_commands.add_open(
-            ctx, payload["project"], payload["slug"], payload["title"], payload["epic"], payload["tasks"]
-        )
-    finally:
-        ctx.conn.close()
-
-
-def _run_quest_action(action, slug, payload):
-    ctx = _action_context()
-    try:
-        if action == "take":
-            return quest_commands.take_for_party(ctx, slug, payload["party"])
-        return quest_commands.release_for_owner(ctx, slug)
-    finally:
-        ctx.conn.close()
-
-
-def _run_quest_order(slug, payload):
-    ctx = _action_context()
-    try:
-        return quest_commands.order_for_owner(ctx, slug, payload["after"])
-    finally:
-        ctx.conn.close()
-
-
-def _run_dungeon_add(payload):
-    ctx = _action_context()
-    try:
-        return dungeon_commands.add(
-            ctx, payload["slug"], payload["title"], payload["goal"], payload["done_when"], payload["project"]
-        )
-    finally:
-        ctx.conn.close()
-
-
-def _run_dungeon_action(action, slug, payload):
-    ctx = _action_context()
-    try:
-        if action == "link":
-            return dungeon_commands.link(ctx, slug, payload["ref"], payload["note"])
-        if action == "unlink":
-            return dungeon_commands.unlink(ctx, slug, payload["ref"])
-        if action == "set-item":
-            return dungeon_commands.set_item(ctx, slug, payload["ref"], payload["state"])
-        return dungeon_commands.clear(ctx, slug, payload["force"])
-    finally:
-        ctx.conn.close()
-
-
-def _run_adventurer_dismiss(adventurer_id):
-    ctx = _action_context()
-    try:
-        return adventurer_commands.dismiss(ctx, adventurer_id)
-    finally:
-        ctx.conn.close()
-
-
-def _run_revive(party_names, adventurer_ids, select_all, starred_only):
-    ctx = _action_context()
-    try:
-        return revive_commands.run(
-            ctx,
-            party_names,
-            adventurer_ids,
-            select_all,
-            starred_only,
-            False,
-            paths.claude_projects_dir(),
-            tmux_windows.Tmux(),
-            None,
-        )
-    finally:
-        ctx.conn.close()
-
-
-def _run_base_action(action, repo):
-    ctx = _action_context()
-    try:
-        if action == "pause":
-            return base_pause_commands.pause(ctx, repo)
-        return base_pause_commands.resume(ctx, repo)
-    finally:
-        ctx.conn.close()
-
-
-def _run_raid_action(action, raid_name):
-    ctx = _action_context()
-    try:
-        if action == "pause":
-            return raid_pause_commands.pause(ctx, raid_name)
-        return raid_pause_commands.resume(ctx, raid_name)
-    finally:
-        ctx.conn.close()
-
-
-def _run_memory_action(party, seq):
-    ctx = _action_context()
-    try:
-        return memory_commands.rm(ctx, "{}/{}".format(party, seq))
-    finally:
-        ctx.conn.close()
-
-
-def _run_party_handoff_action(party):
-    ctx = _action_context()
-    try:
-        return handoff_commands.run_for_party(ctx, party)
-    finally:
-        ctx.conn.close()
-
-
-def _run_party_goal_action(party, payload):
-    ctx = _action_context()
-    try:
-        return party_commands.set_goal(ctx, party, payload.get("goal"), payload.get("done_when"))
-    finally:
-        ctx.conn.close()
-
-
-def _run_party_star_action(action, party):
-    ctx = _action_context()
-    try:
-        if action == "star":
-            return party_commands.star(ctx, party)
-        return party_commands.unstar(ctx, party)
-    finally:
-        ctx.conn.close()
-
-
-def _run_party_park_action(action, party, payload):
-    ctx = _action_context()
-    try:
-        if action == "park":
-            return party_commands.park(ctx, party, payload["reason"])
-        return party_commands.unpark(ctx, party)
-    finally:
-        ctx.conn.close()
-
-
-def _run_compact():
-    ctx = _action_context()
-    try:
-        return compact_commands.run(ctx, False)
-    finally:
-        ctx.conn.close()
-
-
-def _run_resources_collect():
-    ctx = _action_context()
-    try:
-        return resources_commands.run_collect(ctx)
-    finally:
-        ctx.conn.close()
-
-
-def _run_realm_refresh():
-    ctx = _action_context()
-    try:
-        return realm_commands.realm_status_model(ctx)
-    finally:
-        ctx.conn.close()
-
-
-def _run_realm_doctor():
-    ctx = _action_context()
-    try:
-        lines = realm_commands.doctor_lines(ctx)
-    finally:
-        ctx.conn.close()
-    return {
-        "ok": all(passed for passed, _ in lines),
-        "lines": [{"passed": passed, "text": text} for passed, text in lines],
-    }
-
-
-def _run_realm_inbox_refresh():
-    ctx = _action_context()
-    try:
-        return realm_commands.inbox_model(ctx, None)
-    finally:
-        ctx.conn.close()
-
-
-def _run_realm_inbox_action(action, file_id):
-    if action == "fetch":
-        return realm_commands.fetch(file_id, str(paths.realm_files_dir()), None)
-    return {"message": realm_commands.drop(file_id, None)}
-
-
-def _run_task_move_action(quest, tid, payload):
-    ctx = _action_context()
-    try:
-        return task_commands.move_for_owner(ctx, quest, tid, payload["to"])
-    finally:
-        ctx.conn.close()
-
-
-def _run_task_discard_action(action, quest, tid, payload):
-    ctx = _action_context()
-    try:
-        if action == "discard":
-            return task_commands.discard_for_owner(ctx, quest, tid, payload["reason"], payload["force"])
-        return task_commands.restore_for_owner(ctx, quest, tid)
-    finally:
-        ctx.conn.close()
-
-
-def _run_pr_action(action, ref, payload):
-    ctx = _action_context()
-    try:
-        if action == "block":
-            return pr_commands.block_external(ctx, ref, payload["reason"])
-        if action == "relink":
-            return pr_commands.relink_as_human(ctx, ref, payload.get("task"), payload.get("card"))
-        if action == "untrack":
-            return pr_commands.untrack_as_human(ctx, ref)
-        if action == "ack":
-            return pr_commands.ack_comments(ctx, ref)
-        return pr_commands.unblock_external(ctx, ref)
-    finally:
-        ctx.conn.close()
 
 
 class _RequestRejected(Exception):
@@ -608,7 +177,7 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         for key in required:
             if not isinstance(payload.get(key), str):
                 raise _RequestRejected(400, "{} must be a string".format(key))
-        for key in _IDEA_TEXT_KEYS:
+        for key in web_actions.IDEA_TEXT_KEYS:
             if key in payload and not isinstance(payload[key], str) and payload[key] is not None:
                 raise _RequestRejected(400, "{} must be a string or null".format(key))
 
@@ -722,132 +291,145 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             ask_id, action = ask_match.groups()
             if not _ASK_ID_RE.match(ask_id):
                 return self._not_found()
-            return self._post_action(action, lambda payload: _run_ask_action(action, int(ask_id), payload))
+            return self._post_action(action, lambda payload: web_actions.run_ask_action(action, int(ask_id), payload))
         pr_match = _PR_ACTION_RE.match(path)
         if pr_match is not None:
             repo, number, action = pr_match.groups()
             ref = "{}#{}".format(repo, number)
-            return self._post_action(action, lambda payload: _run_pr_action(action, ref, payload))
+            return self._post_action(action, lambda payload: web_actions.run_pr_action(action, ref, payload))
         base_match = _BASE_ACTION_RE.match(path)
         if base_match is not None:
             repo, action = base_match.groups()
-            return self._post_action(action, lambda payload: _run_base_action(action, repo))
+            return self._post_action(action, lambda payload: web_actions.run_base_action(action, repo))
         raid_match = _RAID_ACTION_RE.match(path)
         if raid_match is not None:
             raid_name, action = raid_match.groups()
-            return self._post_action(action, lambda payload: _run_raid_action(action, raid_name))
+            return self._post_action(action, lambda payload: web_actions.run_raid_action(action, raid_name))
         if path == _NOTICE_CREATE_PATH:
-            return self._post_action("create", _run_notice_create)
+            return self._post_action("create", web_actions.run_notice_create)
         if path == _IDEA_CREATE_PATH:
-            return self._post_action("create-idea", _run_idea_create)
+            return self._post_action("create-idea", web_actions.run_idea_create)
         if path == _IDEA_EXPORT_PATH:
-            return self._post_action("export-idea", _run_idea_export)
+            return self._post_action("export-idea", web_actions.run_idea_export)
         if path == _IDEA_EXPORT_PROJECT_PATH:
-            return self._post_action("export-project-idea", _run_idea_export_project)
+            return self._post_action("export-project-idea", web_actions.run_idea_export_project)
         if path == _IDEA_IMPORT_PATH:
-            return self._post_action("import-idea", _run_idea_import)
+            return self._post_action("import-idea", web_actions.run_idea_import)
         if path == _IDEA_CONFIRM_EXPORT_PATH:
-            return self._post_action("confirm-export-idea", _run_idea_confirm_export)
+            return self._post_action("confirm-export-idea", web_actions.run_idea_confirm_export)
         idea_match = _IDEA_ACTION_RE.match(path)
         if idea_match is not None:
             idea_id, action = idea_match.groups()
             if not _ASK_ID_RE.match(idea_id):
                 return self._not_found()
             post_action = action + "-idea"
-            return self._post_action(post_action, lambda payload: _run_idea_action(action, int(idea_id), payload))
+            return self._post_action(
+                post_action, lambda payload: web_actions.run_idea_action(action, int(idea_id), payload)
+            )
         if path == _QUEST_CREATE_PATH:
-            return self._post_action("create-quest", _run_quest_create)
+            return self._post_action("create-quest", web_actions.run_quest_create)
         quest_match = _QUEST_ACTION_RE.match(path)
         if quest_match is not None:
             slug, action = quest_match.groups()
-            return self._post_action(action + "-quest", lambda payload: _run_quest_action(action, slug, payload))
+            return self._post_action(
+                action + "-quest", lambda payload: web_actions.run_quest_action(action, slug, payload)
+            )
         order_match = _QUEST_ORDER_RE.match(path)
         if order_match is not None:
             slug = order_match.group(1)
-            return self._post_action("order-quest", lambda payload: _run_quest_order(slug, payload))
+            return self._post_action("order-quest", lambda payload: web_actions.run_quest_order(slug, payload))
         if path == _DUNGEON_CREATE_PATH:
-            return self._post_action("add-dungeon", _run_dungeon_add)
+            return self._post_action("add-dungeon", web_actions.run_dungeon_add)
         dungeon_match = _DUNGEON_ACTION_RE.match(path)
         if dungeon_match is not None:
             slug, action = dungeon_match.groups()
-            return self._post_action(action + "-dungeon", lambda payload: _run_dungeon_action(action, slug, payload))
+            return self._post_action(
+                action + "-dungeon", lambda payload: web_actions.run_dungeon_action(action, slug, payload)
+            )
         adventurer_match = _ADVENTURER_DISMISS_RE.match(path)
         if adventurer_match is not None:
             adventurer_id = adventurer_match.group(1)
             if not _ASK_ID_RE.match(adventurer_id):
                 return self._not_found()
-            return self._post_action("dismiss-adventurer", lambda payload: _run_adventurer_dismiss(int(adventurer_id)))
+            return self._post_action(
+                "dismiss-adventurer", lambda payload: web_actions.run_adventurer_dismiss(int(adventurer_id))
+            )
         if path == _REVIVE_ALL_PATH:
-            return self._post_action("revive-all", lambda payload: _run_revive([], [], True, False))
+            return self._post_action("revive-all", lambda payload: web_actions.run_revive([], [], True, False))
         if path == _REVIVE_STARRED_PATH:
-            return self._post_action("revive-starred", lambda payload: _run_revive([], [], False, True))
+            return self._post_action("revive-starred", lambda payload: web_actions.run_revive([], [], False, True))
         adventurer_revive_match = _ADVENTURER_REVIVE_RE.match(path)
         if adventurer_revive_match is not None:
             adventurer_id = adventurer_revive_match.group(1)
             if not _ASK_ID_RE.match(adventurer_id):
                 return self._not_found()
             return self._post_action(
-                "revive-adventurer", lambda payload: _run_revive([], [int(adventurer_id)], False, False)
+                "revive-adventurer", lambda payload: web_actions.run_revive([], [int(adventurer_id)], False, False)
             )
         party_revive_match = _PARTY_REVIVE_RE.match(path)
         if party_revive_match is not None:
             party = party_revive_match.group(1)
-            return self._post_action("revive-party", lambda payload: _run_revive([party], [], False, False))
+            return self._post_action("revive-party", lambda payload: web_actions.run_revive([party], [], False, False))
         if path == _COMPACT_PATH:
-            return self._post_action("compact", lambda payload: _run_compact())
+            return self._post_action("compact", lambda payload: web_actions.run_compact())
         if path == _RESOURCES_COLLECT_PATH:
-            return self._post_action("resources-collect", lambda payload: _run_resources_collect())
+            return self._post_action("resources-collect", lambda payload: web_actions.run_resources_collect())
         if path == _REALM_REFRESH_PATH:
-            return self._post_payload("realm-refresh", lambda payload: dict(_run_realm_refresh(), ok=True))
+            return self._post_payload("realm-refresh", lambda payload: dict(web_actions.run_realm_refresh(), ok=True))
         if path == _REALM_DOCTOR_PATH:
-            return self._post_payload("realm-doctor", lambda payload: _run_realm_doctor())
+            return self._post_payload("realm-doctor", lambda payload: web_actions.run_realm_doctor())
         if path == _REALM_INBOX_REFRESH_PATH:
-            return self._post_payload("realm-inbox-refresh", lambda payload: dict(_run_realm_inbox_refresh(), ok=True))
+            return self._post_payload(
+                "realm-inbox-refresh", lambda payload: dict(web_actions.run_realm_inbox_refresh(), ok=True)
+            )
         realm_inbox_match = _REALM_INBOX_ACTION_RE.match(path)
         if realm_inbox_match is not None:
             file_id, action = realm_inbox_match.groups()
             if not realm_hub.is_file_id(file_id):
                 return self._not_found()
             return self._post_payload(
-                "realm-inbox-" + action, lambda payload: dict(_run_realm_inbox_action(action, file_id), ok=True)
+                "realm-inbox-" + action,
+                lambda payload: dict(web_actions.run_realm_inbox_action(action, file_id), ok=True),
             )
         if path == _SEEN_ALL_PATH:
-            return self._post_action("seen-all", lambda payload: _run_seen_all())
+            return self._post_action("seen-all", lambda payload: web_actions.run_seen_all())
         memory_match = _MEMORY_ACTION_RE.match(path)
         if memory_match is not None:
             party, seq = memory_match.groups()
-            return self._post_action("rm", lambda payload: _run_memory_action(party, seq))
+            return self._post_action("rm", lambda payload: web_actions.run_memory_action(party, seq))
         party_handoff_match = _PARTY_HANDOFF_RE.match(path)
         if party_handoff_match is not None:
             party = party_handoff_match.group(1)
-            return self._post_action("hand-off", lambda payload: _run_party_handoff_action(party))
+            return self._post_action("hand-off", lambda payload: web_actions.run_party_handoff_action(party))
         party_goal_match = _PARTY_GOAL_RE.match(path)
         if party_goal_match is not None:
             party = party_goal_match.group(1)
-            return self._post_action("set-goal", lambda payload: _run_party_goal_action(party, payload))
+            return self._post_action("set-goal", lambda payload: web_actions.run_party_goal_action(party, payload))
         party_park_match = _PARTY_PARK_RE.match(path)
         if party_park_match is not None:
             party, action = party_park_match.groups()
-            return self._post_action(action, lambda payload: _run_party_park_action(action, party, payload))
+            return self._post_action(action, lambda payload: web_actions.run_party_park_action(action, party, payload))
         party_star_match = _PARTY_STAR_RE.match(path)
         if party_star_match is not None:
             party, action = party_star_match.groups()
-            return self._post_action(action, lambda payload: _run_party_star_action(action, party))
+            return self._post_action(action, lambda payload: web_actions.run_party_star_action(action, party))
         task_move_match = _TASK_MOVE_RE.match(path)
         if task_move_match is not None:
             quest, tid = task_move_match.groups()
-            return self._post_action("move", lambda payload: _run_task_move_action(quest, tid, payload))
+            return self._post_action("move", lambda payload: web_actions.run_task_move_action(quest, tid, payload))
         task_discard_match = _TASK_DISCARD_RE.match(path)
         if task_discard_match is not None:
             quest, tid, action = task_discard_match.groups()
-            return self._post_action(action, lambda payload: _run_task_discard_action(action, quest, tid, payload))
+            return self._post_action(
+                action, lambda payload: web_actions.run_task_discard_action(action, quest, tid, payload)
+            )
         notice_match = _NOTICE_ACTION_RE.match(path)
         if notice_match is None:
             return self._method_not_allowed()
         notice_id, action = notice_match.groups()
         if not _ASK_ID_RE.match(notice_id):
             return self._not_found()
-        return self._post_action(action, lambda payload: _run_notice_action(action, int(notice_id)))
+        return self._post_action(action, lambda payload: web_actions.run_notice_action(action, int(notice_id)))
 
     def _reject_host(self):
         self._write(421, b"host not allowed", "text/plain; charset=utf-8", None)
@@ -862,7 +444,7 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         self._write(200, self.server.static_bodies[name], content_type, None)
 
     def _serve_model(self, build_model):
-        ctx = _board_context()
+        ctx = web_actions.board_context()
         try:
             payload = build_model(ctx)
         except GuildError as error:
@@ -875,7 +457,7 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         self._write(200, body, "application/json; charset=utf-8", "no-store")
 
     def _serve_ask_detail(self, ask_id):
-        ctx = _board_context()
+        ctx = web_actions.board_context()
         try:
             row = ctx.conn.execute("SELECT * FROM asks WHERE id = ?", (ask_id,)).fetchone()
             if row is None:
@@ -895,7 +477,7 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if path == "/api/board":
             return self._serve_model(board_commands.board_model)
         if path == _ANSWERED_ASKS_PATH:
-            return self._serve_model(_answered_asks_model(parts.query))
+            return self._serve_model(web_actions.answered_asks_model(parts.query))
         if ask_match is not None:
             return self._serve_ask_detail(int(ask_match.group(1)))
         if path == "/history":
@@ -903,9 +485,9 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if path == "/progress":
             return self._serve_file("progress.html", "text/html; charset=utf-8")
         if path == "/api/history":
-            return self._serve_model(_history_model(parts.query))
+            return self._serve_model(web_actions.history_model(parts.query))
         if path == "/api/resources":
-            return self._serve_model(_resources_model(parts.query))
+            return self._serve_model(web_actions.resources_model(parts.query))
         if path in _STATIC_FILES:
             name, content_type = _STATIC_FILES[path]
             return self._serve_file(name, content_type)

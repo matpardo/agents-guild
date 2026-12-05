@@ -6,7 +6,9 @@ from tests.test_web_write import WebWriteTestCase
 
 class WebResourcesCollectTests(WebWriteTestCase):
     def test_collect_runs_and_returns_the_summary(self):
-        with mock.patch("guild.webserver.resources_commands.run_collect", return_value="sampled 1 project") as run:
+        with mock.patch(
+            "guild.commands.web_actions.resources_commands.run_collect", return_value="sampled 1 project"
+        ) as run:
             response, payload = self._post_json("/api/resources/collect", self._good_headers(), {})
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(json.loads(payload)["message"], "sampled 1 project")

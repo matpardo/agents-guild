@@ -85,7 +85,7 @@ class UnexpectedFailureTests(WebWriteTestCase):
         self.assertEqual(self._error(payload), "body must be valid JSON")
 
     def test_unexpected_error_in_a_write_is_a_generic_json_500(self):
-        with mock.patch("guild.webserver._run_ask_action", side_effect=RuntimeError("secret detail")):
+        with mock.patch("guild.commands.web_actions.run_ask_action", side_effect=RuntimeError("secret detail")):
             response, payload = self._answer("yes")
         self.assertEqual(response.status, 500)
         self.assertEqual(json.loads(payload), {"error": "internal error"})
