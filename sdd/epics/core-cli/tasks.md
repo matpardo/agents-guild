@@ -178,3 +178,14 @@ updated: 2026-10-25
 
 **Acceptance:**
 - [x] `uv lock --locked` passes with uv 0.13.7.
+
+## T23 — Move web action runners to commands/web_actions
+
+**Depends on:** T22
+**Status:** [x] done
+
+**What:** The model builders and every web action runner move from `guild/webserver.py` into `guild/commands/web_actions.py`, with no behavior change; `webserver.py` keeps the routes, the request handler and the server lifecycle.
+
+**Acceptance:**
+- [x] `guild/webserver.py` calls the runners through the `web_actions` module.
+- [x] Tests patch the commands at `guild.commands.web_actions`.

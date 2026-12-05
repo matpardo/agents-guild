@@ -21,7 +21,7 @@ class WebCompactTests(WebWriteTestCase):
 
     def test_database_error_is_a_json_500(self):
         error = sqlite3.OperationalError("database is locked")
-        with mock.patch("guild.webserver.compact_commands.run", side_effect=error):
+        with mock.patch("guild.commands.web_actions.compact_commands.run", side_effect=error):
             response, payload = self._post_json("/api/compact", self._good_headers(), {})
         self.assertEqual(response.status, 500)
         self.assertEqual(json.loads(payload)["error"], "database is locked")

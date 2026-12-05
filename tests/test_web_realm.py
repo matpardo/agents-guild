@@ -129,7 +129,7 @@ class RealmInboxRouteTests(WebWriteTestCase):
 
     def test_refresh_returns_the_inbox(self):
         model = {"fetched_at": _MODEL["fetched_at"], "files": [_FILE]}
-        with mock.patch("guild.webserver.realm_commands.inbox_model", return_value=model) as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.inbox_model", return_value=model) as command:
             response, payload = self._call("/api/realm/inbox/refresh")
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(json.loads(payload), dict(model, ok=True))
@@ -137,14 +137,14 @@ class RealmInboxRouteTests(WebWriteTestCase):
 
     def test_fetch_saves_into_the_default_dir(self):
         result = {"path": "/x/req.md", "from": "alpha", "flagged": True}
-        with mock.patch("guild.webserver.realm_commands.fetch", return_value=result) as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.fetch", return_value=result) as command:
             response, payload = self._call("/api/realm/inbox/{}/fetch".format(self._ID))
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(json.loads(payload), dict(result, ok=True))
         command.assert_called_once_with(self._ID, str(paths.realm_files_dir()), None)
 
     def test_drop_calls_the_command(self):
-        with mock.patch("guild.webserver.realm_commands.drop", return_value="dropped it") as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.drop", return_value="dropped it") as command:
             response, payload = self._call("/api/realm/inbox/{}/drop".format(self._ID))
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(json.loads(payload), {"message": "dropped it", "ok": True})
@@ -153,18 +153,18 @@ class RealmInboxRouteTests(WebWriteTestCase):
     def test_guild_error_is_422_with_the_message(self):
         error = GuildError("realm hub refused (404): not found", 1)
         for action, target in (("fetch", "fetch"), ("drop", "drop")):
-            with mock.patch("guild.webserver.realm_commands." + target, side_effect=error):
+            with mock.patch("guild.commands.web_actions.realm_commands." + target, side_effect=error):
                 response, payload = self._call("/api/realm/inbox/{}/{}".format(self._ID, action))
             self.assertEqual(response.status, 422)
             self.assertEqual(self._error(payload), "realm hub refused (404): not found")
-        with mock.patch("guild.webserver.realm_commands.inbox_model", side_effect=error):
+        with mock.patch("guild.commands.web_actions.realm_commands.inbox_model", side_effect=error):
             response, payload = self._call("/api/realm/inbox/refresh")
         self.assertEqual(response.status, 422)
 
     def test_bad_ids_are_404_and_the_command_is_not_called(self):
         with (
-            mock.patch("guild.webserver.realm_commands.fetch") as fetch,
-            mock.patch("guild.webserver.realm_commands.drop") as drop,
+            mock.patch("guild.commands.web_actions.realm_commands.fetch") as fetch,
+            mock.patch("guild.commands.web_actions.realm_commands.drop") as drop,
         ):
             for bad in ("zz", "0123456789ABCDEF", "0123456789abcde", "0123456789abcdef0", "..%2f.."):
                 for action in ("fetch", "drop"):
@@ -178,9 +178,9 @@ class RealmInboxRouteTests(WebWriteTestCase):
         del missing_token["X-Guild-Token"]
         foreign = dict(self._good_headers(), Origin="http://evil.example")
         with (
-            mock.patch("guild.webserver.realm_commands.fetch") as fetch,
-            mock.patch("guild.webserver.realm_commands.drop") as drop,
-            mock.patch("guild.webserver.realm_commands.inbox_model") as refresh,
+            mock.patch("guild.commands.web_actions.realm_commands.fetch") as fetch,
+            mock.patch("guild.commands.web_actions.realm_commands.drop") as drop,
+            mock.patch("guild.commands.web_actions.realm_commands.inbox_model") as refresh,
         ):
             for headers in (missing_token, foreign):
                 for path in (
@@ -195,14 +195,16 @@ class RealmInboxRouteTests(WebWriteTestCase):
 
 class RealmRefreshRouteTests(WebWriteTestCase):
     def test_refresh_returns_the_model(self):
-        with mock.patch("guild.webserver.realm_commands.realm_status_model", return_value=dict(_MODEL, dropped=1)):
+        with mock.patch(
+            "guild.commands.web_actions.realm_commands.realm_status_model", return_value=dict(_MODEL, dropped=1)
+        ):
             response, payload = self._post_json("/api/realm/refresh", self._good_headers(), {})
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(json.loads(payload), dict(_MODEL, dropped=1, ok=True))
 
     def test_guild_error_is_422_with_the_message(self):
         error = GuildError("realm hub request failed: URLError", 1)
-        with mock.patch("guild.webserver.realm_commands.realm_status_model", side_effect=error):
+        with mock.patch("guild.commands.web_actions.realm_commands.realm_status_model", side_effect=error):
             response, payload = self._post_json("/api/realm/refresh", self._good_headers(), {})
         self.assertEqual(response.status, 422)
         self.assertEqual(self._error(payload), "realm hub request failed: URLError")
@@ -210,7 +212,7 @@ class RealmRefreshRouteTests(WebWriteTestCase):
     def test_missing_token_is_403_and_command_not_called(self):
         headers = self._good_headers()
         del headers["X-Guild-Token"]
-        with mock.patch("guild.webserver.realm_commands.realm_status_model") as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.realm_status_model") as command:
             response, payload = self._post_json("/api/realm/refresh", headers, {})
         self.assertEqual(response.status, 403)
         command.assert_not_called()
@@ -234,7 +236,7 @@ class RealmDoctorRouteTests(WebWriteTestCase):
     ]
 
     def test_returns_the_lines_and_overall_result(self):
-        with mock.patch("guild.webserver.realm_commands.doctor_lines", return_value=self._LINES) as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.doctor_lines", return_value=self._LINES) as command:
             response, payload = self._post_json("/api/realm/doctor", self._good_headers(), {})
         self.assertEqual(response.status, 200, payload)
         self.assertEqual(
@@ -251,7 +253,7 @@ class RealmDoctorRouteTests(WebWriteTestCase):
         command.assert_called_once()
 
     def test_all_passing_is_ok(self):
-        with mock.patch("guild.webserver.realm_commands.doctor_lines", return_value=self._LINES[:2]):
+        with mock.patch("guild.commands.web_actions.realm_commands.doctor_lines", return_value=self._LINES[:2]):
             response, payload = self._post_json("/api/realm/doctor", self._good_headers(), {})
         self.assertTrue(json.loads(payload)["ok"])
 
@@ -264,7 +266,7 @@ class RealmDoctorRouteTests(WebWriteTestCase):
 
     def test_guild_error_is_422_with_the_message(self):
         error = GuildError("boom", 1)
-        with mock.patch("guild.webserver.realm_commands.doctor_lines", side_effect=error):
+        with mock.patch("guild.commands.web_actions.realm_commands.doctor_lines", side_effect=error):
             response, payload = self._post_json("/api/realm/doctor", self._good_headers(), {})
         self.assertEqual(response.status, 422)
         self.assertEqual(self._error(payload), "boom")
@@ -273,7 +275,7 @@ class RealmDoctorRouteTests(WebWriteTestCase):
         missing_token = self._good_headers()
         del missing_token["X-Guild-Token"]
         foreign = dict(self._good_headers(), Origin="http://evil.example")
-        with mock.patch("guild.webserver.realm_commands.doctor_lines") as command:
+        with mock.patch("guild.commands.web_actions.realm_commands.doctor_lines") as command:
             for headers in (missing_token, foreign):
                 self.assertEqual(self._post_json("/api/realm/doctor", headers, {})[0].status, 403)
         command.assert_not_called()
