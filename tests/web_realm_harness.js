@@ -1,6 +1,5 @@
-const fs = require("fs");
+const loadPage = require("./web_loader");
 const readline = require("readline");
-const vm = require("vm");
 function mk(tag) {
   const o = { tag, children: [], _text: "", value: "all", options: [], style: {}, dataset: {}, attrs: {},
     classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } };
@@ -53,8 +52,7 @@ async function run({ src, realm, refresh, clicks, replies, guild_name, version }
   const ctx = { document: doc, window: {}, location: { hash: "#t=t", pathname: "/", search: "" }, history: { replaceState() {} }, addEventListener() {}, console, setInterval() {}, setTimeout() {}, fetch: fetchStub, confirm: () => true };
   ctx.window = ctx;
   ctx.Date = Date;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
+  loadPage(src, ctx);
   doc.h();
   await wait(30);
   const section = doc.getElementById("realm");

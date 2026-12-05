@@ -5,9 +5,10 @@ from pathlib import Path
 from guild import merge_queue
 from guild.commands import board_style
 from guild.resources import report
+from tests import web_sources
 
 _ROOT = Path(__file__).resolve().parent.parent
-_APP_JS = (_ROOT / "guild" / "web" / "app.js").read_text()
+_APP_JS = web_sources.page_js("app.js")
 _DRIFT_PY = (_ROOT / "guild" / "commands" / "drift.py").read_text()
 _TOOLTIPS_BLOCK_RE = re.compile(r"var TOOLTIPS = deepFreeze\(\{\n(.*?)\n  \}\);", re.DOTALL)
 _GROUP_RE = re.compile(r"^    (\w+): \{\n(.*?)\n    \},?$", re.DOTALL | re.MULTILINE)

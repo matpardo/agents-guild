@@ -1,12 +1,11 @@
 import unittest
-from pathlib import Path
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
+from tests import web_sources
 
 
 class CtxPressureSourceTests(unittest.TestCase):
     def setUp(self):
-        self.source = (_WEB_DIR / "app.js").read_text()
+        self.source = web_sources.page_js("app.js")
         start = self.source.index("function ctxHighCount(parties) {")
         end = self.source.index("function renderAnsweredAsk(ask) {")
         self.block = self.source[start:end]

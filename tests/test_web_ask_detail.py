@@ -1,10 +1,8 @@
 import json
 import unittest
-from pathlib import Path
 
+from tests import web_sources
 from tests.test_web_server import WebServerTestCase
-
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
 
 
 class AskDetailEndpointTests(WebServerTestCase):
@@ -81,7 +79,7 @@ class AskDetailEndpointTests(WebServerTestCase):
 
 class AskDetailControlSourceTests(unittest.TestCase):
     def setUp(self):
-        source = (_WEB_DIR / "app.js").read_text()
+        source = web_sources.page_js("app.js")
         start = source.index("var askDetails =")
         end = source.index("function renderAskMeta(ask) {")
         self.block = source[start:end]

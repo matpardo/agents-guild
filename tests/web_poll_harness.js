@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadPage = require("./web_loader");
 const readline = require("readline");
 function mk(tag) {
   const o = { tag, children: [], _text: "", value: "all", options: [], style: {}, dataset: {}, attrs: {},
@@ -46,8 +45,7 @@ async function run({ src, scenario }) {
     setInterval(fn) { intervals.push(fn); },
     fetch: (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(url === "/api/board" ? board : { token: "t" }) }) };
   ctx.window = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
+  loadPage(src, ctx);
   doc.h();
   await wait(50);
   function titleInput() {

@@ -1,12 +1,11 @@
 import json
 import unittest
 from datetime import timedelta
-from pathlib import Path
 
 from guild import db, events, paths, timeutil
+from tests import web_sources
 from tests.test_web_server import WebServerTestCase
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
 _NOW = timeutil.utcnow()
 
 
@@ -109,7 +108,7 @@ class AnsweredAsksEndpointTests(WebServerTestCase):
 
 class AnsweredAsksSourceTests(unittest.TestCase):
     def setUp(self):
-        self.source = (_WEB_DIR / "app.js").read_text()
+        self.source = web_sources.page_js("app.js")
         start = self.source.index("function renderAnsweredAsk(ask) {")
         end = self.source.index("function renderStatusBadge(status) {")
         self.block = self.source[start:end]
@@ -123,5 +122,5 @@ class AnsweredAsksSourceTests(unittest.TestCase):
 
     def test_section_is_mounted_on_load(self):
         self.assertIn("renderAnsweredAsks();", self.source)
-        html = (_WEB_DIR / "index.html").read_text()
+        html = (web_sources.WEB_DIR / "index.html").read_text()
         self.assertIn('<section id="answered-asks"', html)

@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
 
 from guild.commands import board as board_commands
 from guild.commands import board_text
+from tests import web_sources
 from tests.test_web_board_model import _TASKS_MD, BoardModelTestCase
 
 _VIEW = {
@@ -13,7 +13,7 @@ _VIEW = {
     "statusCheckRollup": [{"conclusion": "SUCCESS"}],
     "mergeable": "MERGEABLE",
 }
-_APP_JS = (Path(__file__).resolve().parent.parent / "guild" / "web" / "app.js").read_text()
+_APP_JS = web_sources.page_js("app.js")
 
 
 class ProjectStatusTestCase(BoardModelTestCase):

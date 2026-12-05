@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadPage = require("./web_loader");
 const readline = require("readline");
 function mk(tag) {
   const o = { tag, children: [], _text: "", value: "all", options: [], style: {}, dataset: {}, attrs: {},
@@ -38,8 +37,7 @@ async function run({ src, model }) {
   }
   const ctx = { document: doc, window: {}, location: { hash: "#t=t", pathname: "/", search: "" }, history: { replaceState() {} }, addEventListener() {}, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
   ctx.window = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
+  loadPage(src, ctx);
   doc.h();
   await wait(50);
   const root = doc.getElementById("resources");

@@ -1,15 +1,14 @@
 import json
 import shutil
 import unittest
-from pathlib import Path
 from unittest import mock
 
 from guild import paths
 from guild.errors import GuildError
-from tests import node_harness
+from tests import node_harness, web_sources
 from tests.test_web_write import WebWriteTestCase
 
-_APP_JS = Path(__file__).resolve().parent.parent / "guild" / "web" / "app.js"
+_APP_JS = web_sources.WEB_DIR / "app.js"
 _HARNESS_NAME = "web_realm_harness.js"
 _PROJECT = {
     "name": "app",

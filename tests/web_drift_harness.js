@@ -1,6 +1,5 @@
-const fs = require("fs");
+const loadPage = require("./web_loader");
 const readline = require("readline");
-const vm = require("vm");
 let byId = {};
 function mk(tag) {
   const o = { tag, children: [], _text: "", value: "all", options: [], style: {}, dataset: {}, attrs: {},
@@ -79,8 +78,7 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     localStorage: { getItem: () => theme || null, setItem: (k, v) => { storedTheme = k + "=" + v; } },
     fetch: (url, options) => { if (boardPending && url === "/api/board") return new Promise(() => {}); if (options && options.method === "POST") posts.push([url, JSON.parse(options.body)]); return Promise.resolve({ ok: !(url === "/api/board" && boardStatus), status: url === "/api/board" && boardStatus ? boardStatus : 200, json: () => Promise.resolve(responses && url in responses ? responses[url] : url === "/api/board" ? (boardStatus ? { error: "forbidden" } : data) : { token: "t" }) }); } };
   ctx.window = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
+  loadPage(src, ctx);
   doc.h();
   await tick();
   await tick();
