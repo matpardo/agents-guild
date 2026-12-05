@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,3 +43,21 @@ class ModuleGraphTests(unittest.TestCase):
 
     def test_page_js_reads_the_real_app(self):
         self.assertIn("sendPost", web_sources.page_js("app.js"))
+
+
+class RealWebSourcesTests(unittest.TestCase):
+    def test_every_relative_import_resolves_to_a_file(self):
+        sources = [web_sources.WEB_DIR / "app.js", *sorted((web_sources.WEB_DIR / "js").glob("*.js"))]
+        for source in sources:
+            for specifier in web_sources._IMPORT_RE.findall(source.read_text()):
+                with self.subTest(source=source.name, specifier=specifier):
+                    self.assertTrue((source.parent / specifier).resolve().is_file())
+
+    def test_index_loads_app_as_module_and_theme_as_classic(self):
+        html = (web_sources.WEB_DIR / "index.html").read_text()
+        tags = re.findall(r"<script\b[^>]*>", html)
+        self.assertIn('<script type="module" src="/app.js">', tags)
+        self.assertIn('<script src="/theme.js">', tags)
+        for tag in tags:
+            if 'src="/theme.js"' not in tag:
+                self.assertIn('type="module"', tag)

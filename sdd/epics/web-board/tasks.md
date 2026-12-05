@@ -413,3 +413,15 @@ updated: 2026-11-11
 - [x] The page loads `app.js` with `type="module"`.
 - [x] `app.js` has no function wrapper.
 - [x] The node harnesses load the page as a module through the shared loader.
+
+## T45 — Move the web core into ES modules
+
+**Depends on:** T44
+**Status:** [x] done
+
+**What:** the session token, board state, DOM and date helpers, tooltip texts and API helpers move from `app.js` into modules under `guild/web/js/`. The server serves them. Behavior does not change.
+
+**Acceptance:**
+- [x] `app.js` imports the moved code from `guild/web/js/`.
+- [x] The server serves every `guild/web/js/*.js` file as JavaScript.
+- [x] Every relative import in the web sources resolves to a file.

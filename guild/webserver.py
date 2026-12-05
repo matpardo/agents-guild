@@ -28,6 +28,13 @@ _STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 
+_STATIC_FILES.update(
+    {
+        "/js/" + path.name: ("js/" + path.name, "application/javascript; charset=utf-8")
+        for path in sorted((_WEB_DIR / "js").glob("*.js"))
+    }
+)
+
 _PAGE_FILES = ("index.html", "history.html", "progress.html")
 
 _MAX_BODY_BYTES = 16384
