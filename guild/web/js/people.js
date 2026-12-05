@@ -4,7 +4,7 @@ import { explain } from "./tooltips.js";
 import { adventurerReviveUrl } from "./api.js";
 import { postAdventurerDismiss, postReviveEntry } from "./actions.js";
 import { ideaSummary } from "./ideas.js";
-import { renderPrList } from "../app.js";
+import { renderPrList } from "./prs.js";
 
 export var STOPPED_WITHOUT_REPORT_TEXT = "stopped without report";
 
