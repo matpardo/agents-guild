@@ -114,7 +114,7 @@ class PreCommitHookTests(GuildTestCase):
 
     def test_internal_error_never_blocks_the_commit(self):
         self._stage(self.repo_dir, "config/routes.rb")
-        with mock.patch("guild.commands.hook.pre_commit", side_effect=RuntimeError("boom")):
+        with mock.patch("guild.commands.hook_edit.pre_commit", side_effect=RuntimeError("boom")):
             code, out, err = self._pre_commit("sess-1", self.repo_dir)
         self.assertEqual(code, 0)
         self.assertIn("guild hook error: boom", err)
