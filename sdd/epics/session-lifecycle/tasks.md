@@ -274,3 +274,16 @@ updated: 2026-11-14
 **Acceptance:**
 - [x] A bound session's statusline starts with `<project>/<party>`.
 - [x] An unbound session inside a registered project's folder shows that project.
+
+## T23 — Context handoffs respawn from a plain terminal
+
+**Depends on:** T16
+**Status:** [x] done
+
+**What:** A generation running outside a window guild launched got the plain nudge and `--respawn` refused, so the dev pasted the raw command into another terminal and the chain never recovered. The context nudge now names `--respawn` whenever tmux is installed, and `--respawn` launches the next generation in the `guild` tmux session from any terminal; the old terminal just ends and the dev closes it. Without tmux nothing changes. Decisión del dev, 2026-12-05.
+
+**Acceptance:**
+- [x] The nudge of a generation with no recorded window names `guild handoff --respawn` when tmux is installed.
+- [x] Without tmux the nudge says `auto-respawn off: tmux not installed`.
+- [x] `guild handoff --respawn` with no recorded window launches and records the next generation and says to close this terminal.
+- [x] `guild handoff --respawn` with no recorded window and no tmux fails before writing anything.

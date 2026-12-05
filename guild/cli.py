@@ -2312,7 +2312,7 @@ def _run_stateful_hook(hook_name, stdin_data):
                 os.environ.get("TMUX_PANE"),
             )
         elif hook_name == "post-tool-use":
-            text = hook_commands.post_tool_use(ctx)
+            text = hook_commands.post_tool_use(ctx, tmux_windows.Tmux())
         elif hook_name == "notification":
             hook_commands.notification(
                 ctx, stdin_data.get("notification_type"), stdin_data.get("message"), notify.spawn_detached
@@ -2333,7 +2333,7 @@ def _run_stateful_hook(hook_name, stdin_data):
         elif hook_name == "pre-compact":
             text = hook_commands.pre_compact(ctx)
         else:
-            text = hook_commands.prompt_submit(ctx, stdin_data.get("permission_mode"))
+            text = hook_commands.prompt_submit(ctx, stdin_data.get("permission_mode"), tmux_windows.Tmux())
     except Exception as error:
         sys.stdout.write("guild hook error: {}\n".format(error))
         return 0

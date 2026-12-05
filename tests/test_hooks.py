@@ -339,7 +339,7 @@ class CompactNudgeTests(GuildTestCase):
     PLAIN = (
         "Start nothing new; let in-flight runs finish, then run "
         '`guild handoff --in-flight "..." --learned "..."`. '
-        "auto-respawn off: this generation runs outside a guild tmux window. "
+        "auto-respawn off: tmux not installed. "
         "Give the human the printed `guild revive --party alpha` command, then nothing."
     )
     RESPAWN = (
@@ -372,9 +372,13 @@ class CompactNudgeTests(GuildTestCase):
             )
         conn.close()
 
-    def _start(self, repo_dir, source):
+    def _hook(self, name, payload, tmux_installed):
+        with mock.patch("guild.tmux_windows.Tmux", return_value=mock.Mock(installed=lambda: tmux_installed)):
+            return self.run_hook(name, payload)
+
+    def _start(self, repo_dir, source, tmux_installed=False):
         payload = {"session_id": "sess-1", "cwd": str(repo_dir), "source": source}
-        code, out, err = self.run_hook("session-start", payload)
+        code, out, err = self._hook("session-start", payload, tmux_installed)
         return out
 
     def test_compact_nudges_below_threshold(self):
@@ -488,24 +492,41 @@ class CompactNudgeTests(GuildTestCase):
     def test_recorded_window_names_respawn(self):
         repo_dir = self._bound()
         self._record_window(1)
-        self.assertIn("Context was compacted. " + self.RESPAWN, self._start(repo_dir, "compact"))
+        self.assertIn("Context was compacted. " + self.RESPAWN, self._start(repo_dir, "compact", True))
 
-    def test_window_of_other_generation_stays_plain(self):
+    def test_no_recorded_window_names_respawn_when_tmux_installed(self):
+        repo_dir = self._bound()
+        self.assertIn("Context was compacted. " + self.RESPAWN, self._start(repo_dir, "compact", True))
+
+    def test_window_of_other_generation_names_respawn_when_tmux_installed(self):
         repo_dir = self._bound()
         self._record_window(2)
-        self.assertIn("Context was compacted. " + self.PLAIN, self._start(repo_dir, "compact"))
+        self.assertIn("Context was compacted. " + self.RESPAWN, self._start(repo_dir, "compact", True))
+
+    def test_no_recorded_window_keeps_plain_text_without_tmux(self):
+        repo_dir = self._bound()
+        self.assertIn("Context was compacted. " + self.PLAIN, self._start(repo_dir, "compact", False))
 
     def test_threshold_nudge_names_respawn_with_window(self):
         repo_dir = self._bound()
         self._record_window(1)
         statusline_state.record_ctx(paths.state_dir(), "sess-1", 85)
-        code, out, err = self.run_hook("prompt-submit", {"session_id": "sess-1", "cwd": str(repo_dir)})
+        payload = {"session_id": "sess-1", "cwd": str(repo_dir)}
+        code, out, err = self._hook("prompt-submit", payload, True)
         self.assertIn("Context at 85%. " + self.RESPAWN, out)
 
-    def test_threshold_nudge_plain_without_window(self):
+    def test_threshold_nudge_names_respawn_without_window_when_tmux_installed(self):
         repo_dir = self._bound()
         statusline_state.record_ctx(paths.state_dir(), "sess-1", 85)
-        code, out, err = self.run_hook("prompt-submit", {"session_id": "sess-1", "cwd": str(repo_dir)})
+        payload = {"session_id": "sess-1", "cwd": str(repo_dir)}
+        code, out, err = self._hook("prompt-submit", payload, True)
+        self.assertIn("Context at 85%. " + self.RESPAWN, out)
+
+    def test_threshold_nudge_plain_without_tmux(self):
+        repo_dir = self._bound()
+        statusline_state.record_ctx(paths.state_dir(), "sess-1", 85)
+        payload = {"session_id": "sess-1", "cwd": str(repo_dir)}
+        code, out, err = self._hook("prompt-submit", payload, False)
         self.assertIn("Context at 85%. " + self.PLAIN, out)
 
 

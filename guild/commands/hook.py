@@ -379,7 +379,7 @@ def session_start(ctx, resume_party, health_job, permission_mode, source, tmux, 
         lines.extend(_compact_context_lines(ctx, binding, source))
         with db.writing(ctx.conn):
             _mark_working(ctx, binding)
-        lines.extend(_compact_nudge_lines(ctx, binding, source))
+        lines.extend(_compact_nudge_lines(ctx, binding, source, tmux))
     lines.extend(brief_commands.render_brief(ctx))
     lines.extend(_membership_warning_lines(ctx, binding))
     _spawn_due_jobs(ctx)
@@ -394,7 +394,7 @@ def _nudge_marker_path(ctx):
     return ctx.state_dir / "hints" / "nudge-{}".format(identity.cursor_key(ctx.session_id))
 
 
-def _ctx_nudge_lines(ctx, binding):
+def _ctx_nudge_lines(ctx, binding, tmux):
     if binding is None or binding["project"] is None:
         return []
     project = binding["project"]
@@ -408,16 +408,16 @@ def _ctx_nudge_lines(ctx, binding):
         return []
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()
-    return [_nudge_text(ctx, binding, "Context at {}%".format(pressure["pct"]))]
+    return [_nudge_text(ctx, binding, "Context at {}%".format(pressure["pct"]), tmux)]
 
 
-def _compact_nudge_lines(ctx, binding, source):
+def _compact_nudge_lines(ctx, binding, source, tmux):
     if source != "compact" or binding["project"] is None:
         return []
     marker = _nudge_marker_path(ctx)
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()
-    return [_nudge_text(ctx, binding, "Context was compacted")]
+    return [_nudge_text(ctx, binding, "Context was compacted", tmux)]
 
 
 def _idle_compaction(ctx):
@@ -436,9 +436,8 @@ def pre_compact(ctx):
     return COMPACTION_INSTRUCTIONS if bound else None
 
 
-def _nudge_text(ctx, binding, lead):
-    recorded_window = tmux_windows.recorded_window(ctx.conn, binding["party"], binding["generation"])
-    if recorded_window is not None:
+def _nudge_text(ctx, binding, lead, tmux):
+    if tmux.installed():
         return (
             "{}. Start nothing new; let in-flight runs finish, then run "
             '`guild handoff --respawn --in-flight "..." --learned "..."`. Nothing after it.'.format(lead)
@@ -446,7 +445,7 @@ def _nudge_text(ctx, binding, lead):
     return (
         "{}. Start nothing new; let in-flight runs finish, then run "
         '`guild handoff --in-flight "..." --learned "..."`. '
-        "auto-respawn off: this generation runs outside a guild tmux window. "
+        "auto-respawn off: tmux not installed. "
         "Give the human the printed `guild revive --party {}` command, then nothing.".format(lead, binding["party"])
     )
 
@@ -463,7 +462,7 @@ def _session_title(ctx, binding, adventurer):
     return title
 
 
-def prompt_submit(ctx, permission_mode):
+def prompt_submit(ctx, permission_mode, tmux):
     _spawn_due_jobs(ctx)
     binding = identity.resolve_binding(ctx.conn, ctx.session_id)
     if binding is not None:
@@ -478,7 +477,10 @@ def prompt_submit(ctx, permission_mode):
             marker.touch()
             lines = [UNBOUND_HINT] + lines
     lines = (
-        lines + _ctx_nudge_lines(ctx, binding) + _membership_warning_lines(ctx, binding) + _pause_lines(ctx, binding)
+        lines
+        + _ctx_nudge_lines(ctx, binding, tmux)
+        + _membership_warning_lines(ctx, binding)
+        + _pause_lines(ctx, binding)
     )
     with db.writing(ctx.conn):
         inbox_commands.advance_cursor(ctx.conn, identity.cursor_key(ctx.session_id), seq)
@@ -498,12 +500,15 @@ def prompt_submit(ctx, permission_mode):
     )
 
 
-def post_tool_use(ctx):
+def post_tool_use(ctx, tmux):
     binding = identity.resolve_binding(ctx.conn, ctx.session_id)
     message_lines, seq = inbox_commands.new_lines(ctx, binding)
     lines = inbox_commands.framed(message_lines)
     lines = (
-        lines + _ctx_nudge_lines(ctx, binding) + _membership_warning_lines(ctx, binding) + _pause_lines(ctx, binding)
+        lines
+        + _ctx_nudge_lines(ctx, binding, tmux)
+        + _membership_warning_lines(ctx, binding)
+        + _pause_lines(ctx, binding)
     )
     with db.writing(ctx.conn):
         inbox_commands.advance_cursor(ctx.conn, identity.cursor_key(ctx.session_id), seq)

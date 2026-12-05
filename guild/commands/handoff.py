@@ -232,9 +232,7 @@ def _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep):
     label = "{}-g{}".format(party, generation + 1)
     pane = _closable_pane(tmux, tmux_pane, recorded_window)
     if pane is None:
-        return _with_reminder(
-            "respawned: {} bound; close this window yourself (not a window guild launched)".format(label)
-        ), None
+        return _with_reminder("respawned: {} bound; close this terminal yourself".format(label)), None
     return _with_reminder("respawned: {} bound in window {}; closing this pane".format(label, recorded_window)), pane
 
 
@@ -247,10 +245,8 @@ def run(ctx, in_flight, learned, parked, model, respawn, close, tmux, tmux_pane,
         raise GuildError("--respawn and --close cannot be combined", 1)
     binding = identity.require_binding(ctx.conn, ctx.session_id)
     recorded_window = tmux_windows.recorded_window(ctx.conn, binding["party"], binding["generation"])
-    if respawn and recorded_window is None:
-        raise GuildError(
-            "--respawn needs a window guild launched; run guild handoff and the human relaunches with guild revive", 1
-        )
+    if respawn and recorded_window is None and not tmux.installed():
+        raise GuildError("--respawn needs tmux, which is not installed; run guild handoff instead", 1)
     patterns = pii.project_patterns(ctx.projects_dir, binding["project"])
     pii.validate_field(in_flight, "--in-flight", pii.HANDOFF_FIELD_MAX_LENGTH, patterns)
     pii.validate_field(learned, "--learned", pii.HANDOFF_FIELD_MAX_LENGTH, patterns)
