@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest import mock
 
 from guild import context, db, paths, timeutil
-from guild.commands import board as board_commands
+from guild.commands import board_text
 from tests.testutil import GuildTestCase
 
 
@@ -199,7 +199,7 @@ class SeenBoardTests(NoticeSeenTestCase):
             paths.state_dir(),
         )
         try:
-            return "\n".join(board_commands.render_board(ctx, None, None, True, 80))
+            return "\n".join(board_text.render_board(ctx, None, None, True, 80))
         finally:
             conn.close()
 

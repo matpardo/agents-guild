@@ -1,7 +1,7 @@
 import unittest
 
 from guild import ask_legibility
-from guild.commands import board
+from guild.commands import board_asks, board_style
 
 
 class JargonCountTests(unittest.TestCase):
@@ -79,8 +79,8 @@ class AskTextLinesTests(unittest.TestCase):
 
 class BoardAskTextStyleTests(unittest.TestCase):
     def test_context_is_dimmed_and_recommend_is_not(self):
-        painter = board._Painter(True, 60)
-        dimmed = board._ask_text_lines(painter, "plain **bold**", lambda inner: painter.paint(inner, "dim"))
-        plain = board._ask_text_lines(painter, "plain **bold**", str)
+        painter = board_style.Painter(True, 60)
+        dimmed = board_asks._ask_text_lines(painter, "plain **bold**", lambda inner: painter.paint(inner, "dim"))
+        plain = board_asks._ask_text_lines(painter, "plain **bold**", str)
         self.assertEqual(dimmed, ["       \x1b[2mplain \x1b[0m\x1b[1mbold\x1b[0m"])
         self.assertEqual(plain, ["       plain \x1b[1mbold\x1b[0m"])

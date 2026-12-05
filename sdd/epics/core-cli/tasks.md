@@ -200,3 +200,14 @@ updated: 2026-10-25
 **Acceptance:**
 - [x] `guild/cli.py` calls each guard through its own module.
 - [x] Tests patch the guards at their new modules.
+
+## T25 — Split terminal board rendering out of commands/board
+
+**Depends on:** T24
+**Status:** [x] done
+
+**What:** The terminal rendering moves from `guild/commands/board.py` into `board_style.py`, `board_activity.py`, `board_asks.py` and `board_text.py`, with no behavior change; `board.py` keeps the web JSON model and the data helpers both views share.
+
+**Acceptance:**
+- [x] `guild/cli.py` calls the renderers through `board_asks` and `board_text`.
+- [x] Tests reach each moved name at its new module.
