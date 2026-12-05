@@ -12,7 +12,7 @@ def _server(harness_name):
     if server is not None:
         return server
     server = subprocess.Popen(
-        ["node", str(_TESTS_DIR / harness_name)],
+        ["node", "--experimental-vm-modules", "--no-warnings", str(_TESTS_DIR / harness_name)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,

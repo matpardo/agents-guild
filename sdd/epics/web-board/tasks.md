@@ -401,3 +401,15 @@ updated: 2026-11-11
 - [x] No test reads a web script file directly; all go through the helper.
 - [x] The six node harnesses load the page through the shared loader.
 - [x] The helper returns the entry and its imports in load order, each file once.
+
+## T44 — Load app.js as an ES module
+
+**Depends on:** T43
+**Status:** [x] done
+
+**What:** the board script loads as an ES module and drops its function wrapper, so it can later split into modules. Behavior does not change.
+
+**Acceptance:**
+- [x] The page loads `app.js` with `type="module"`.
+- [x] `app.js` has no function wrapper.
+- [x] The node harnesses load the page as a module through the shared loader.

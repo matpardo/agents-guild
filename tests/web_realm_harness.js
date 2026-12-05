@@ -52,7 +52,7 @@ async function run({ src, realm, refresh, clicks, replies, guild_name, version }
   const ctx = { document: doc, window: {}, location: { hash: "#t=t", pathname: "/", search: "" }, history: { replaceState() {} }, addEventListener() {}, console, setInterval() {}, setTimeout() {}, fetch: fetchStub, confirm: () => true };
   ctx.window = ctx;
   ctx.Date = Date;
-  loadPage(src, ctx);
+  await loadPage(src, ctx);
   doc.h();
   await wait(30);
   const section = doc.getElementById("realm");
