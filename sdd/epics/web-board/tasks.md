@@ -425,3 +425,15 @@ updated: 2026-11-11
 - [x] `app.js` imports the moved code from `guild/web/js/`.
 - [x] The server serves every `guild/web/js/*.js` file as JavaScript.
 - [x] Every relative import in the web sources resolves to a file.
+
+## T46 — Move ask, notice, idea and action code into ES modules
+
+**Depends on:** T45
+**Status:** [x] done
+
+**What:** the row action runners, menus, ask, notice, raid, idea, adventurer and solo player code move from `app.js` into modules under `guild/web/js/`. Behavior does not change.
+
+**Acceptance:**
+- [x] `app.js` imports the moved code from `guild/web/js/`.
+- [x] The core modules import no feature module.
+- [x] Every relative import in the web sources resolves to a file.

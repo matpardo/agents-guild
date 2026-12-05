@@ -95,3 +95,10 @@ export function timestampLine(prefix, iso) {
   line.title = iso;
   return line;
 }
+
+export function option(value) {
+  var node = el("option");
+  node.value = value;
+  node.textContent = value;
+  return node;
+}

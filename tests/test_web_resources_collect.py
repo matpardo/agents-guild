@@ -21,5 +21,5 @@ class WebResourcesCollectTests(WebWriteTestCase):
         self.assertEqual(response.status, 403)
 
     def test_script_posts_to_the_endpoint(self):
-        response, script = self._get("/app.js", self._host())
+        response, script = self._get("/js/actions.js", self._host())
         self.assertIn(b'"/api/resources/collect"', script)

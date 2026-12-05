@@ -78,3 +78,5 @@ export function sendPost(url, payload) {
       return { ok: false, body: null };
     });
 }
+
+export var NO_SESSION_MESSAGE = "session token missing, reopen the URL printed by guild web";
