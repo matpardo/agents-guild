@@ -20,14 +20,14 @@ class BoardLayoutTests(unittest.TestCase):
         self.assertEqual(
             _pane_sections(self.html),
             [
-                "parties",
+                "merge-queues",
                 "asks",
+                "parties",
                 "ready-for-you",
                 "ready-for-review",
                 "answered-asks",
                 "guild-tasks",
                 "activity-chart",
-                "merge-queues",
                 "progress",
                 "daily-tasks",
                 "memory",

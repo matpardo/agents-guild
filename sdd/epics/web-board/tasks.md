@@ -366,3 +366,15 @@ updated: 2026-11-11
 - [x] No sidebar link has a glyph rule.
 - [x] The session-link message holds `guild web` in a code element.
 - [x] A PR branch element carries its full name as title and truncates.
+
+## T41 — Party view: merge queue, pending, then party card
+
+**Depends on:** T40
+**Status:** [x] done
+
+**What:** the party and raid views list the merge queue (with its `state` filter) first, then pending (the asks section, filtered to the party), then the party card, then progress, tasks per day and memory. The needs-you view is unchanged.
+
+**Acceptance:**
+- [x] `index.html` orders merge queue, asks, parties, progress.
+- [x] The party and raid views show those sections in that DOM order.
+- [x] The needs-you view hides the merge queue and the party cards.

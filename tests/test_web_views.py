@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import unittest
 
@@ -310,6 +311,19 @@ class WebViewBehaviorTests(unittest.TestCase):
     def test_activity_chart_says_so_when_nothing_was_done(self):
         text = _render(self._activity_board([]), "#activity", "activity-chart", "text")
         self.assertIn("no task done in the last 2 days", text)
+
+    def test_party_and_raid_views_show_merge_queue_asks_party_card_in_dom_order(self):
+        html = (_APP_JS_PATH.parent / "index.html").read_text()
+        order = re.findall(r'<section id="([a-z-]+)"', html[html.index('<div class="pane">') :])
+        for view in ("#party/a", "#raid/r"):
+            hidden = json.loads(_render(_VIEWS_BOARD, view, "x", "hidden"))
+            shown = [section for section in order if section not in hidden]
+            self.assertEqual(shown, ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"])
+
+    def test_needs_you_view_hides_merge_queues_and_parties(self):
+        hidden = json.loads(_render(_VIEWS_BOARD, "#needs-you", "x", "hidden"))
+        self.assertIn("merge-queues", hidden)
+        self.assertIn("parties", hidden)
 
     def test_sidebar_puts_raids_then_parties_after_the_fixed_items(self):
         text = _render(_VIEWS_BOARD, "", "sidebar", "text")
