@@ -4,7 +4,7 @@ import { appendAll, classedText, clear, datesEl, el, link, textEl } from "./dom.
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, apiGet, askUrl, errorMessage, sendPost } from "./api.js";
 import { confirmDialog, renderRowMenu } from "./menus.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 var ANSWERED_ASKS_URL = "/api/asks/answered";
 

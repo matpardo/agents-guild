@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, datesEl, el, option, textEl } from "./dom.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 export function postQuest(url, payload, key, onSuccess) {
   if (sessionToken() === null) {

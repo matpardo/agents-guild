@@ -2,7 +2,8 @@ import { sessionToken } from "./session.js";
 import { state } from "./state.js";
 import { NO_SESSION_MESSAGE, adventurerDismissUrl, errorMessage, memoryUrl, partyHandoffUrl, prUrl, sendPost, taskMoveUrl } from "./api.js";
 import { EMPTY_REASON_MESSAGE } from "./menus.js";
-import { fetchBoard, fetchResources, showResources } from "../app.js";
+import { fetchBoard } from "./board.js";
+import { fetchResources, showResources } from "./resources.js";
 
 var COMPACT_URL = "/api/compact";
 

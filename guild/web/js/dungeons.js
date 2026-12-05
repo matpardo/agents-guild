@@ -5,7 +5,7 @@ import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
 import { questFormInput } from "./quest_board.js";
 import { partyColorIndex } from "./queues.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 var DUNGEON_GLYPHS = {
   done: "✓",

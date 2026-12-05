@@ -449,3 +449,16 @@ updated: 2026-11-11
 - [x] `app.js` imports the moved code from `guild/web/js/`.
 - [x] The core modules import no feature module.
 - [x] Every relative import in the web sources resolves to a file.
+
+## T48 — Move filters, resources, realm, views and board loading into ES modules
+
+**Depends on:** T47
+**Status:** [x] done
+
+**What:** the party and raid filters, resources, realm, project, view, sidebar, base and board loading code move from `app.js` into modules under `guild/web/js/`. `app.js` keeps only the boot code. Behavior does not change.
+
+**Acceptance:**
+- [x] `app.js` imports the moved code from `guild/web/js/`.
+- [x] No module imports `app.js`.
+- [x] The core modules import no feature module.
+- [x] Every relative import in the web sources resolves to a file.

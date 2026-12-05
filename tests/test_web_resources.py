@@ -139,11 +139,11 @@ class ResourcesRouteTests(WebServerTestCase):
     def test_page_has_a_resources_section_and_script_fetches_the_endpoint(self):
         response, body = self._get("/", self._host())
         self.assertIn(b'id="resources"', body)
-        response, script = self._get("/app.js", self._host())
+        response, script = self._get("/js/resources.js", self._host())
         self.assertIn(b'"/api/resources"', script)
 
     def test_resources_collapse_into_a_panel_and_projects_collapse_inside(self):
-        response, body = self._get("/app.js", self._host())
+        response, body = self._get("/js/resources.js", self._host())
         script = body.decode()
         render = script[script.index("function renderResources(model)") : script.index("function fetchResources()")]
         self.assertIn('el("details")', render)

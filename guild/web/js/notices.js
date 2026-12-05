@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, el, option, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, errorMessage, noticeUrl, sendPost } from "./api.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 var NOTICE_FORM_FOCUS_KEY = "notice-form";
 

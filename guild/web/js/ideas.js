@@ -4,7 +4,7 @@ import { appendAll, classedText, clear, datesAge, el, option, textEl } from "./d
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { confirmDialog, renderRowMenu } from "./menus.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 function ideaPayload(draft) {
   return {
