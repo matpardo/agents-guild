@@ -1149,6 +1149,13 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
         self.assertIn("Dismiss", out)
         self.assertNotIn("stopped without report", out)
 
+    def test_dismiss_is_a_plain_button_that_posts_without_a_dialog(self):
+        board = dict(_BOARD, adventurers=[_adventurer(id=7, state="done", stopped_without_report=False)])
+        out = _render_at(board, _view_hash("all", "all"), "adventurers", "text")
+        self.assertNotIn("\u22ef", out)
+        posts = _render_at(board, _view_hash("all", "all"), "adventurers", "posts", click="Dismiss")
+        self.assertEqual(json.loads(posts), [["/api/adventurers/7/dismiss", {}]])
+
     def test_adventurer_pr_shows_under_the_adventurer_and_not_under_a_party(self):
         pr = _pr_row()
         board = dict(_BOARD, adventurers=[_adventurer(prs=[pr])])

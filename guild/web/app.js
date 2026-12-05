@@ -2528,27 +2528,13 @@ realmDoctorLines: [],
   function renderAdventurerDismiss(adventurer) {
     var actions = el("div");
     actions.className = "notice-actions";
-    actions.appendChild(
-      renderRowMenu("adventurer|" + adventurer.id, [
-        {
-          label: "Dismiss",
-          danger: true,
-          disabled: state.adventurerBusy[adventurer.id] === true,
-          handler: function () {
-            confirmDialog({
-              title: "Dismiss adventurer " + adventurer.id,
-              message: "Remove the finished adventurer " + adventurer.id + " from the board.",
-              askReason: false,
-              askForce: false,
-              confirmLabel: "Dismiss",
-              onConfirm: function () {
-                postAdventurerDismiss(adventurer.id);
-              },
-            });
-          },
-        },
-      ])
-    );
+    var button = textEl("button", "Dismiss");
+    button.type = "button";
+    button.disabled = state.adventurerBusy[adventurer.id] === true;
+    button.addEventListener("click", function () {
+      postAdventurerDismiss(adventurer.id);
+    });
+    actions.appendChild(button);
     actions.appendChild(classedText("span", state.adventurerStatuses[adventurer.id] || "", "ask-status"));
     return actions;
   }
