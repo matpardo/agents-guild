@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadPage = require("./web_loader");
 const readline = require("readline");
 function mk(tag) {
   const o = { tag, children: [], _text: "", value: "all", options: [], style: {}, dataset: {},
@@ -42,8 +41,7 @@ async function run({ src, hash, stored, then }) {
     history: { replaceState: (state, title, url) => replaced.push(url) },
     addEventListener(name, handler) { if (name === "hashchange") ctx.onHashChange = handler; }, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
   ctx.window = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(src, "utf8"), ctx);
+  loadPage(src, ctx);
   doc.h();
   await wait(20);
   if (then !== undefined) {

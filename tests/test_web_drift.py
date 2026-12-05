@@ -2,15 +2,14 @@ import json
 import re
 import shutil
 import unittest
-from pathlib import Path
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
-from tests import node_harness
+from tests import node_harness, web_sources
 from tests.test_party_drift import PartyDriftTestCase
 
-_APP_JS_PATH = Path(__file__).resolve().parent.parent / "guild" / "web" / "app.js"
-_APP_JS = _APP_JS_PATH.read_text()
+_APP_JS_PATH = web_sources.WEB_DIR / "app.js"
+_APP_JS = web_sources.page_js("app.js")
 
 
 class WebDriftModelTests(PartyDriftTestCase):

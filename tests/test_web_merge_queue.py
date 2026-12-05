@@ -8,10 +8,10 @@ from pathlib import Path
 
 from guild import context, db, paths, timeutil, webserver
 from guild.commands import board as board_commands
+from tests import web_sources
 from tests.lifecycle_fixtures import init_clone
 from tests.mq_fixtures import OPEN_VIEW, TASKS_MD, MergeQueueTestCase, diff_fixture
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
 _ES = "config/locales/es.yml"
 
 
@@ -236,9 +236,9 @@ class ServerMergeQueueTests(MergeQueueModelTestCase):
 class MergeQueuePageTests(MergeQueueTestCase):
     def setUp(self):
         super().setUp()
-        self.js = (_WEB_DIR / "app.js").read_text()
-        self.html = (_WEB_DIR / "index.html").read_text()
-        self.css = (_WEB_DIR / "app.css").read_text()
+        self.js = web_sources.page_js("app.js")
+        self.html = (web_sources.WEB_DIR / "index.html").read_text()
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
 
     def test_page_orders_merge_queue_then_asks_then_party_cards(self):
         self.assertIn('id="merge-queues"', self.html)

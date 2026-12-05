@@ -2,10 +2,9 @@ import json
 import shutil
 import sqlite3
 import unittest
-from pathlib import Path
 from unittest import mock
 
-from tests import node_harness
+from tests import node_harness, web_sources
 from tests.test_web_write import WebWriteTestCase
 
 
@@ -38,7 +37,7 @@ class WebCompactTests(WebWriteTestCase):
 
 
 _COMPACT_HARNESS_NAME = "web_compact_harness.js"
-_APP_JS = Path(__file__).resolve().parent.parent / "guild" / "web" / "app.js"
+_APP_JS = web_sources.WEB_DIR / "app.js"
 
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")

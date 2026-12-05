@@ -1,8 +1,7 @@
 import re
 import unittest
-from pathlib import Path
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
+from tests import web_sources
 
 
 def _pane_sections(html):
@@ -12,9 +11,9 @@ def _pane_sections(html):
 
 class BoardLayoutTests(unittest.TestCase):
     def setUp(self):
-        self.html = (_WEB_DIR / "index.html").read_text()
-        self.css = (_WEB_DIR / "app.css").read_text()
-        self.js = (_WEB_DIR / "app.js").read_text()
+        self.html = (web_sources.WEB_DIR / "index.html").read_text()
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
+        self.js = web_sources.page_js("app.js")
 
     def test_pane_holds_every_section_in_view_order(self):
         self.assertEqual(
@@ -74,7 +73,7 @@ class BoardLayoutTests(unittest.TestCase):
 
 class PrBlockUiTests(unittest.TestCase):
     def setUp(self):
-        self.js = (_WEB_DIR / "app.js").read_text()
+        self.js = web_sources.page_js("app.js")
 
     def test_pr_card_has_block_and_unblock_actions(self):
         for token in (

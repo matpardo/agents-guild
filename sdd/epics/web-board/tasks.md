@@ -389,3 +389,15 @@ updated: 2026-11-11
 **Acceptance:**
 - [x] The adventurer card renders `Dismiss` outside any row menu.
 - [x] Clicking it posts `/api/adventurers/<id>/dismiss` with no dialog.
+
+## T43 — Read web sources through one test helper
+
+**Depends on:** T42
+**Status:** [x] done
+
+**What:** tests read the board scripts through one Python helper that follows static relative imports, and the node harnesses load the page through one JavaScript loader. Page tests keep their assertions, so the script can later split into modules without touching each test.
+
+**Acceptance:**
+- [x] No test reads a web script file directly; all go through the helper.
+- [x] The six node harnesses load the page through the shared loader.
+- [x] The helper returns the entry and its imports in load order, each file once.

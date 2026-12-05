@@ -1,12 +1,11 @@
 import unittest
-from pathlib import Path
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
+from tests import web_sources
 
 
 class PrAndCardLinkRenderingTests(unittest.TestCase):
     def setUp(self):
-        self.source = (_WEB_DIR / "app.js").read_text()
+        self.source = web_sources.page_js("app.js")
 
     def test_links_open_in_a_new_tab_without_leaking_the_opener(self):
         self.assertIn('anchor.target = "_blank"', self.source)
@@ -22,7 +21,7 @@ class PrAndCardLinkRenderingTests(unittest.TestCase):
 
 class RaidFilterTests(unittest.TestCase):
     def setUp(self):
-        self.source = (_WEB_DIR / "app.js").read_text()
+        self.source = web_sources.page_js("app.js")
 
     def test_raid_filter_narrows_parties_asks_and_notices(self):
         self.assertIn("function applyRaidFilter(data) {", self.source)

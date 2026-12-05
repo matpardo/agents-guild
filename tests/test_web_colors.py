@@ -1,8 +1,8 @@
 import re
 import unittest
-from pathlib import Path
 
-_WEB_DIR = Path(__file__).resolve().parent.parent / "guild" / "web"
+from tests import web_sources
+
 _LIFECYCLES = (
     "fixes-main",
     "fixes-flaky",
@@ -41,8 +41,8 @@ def _light_block(css):
 
 class LifecycleColorTests(unittest.TestCase):
     def setUp(self):
-        self.js = (_WEB_DIR / "app.js").read_text()
-        self.css = (_WEB_DIR / "app.css").read_text()
+        self.js = web_sources.page_js("app.js")
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
 
     def test_app_js_assigns_a_lifecycle_class(self):
         self.assertIn('"pill lifecycle-" + pr.lifecycle', self.js)
@@ -58,7 +58,7 @@ class LifecycleColorTests(unittest.TestCase):
                 self.assertIn(token, self.js)
 
     def test_state_filter_offers_both_flags_and_not_the_old_lifecycle(self):
-        html = (_WEB_DIR / "index.html").read_text()
+        html = (web_sources.WEB_DIR / "index.html").read_text()
         self.assertIn('<option value="needs-ask-answer">', html)
         self.assertIn('<option value="needs-human-pr-review">', html)
         self.assertNotIn('needs-human"', html)
@@ -69,7 +69,7 @@ class LifecycleColorTests(unittest.TestCase):
                 self.assertIn(token, self.js)
 
     def test_state_filter_offers_the_urgency_marks(self):
-        html = (_WEB_DIR / "index.html").read_text()
+        html = (web_sources.WEB_DIR / "index.html").read_text()
         self.assertIn('<option value="fixes-main">', html)
         self.assertIn('<option value="fixes-flaky">', html)
 
@@ -102,7 +102,7 @@ class LifecycleColorTests(unittest.TestCase):
 
 class GuildThemeTests(unittest.TestCase):
     def setUp(self):
-        self.css = (_WEB_DIR / "app.css").read_text()
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
 
     def test_guild_block_comes_after_light_and_defines_every_dark_property(self):
         self.assertGreater(self.css.index(_GUILD_SELECTOR), self.css.index(_LIGHT_SELECTOR))
@@ -132,14 +132,14 @@ class GuildThemeTests(unittest.TestCase):
 
 class SidebarGlyphTests(unittest.TestCase):
     def test_sidebar_links_carry_no_glyph_rule(self):
-        css = (_WEB_DIR / "app.css").read_text()
+        css = (web_sources.WEB_DIR / "app.css").read_text()
         self.assertNotRegex(css, r"#sidebar a[^{]*::before")
 
 
 class ChecksAndTaskColorTests(unittest.TestCase):
     def setUp(self):
-        self.js = (_WEB_DIR / "app.js").read_text()
-        self.css = (_WEB_DIR / "app.css").read_text()
+        self.js = web_sources.page_js("app.js")
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
 
     def test_app_js_assigns_check_classes(self):
         for name in _CHECK_CLASSES:
@@ -175,8 +175,8 @@ class ChecksAndTaskColorTests(unittest.TestCase):
 
 class RoleBadgeTests(unittest.TestCase):
     def setUp(self):
-        self.js = (_WEB_DIR / "app.js").read_text()
-        self.css = (_WEB_DIR / "app.css").read_text()
+        self.js = web_sources.page_js("app.js")
+        self.css = (web_sources.WEB_DIR / "app.css").read_text()
 
     def test_role_colors_defined_in_both_themes(self):
         dark = _dark_block(self.css)
