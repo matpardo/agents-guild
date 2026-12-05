@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from guild.commands import board as board_commands
+from guild.commands import board_text
 from tests.test_web_board_model import _TASKS_MD, BoardModelTestCase
 
 _VIEW = {
@@ -44,7 +45,7 @@ class ProjectStatusTestCase(BoardModelTestCase):
         return board_commands.board_model(self._ctx())
 
     def _board(self):
-        return "\n".join(board_commands.render_board(self._ctx(), None, None, False, 100))
+        return "\n".join(board_text.render_board(self._ctx(), None, None, False, 100))
 
 
 class CapsTests(ProjectStatusTestCase):

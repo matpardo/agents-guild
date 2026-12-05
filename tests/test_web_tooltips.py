@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from guild import merge_queue
-from guild.commands import board
+from guild.commands import board_style
 from guild.resources import report
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -32,17 +32,17 @@ class TooltipCoverageTests(unittest.TestCase):
         self.assertEqual(set(expected) - self.groups[group], set())
 
     def test_party_statuses(self):
-        self.assertCovers("partyStatus", board._STATUS_STYLES)
+        self.assertCovers("partyStatus", board_style.STATUS_STYLES)
 
     def test_party_statuses_have_no_awaiting_leader(self):
         self.assertNotIn("awaiting-leader", self.groups["partyStatus"])
         self.assertCovers("partyStatus", ["idle", "queued", "unknown"])
 
     def test_pr_lifecycles(self):
-        self.assertCovers("lifecycle", board._LIFECYCLE_STYLES)
+        self.assertCovers("lifecycle", board_style.LIFECYCLE_STYLES)
 
     def test_pr_flags(self):
-        self.assertCovers("flag", [name for _, name, _ in board._FLAG_STYLES])
+        self.assertCovers("flag", [name for _, name, _ in board_style.FLAG_STYLES])
 
     def test_ready_item_review_first_pill(self):
         self.assertCovers("flag", ["review first"])

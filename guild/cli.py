@@ -484,7 +484,7 @@ def _handle_ask_detail(ctx, args):
 
 
 def _handle_asks(ctx, args):
-    from guild.commands import board as board_commands
+    from guild.commands import board_asks
 
     if args.ask_id is not None:
         return _handle_ask_detail(ctx, args)
@@ -497,7 +497,7 @@ def _handle_asks(ctx, args):
     if not args.all and not args.answered:
         if args.party is not None or args.since is not None:
             raise GuildError("--party/--since need --all or --answered", 1)
-        _print_lines(board_commands.render_asks(ctx, None, _stdout_is_colored(), _terminal_width(), True))
+        _print_lines(board_asks.render_asks(ctx, None, _stdout_is_colored(), _terminal_width(), True))
         return 0
     since_cutoff = None
     if args.since is not None:
@@ -505,12 +505,12 @@ def _handle_asks(ctx, args):
     if args.answered:
         page = 1 if args.page is None else args.page
         _print_lines(
-            board_commands.render_answered_asks(
+            board_asks.render_answered_asks(
                 ctx, args.party, since_cutoff, page, _stdout_is_colored(), _terminal_width()
             )
         )
         return 0
-    _print_lines(board_commands.render_all_asks(ctx, args.party, since_cutoff, _stdout_is_colored(), _terminal_width()))
+    _print_lines(board_asks.render_all_asks(ctx, args.party, since_cutoff, _stdout_is_colored(), _terminal_width()))
     return 0
 
 
@@ -1039,9 +1039,9 @@ def _handle_cost(ctx, args):
 
 
 def _handle_board(ctx, args):
-    from guild.commands import board as board_commands
+    from guild.commands import board_text
 
-    _print_lines(board_commands.render_board(ctx, args.party, args.raid, _stdout_is_colored(), _terminal_width()))
+    _print_lines(board_text.render_board(ctx, args.party, args.raid, _stdout_is_colored(), _terminal_width()))
     return 0
 
 
