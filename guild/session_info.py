@@ -1,6 +1,8 @@
 import json
 import os
+from pathlib import Path
 
+_START_TIME_INDEX = 19
 _REPLACEABLE_NAME_SOURCES = ("derived", "auto", "hook")
 
 
@@ -14,6 +16,25 @@ def pid_alive(pid):
     except (ProcessLookupError, OverflowError, OSError):
         return False
     return True
+
+
+def _stat_start_ticks(stat):
+    _, separator, tail = stat.rpartition(")")
+    fields = tail.split()
+    if not separator or len(fields) <= _START_TIME_INDEX:
+        return None
+    return fields[_START_TIME_INDEX]
+
+
+def _same_process(pid, proc_start):
+    if not isinstance(proc_start, str):
+        return True
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return True
+    ticks = _stat_start_ticks(stat)
+    return ticks is None or ticks == proc_start
 
 
 def current_session_id():
@@ -78,7 +99,7 @@ def live_session_ids(sessions_dir):
         except (json.JSONDecodeError, OSError):
             continue
         session_id = data.get("sessionId")
-        if session_id is not None and pid_alive(data.get("pid")):
+        if session_id is not None and pid_alive(data.get("pid")) and _same_process(data["pid"], data.get("procStart")):
             ids.add(session_id)
     return ids
 
