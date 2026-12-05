@@ -233,3 +233,13 @@ updated: 2026-10-25
 **Acceptance:**
 - [x] Each moved handler sits in the same module as its parser builder.
 - [x] `_COMMAND_BUILDERS` keeps its keys and order and points at the public builders.
+
+## T28 — update.sh fast-forwards from origin/main, not FETCH_HEAD
+
+**Depends on:** T27
+**Status:** [x] done
+
+**What:** `update.sh` fetches `origin main` and fast-forwards with `git merge --ff-only origin/main` instead of `git pull`, so a concurrent fetch that adds branches to `FETCH_HEAD` no longer fails the update with "Cannot fast-forward to multiple branches".
+
+**Acceptance:**
+- [x] `update.sh` fast-forwards main to `origin/main` when `FETCH_HEAD` lists more than one branch for merge.
