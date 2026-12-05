@@ -122,6 +122,16 @@ class TranscriptTests(GuildTestCase):
         path.write_text("not json\n" + json.dumps({"cwd": "/a"}) + "\n")
         self.assertEqual(revive.read_location(path), ("/a", None))
 
+    def test_read_location_takes_latest_mode_past_line_limit(self):
+        directory = self.claude_projects_dir / "-x"
+        directory.mkdir()
+        path = directory / "s1.jsonl"
+        filler = json.dumps({"type": "noise"}) + "\n"
+        head = json.dumps({"cwd": "/a", "permissionMode": "plan"}) + "\n"
+        tail = json.dumps({"permissionMode": "auto"}) + "\n"
+        path.write_text(head + filler * revive.TRANSCRIPT_LINE_LIMIT + tail)
+        self.assertEqual(revive.read_location(path), ("/a", "auto"))
+
     def test_read_location_gives_up_after_line_limit(self):
         directory = self.claude_projects_dir / "-x"
         directory.mkdir()
@@ -246,6 +256,18 @@ class ListTests(ReviveBase):
         out = self._revive([], False, True, self._tmux(), None)
         self.assertIn("--permission-mode plan", out)
         self.assertIn(shlex.quote(str(self.work_a)), out)
+
+    def test_list_uses_latest_transcript_mode(self):
+        self._set_leader("alpha", None, None)
+        _write_transcript(
+            self.claude_projects_dir,
+            "-a",
+            "sess-a",
+            [{"cwd": str(self.work_a), "permissionMode": "plan"}, {"type": "noise"}, {"permissionMode": "auto"}],
+        )
+        out = self._revive([], False, True, self._tmux(), None)
+        self.assertIn("--permission-mode auto", out)
+        self.assertNotIn("mode: plan", out)
 
     def test_leader_columns_win_over_transcript(self):
         self._set_leader("alpha", str(self.work_a), "acceptEdits")

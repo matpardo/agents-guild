@@ -150,15 +150,11 @@ def read_location(transcript):
     cwd = None
     permission_mode = None
     with transcript.open() as handle:
-        for _ in range(TRANSCRIPT_LINE_LIMIT):
-            line = handle.readline()
-            if not line:
-                break
-            record = _parse_record(line)
-            cwd = record.get("cwd") or cwd
-            permission_mode = record.get("permissionMode") or permission_mode
-            if cwd is not None and permission_mode is not None:
-                break
+        for number, line in enumerate(handle):
+            if number < TRANSCRIPT_LINE_LIMIT and cwd is None:
+                cwd = _parse_record(line).get("cwd")
+            if '"permissionMode"' in line:
+                permission_mode = _parse_record(line).get("permissionMode") or permission_mode
     return cwd, permission_mode
 
 
