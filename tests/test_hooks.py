@@ -627,7 +627,7 @@ class HookErrorContainmentTests(GuildTestCase):
         self.assertEqual(out.strip(), "guild hook error: boom")
 
     def test_pre_push_swallows_exceptions_as_system_message(self):
-        with mock.patch("guild.commands.hook.pre_push", side_effect=RuntimeError("boom")):
+        with mock.patch("guild.commands.hook_push.pre_push", side_effect=RuntimeError("boom")):
             code, out, err = self.run_hook("pre-push", {"tool_input": {"command": "git push"}, "cwd": str(self.root)})
         self.assertEqual(code, 0)
         self.assertIn("guild hook error: boom", out)
@@ -1375,7 +1375,7 @@ class PreEditHookTests(GuildTestCase):
 
     def test_error_containment(self):
         repo_dir = self.register_project("acme", ["acme/app"])
-        with mock.patch("guild.commands.hook.pre_edit", side_effect=RuntimeError("boom")):
+        with mock.patch("guild.commands.hook_edit.pre_edit", side_effect=RuntimeError("boom")):
             code, out, err = self.run_hook("pre-edit", self._edit_payload("sess-1", repo_dir, repo_dir / "x.txt"))
         self.assertEqual(code, 0)
         self.assertIn("guild hook error: boom", out)
@@ -1990,7 +1990,7 @@ class PrePrOwnerHookTests(GuildTestCase):
         self._assert_silent("sess-2", "git push 'unterminated")
 
     def test_swallows_exceptions_as_system_message(self):
-        with mock.patch("guild.commands.hook.pre_pr_owner", side_effect=RuntimeError("boom")):
+        with mock.patch("guild.commands.hook_guards.pre_pr_owner", side_effect=RuntimeError("boom")):
             code, out, err = self._bash("sess-2", "git push")
         self.assertEqual(code, 0)
 
@@ -2116,7 +2116,7 @@ class PreAnswerHookTests(GuildTestCase):
         self._assert_silent("sess-1", "echo guild realm send")
 
     def test_internal_error_denies(self):
-        with mock.patch("guild.commands.hook.pre_answer", side_effect=RuntimeError("boom")):
+        with mock.patch("guild.commands.hook_guards.pre_answer", side_effect=RuntimeError("boom")):
             code, out, err = self._bash("sess-1", "guild answer 1 --answer x")
         self.assertEqual(code, 0)
         decision = json.loads(out)["hookSpecificOutput"]

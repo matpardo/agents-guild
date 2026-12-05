@@ -21,6 +21,9 @@ from guild import (
     version,
 )
 from guild.commands import hook as hook_commands
+from guild.commands import hook_edit as hook_edit_commands
+from guild.commands import hook_guards as hook_guards_commands
+from guild.commands import hook_push as hook_push_commands
 from guild.context import RunContext
 from guild.errors import GuildError
 
@@ -2239,7 +2242,7 @@ def _run_pre_push_hook(stdin_data):
         command = tool_input.get("command", "")
         cwd = _hook_cwd(stdin_data)
         ctx = _build_context(stdin_data.get("session_id"), cwd)
-        result = hook_commands.pre_push(ctx, command)
+        result = hook_push_commands.pre_push(ctx, command)
     except Exception as error:
         sys.stdout.write(json.dumps({"systemMessage": "guild hook error: {}".format(error)}) + "\n")
         return 0
@@ -2257,7 +2260,7 @@ def _run_pre_pr_owner_hook(stdin_data):
         command = stdin_data.get("tool_input", {}).get("command", "")
         cwd = _hook_cwd(stdin_data)
         ctx = _build_context(stdin_data.get("session_id"), cwd)
-        result = hook_commands.pre_pr_owner(ctx, command)
+        result = hook_guards_commands.pre_pr_owner(ctx, command)
     except Exception as error:
         sys.stdout.write(json.dumps({"systemMessage": "guild hook error: {}".format(error)}) + "\n")
         return 0
@@ -2269,9 +2272,9 @@ def _run_pre_pr_owner_hook(stdin_data):
 def _run_pre_answer_hook(stdin_data):
     try:
         command = stdin_data.get("tool_input", {}).get("command", "")
-        result = hook_commands.pre_answer(command)
+        result = hook_guards_commands.pre_answer(command)
     except Exception as error:
-        result = hook_commands.deny_result("guild hook error: {}".format(error))
+        result = hook_guards_commands.deny_result("guild hook error: {}".format(error))
     if result is not None:
         sys.stdout.write(json.dumps(result) + "\n")
     return 0
@@ -2285,7 +2288,7 @@ def _run_pre_edit_hook(stdin_data):
         tool_name = stdin_data.get("tool_name")
         tool_input = stdin_data.get("tool_input", {})
         agent_type = stdin_data.get("agent_type")
-        result = hook_commands.pre_edit(ctx, tool_name, tool_input, agent_type)
+        result = hook_edit_commands.pre_edit(ctx, tool_name, tool_input, agent_type)
     except Exception as error:
         sys.stdout.write(json.dumps({"systemMessage": "guild hook error: {}".format(error)}) + "\n")
         return 0
@@ -2345,7 +2348,7 @@ def _run_pre_commit_hook():
     try:
         cwd = _current_dir()
         ctx = _build_context(session_info.current_session_id(), cwd)
-        reasons = hook_commands.pre_commit(ctx, hook_commands.staged_paths(cwd))
+        reasons = hook_edit_commands.pre_commit(ctx, hook_edit_commands.staged_paths(cwd))
     except Exception as error:
         sys.stderr.write("guild hook error: {}\n".format(error))
         return 0

@@ -189,3 +189,14 @@ updated: 2026-10-25
 **Acceptance:**
 - [x] `guild/webserver.py` calls the runners through the `web_actions` module.
 - [x] Tests patch the commands at `guild.commands.web_actions`.
+
+## T24 — Split hook guards out of commands/hook
+
+**Depends on:** T23
+**Status:** [x] done
+
+**What:** The command guards move from `guild/commands/hook.py` into `hook_push.py`, `hook_guards.py` and `hook_edit.py`, with no behavior change; `hook.py` keeps the session lifecycle hooks and the helpers the guards share.
+
+**Acceptance:**
+- [x] `guild/cli.py` calls each guard through its own module.
+- [x] Tests patch the guards at their new modules.
