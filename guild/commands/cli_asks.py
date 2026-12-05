@@ -17,7 +17,7 @@ def _handle_ask_wait(ctx, args):
         raise GuildError("ask id '{}' must be an integer".format(args.wait_id), 1)
     timeout = timeutil.parse_duration(_DEFAULT_WAIT_TIMEOUT if args.timeout is None else args.timeout)
     line, exit_code = ask_commands.wait(ctx.conn, int(args.wait_id), timeout, time.sleep, timeutil.utcnow)
-    cli_common.print(line)
+    cli_common.print_text(line)
     return exit_code
 
 
@@ -32,7 +32,7 @@ def _handle_ask(ctx, args):
         raise GuildError("--context is required", 1)
     if args.timeout is not None:
         raise GuildError("--timeout only applies to ask wait", 1)
-    cli_common.print(
+    cli_common.print_text(
         ask_commands.create(ctx, args.question, args.context, args.ref or [], args.option or [], args.recommend)
     )
     return 0
@@ -41,14 +41,14 @@ def _handle_ask(ctx, args):
 def _handle_answer(ctx, args):
     from guild.commands import ask as ask_commands
 
-    cli_common.print(ask_commands.answer(ctx, args.id, args.text))
+    cli_common.print_text(ask_commands.answer(ctx, args.id, args.text))
     return 0
 
 
 def _handle_dismiss(ctx, args):
     from guild.commands import ask as ask_commands
 
-    cli_common.print(ask_commands.dismiss(ctx, args.id))
+    cli_common.print_text(ask_commands.dismiss(ctx, args.id))
     return 0
 
 
@@ -61,7 +61,7 @@ def _handle_ask_detail(ctx, args):
     if row is None:
         raise GuildError("unknown ask #{}".format(args.ask_id), 1)
     if args.share:
-        cli_common.print(ask_share.text(row))
+        cli_common.print_text(ask_share.text(row))
         return 0
     cli_common.print_lines(ask_detail.render_lines(ask_detail.build(ctx, row)))
     return 0
@@ -107,14 +107,14 @@ def _handle_asks(ctx, args):
 def _handle_notice_create(ctx, args):
     from guild.commands import notice as notice_commands
 
-    cli_common.print(notice_commands.create(ctx, args.text, args.to, args.ttl, args.until))
+    cli_common.print_text(notice_commands.create(ctx, args.text, args.to, args.ttl, args.until))
     return 0
 
 
 def _handle_notice_close(ctx, args):
     from guild.commands import notice as notice_commands
 
-    cli_common.print(notice_commands.close(ctx, args.id))
+    cli_common.print_text(notice_commands.close(ctx, args.id))
     return 0
 
 
@@ -122,16 +122,16 @@ def _handle_notice_seen(ctx, args):
     from guild.commands import notice as notice_commands
 
     if args.all:
-        cli_common.print(notice_commands.mark_all_seen(ctx))
+        cli_common.print_text(notice_commands.mark_all_seen(ctx))
         return 0
-    cli_common.print(notice_commands.mark_seen(ctx, args.id))
+    cli_common.print_text(notice_commands.mark_seen(ctx, args.id))
     return 0
 
 
 def _handle_notice_unseen(ctx, args):
     from guild.commands import notice as notice_commands
 
-    cli_common.print(notice_commands.mark_unseen(ctx, args.id))
+    cli_common.print_text(notice_commands.mark_unseen(ctx, args.id))
     return 0
 
 
@@ -145,7 +145,9 @@ def _handle_notices(ctx, args):
 def _handle_idea_add(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.add(ctx, args.title, args.description, args.requester, args.deadline, args.project))
+    cli_common.print_text(
+        idea_commands.add(ctx, args.title, args.description, args.requester, args.deadline, args.project)
+    )
     return 0
 
 
@@ -164,28 +166,28 @@ def _idea_edit_fields(args):
 def _handle_idea_edit(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.edit(ctx, args.id, _idea_edit_fields(args)))
+    cli_common.print_text(idea_commands.edit(ctx, args.id, _idea_edit_fields(args)))
     return 0
 
 
 def _handle_idea_delete(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.delete(ctx, args.id))
+    cli_common.print_text(idea_commands.delete(ctx, args.id))
     return 0
 
 
 def _handle_idea_link(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.link(ctx, args.id, args.party, args.adventurer))
+    cli_common.print_text(idea_commands.link(ctx, args.id, args.party, args.adventurer))
     return 0
 
 
 def _handle_idea_unlink(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.unlink(ctx, args.id, args.party, args.adventurer))
+    cli_common.print_text(idea_commands.unlink(ctx, args.id, args.party, args.adventurer))
     return 0
 
 
@@ -195,16 +197,16 @@ def _handle_idea_export(ctx, args):
     if (args.ids == []) == (args.project is None):
         raise GuildError("pass idea ids or --project, not both and not neither", 1)
     if args.project is not None:
-        cli_common.print(idea_commands.export_project(ctx, args.project, args.to, args.out))
+        cli_common.print_text(idea_commands.export_project(ctx, args.project, args.to, args.out))
         return 0
-    cli_common.print(idea_commands.export_ids(ctx, args.ids, args.to, args.out))
+    cli_common.print_text(idea_commands.export_ids(ctx, args.ids, args.to, args.out))
     return 0
 
 
 def _handle_idea_unexport(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.unexport(ctx, args.id))
+    cli_common.print_text(idea_commands.unexport(ctx, args.id))
     return 0
 
 
@@ -218,14 +220,14 @@ def _read_text_file(path):
 def _handle_idea_import(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.import_text(ctx, _read_text_file(args.file), args.receipt, args.project))
+    cli_common.print_text(idea_commands.import_text(ctx, _read_text_file(args.file), args.receipt, args.project))
     return 0
 
 
 def _handle_idea_confirm_export(ctx, args):
     from guild.commands import idea as idea_commands
 
-    cli_common.print(idea_commands.confirm_export_text(ctx, _read_text_file(args.receipt)))
+    cli_common.print_text(idea_commands.confirm_export_text(ctx, _read_text_file(args.receipt)))
     return 0
 
 

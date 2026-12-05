@@ -8,49 +8,49 @@ from guild.commands import cli_common
 def _handle_party_start(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.start(ctx, args.name, args.reason, args.goal, args.done_when))
+    cli_common.print_text(party_commands.start(ctx, args.name, args.reason, args.goal, args.done_when))
     return 0
 
 
 def _handle_party_set(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.set_goal(ctx, args.name, args.goal, args.done_when))
+    cli_common.print_text(party_commands.set_goal(ctx, args.name, args.goal, args.done_when))
     return 0
 
 
 def _handle_party_resume(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.resume(ctx, args.party, args.session, None))
+    cli_common.print_text(party_commands.resume(ctx, args.party, args.session, None))
     return 0
 
 
 def _handle_party_park(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.park(ctx, args.name, args.reason))
+    cli_common.print_text(party_commands.park(ctx, args.name, args.reason))
     return 0
 
 
 def _handle_party_star(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.star(ctx, args.name))
+    cli_common.print_text(party_commands.star(ctx, args.name))
     return 0
 
 
 def _handle_party_unstar(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.unstar(ctx, args.name))
+    cli_common.print_text(party_commands.unstar(ctx, args.name))
     return 0
 
 
 def _handle_party_unpark(ctx, args):
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.unpark(ctx, args.name))
+    cli_common.print_text(party_commands.unpark(ctx, args.name))
     return 0
 
 
@@ -58,28 +58,28 @@ def _handle_party_close(ctx, args):
     from guild import lifecycle
     from guild.commands import party as party_commands
 
-    cli_common.print(party_commands.close(ctx, args.name, args.force, args.pending, lifecycle.run_process))
+    cli_common.print_text(party_commands.close(ctx, args.name, args.force, args.pending, lifecycle.run_process))
     return 0
 
 
 def _handle_quest_done(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(quest_commands.done(ctx, args.slug, args.accept_drift, args.force))
+    cli_common.print_text(quest_commands.done(ctx, args.slug, args.accept_drift, args.force))
     return 0
 
 
 def _handle_quest_incomplete(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(quest_commands.incomplete(ctx, args.slug, args.reason))
+    cli_common.print_text(quest_commands.incomplete(ctx, args.slug, args.reason))
     return 0
 
 
 def _handle_quest_add(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(
+    cli_common.print_text(
         quest_commands.add(
             ctx,
             args.slug,
@@ -99,49 +99,49 @@ def _handle_quest_add(ctx, args):
 def _handle_quest_take(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(quest_commands.take(ctx, args.slug))
+    cli_common.print_text(quest_commands.take(ctx, args.slug))
     return 0
 
 
 def _handle_quest_release(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(quest_commands.release(ctx, args.slug))
+    cli_common.print_text(quest_commands.release(ctx, args.slug))
     return 0
 
 
 def _handle_quest_order(ctx, args):
     from guild.commands import quest as quest_commands
 
-    cli_common.print(quest_commands.order(ctx, args.slug, None if args.no_after else args.after))
+    cli_common.print_text(quest_commands.order(ctx, args.slug, None if args.no_after else args.after))
     return 0
 
 
 def _handle_dungeon_add(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    cli_common.print(dungeon_commands.add(ctx, args.slug, args.title, args.goal, args.done_when, args.project))
+    cli_common.print_text(dungeon_commands.add(ctx, args.slug, args.title, args.goal, args.done_when, args.project))
     return 0
 
 
 def _handle_dungeon_link(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    cli_common.print(dungeon_commands.link(ctx, args.slug, args.ref, args.note))
+    cli_common.print_text(dungeon_commands.link(ctx, args.slug, args.ref, args.note))
     return 0
 
 
 def _handle_dungeon_unlink(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    cli_common.print(dungeon_commands.unlink(ctx, args.slug, args.ref))
+    cli_common.print_text(dungeon_commands.unlink(ctx, args.slug, args.ref))
     return 0
 
 
 def _handle_dungeon_set_item(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    cli_common.print(dungeon_commands.set_item(ctx, args.slug, args.ref, args.state))
+    cli_common.print_text(dungeon_commands.set_item(ctx, args.slug, args.ref, args.state))
     return 0
 
 
@@ -171,7 +171,7 @@ def _handle_dungeon_suggest(ctx, args):
 def _handle_dungeon_clear(ctx, args):
     from guild.commands import dungeon as dungeon_commands
 
-    cli_common.print(dungeon_commands.clear(ctx, args.slug, args.force))
+    cli_common.print_text(dungeon_commands.clear(ctx, args.slug, args.force))
     return 0
 
 
@@ -186,7 +186,7 @@ def _handle_task_add(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.add(ctx, quest, tid, args.title, args.reason, args.no_sdd))
+    cli_common.print_text(task_commands.add(ctx, quest, tid, args.title, args.reason, args.no_sdd))
     return 0
 
 
@@ -194,7 +194,7 @@ def _handle_task_start(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.start(ctx, quest, tid, args.summary))
+    cli_common.print_text(task_commands.start(ctx, quest, tid, args.summary))
     return 0
 
 
@@ -202,7 +202,7 @@ def _handle_task_block(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.block(ctx, quest, tid, args.reason))
+    cli_common.print_text(task_commands.block(ctx, quest, tid, args.reason))
     return 0
 
 
@@ -210,7 +210,7 @@ def _handle_task_done(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.done(ctx, quest, tid, args.summary))
+    cli_common.print_text(task_commands.done(ctx, quest, tid, args.summary))
     return 0
 
 
@@ -218,7 +218,7 @@ def _handle_task_discard(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.discard(ctx, quest, tid, args.reason, args.force))
+    cli_common.print_text(task_commands.discard(ctx, quest, tid, args.reason, args.force))
     return 0
 
 
@@ -226,7 +226,7 @@ def _handle_task_restore(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tid = args.ref.split("/", 1)
-    cli_common.print(task_commands.restore(ctx, quest, tid))
+    cli_common.print_text(task_commands.restore(ctx, quest, tid))
     return 0
 
 
@@ -234,14 +234,14 @@ def _handle_task_move(ctx, args):
     from guild.commands import task as task_commands
 
     quest, tids_csv = args.ref.split("/", 1)
-    cli_common.print(task_commands.move(ctx, quest, tids_csv, args.to))
+    cli_common.print_text(task_commands.move(ctx, quest, tids_csv, args.to))
     return 0
 
 
 def _handle_pr_track(ctx, args):
     from guild.commands import pr as pr_commands
 
-    cli_common.print(
+    cli_common.print_text(
         pr_commands.track(
             ctx,
             args.ref,
@@ -260,7 +260,7 @@ def _handle_pr_track(ctx, args):
 def _handle_pr_set(ctx, args):
     from guild.commands import pr as pr_commands
 
-    cli_common.print(
+    cli_common.print_text(
         pr_commands.set_(
             ctx,
             args.ref,
@@ -282,14 +282,14 @@ def _handle_pr_set(ctx, args):
 def _handle_pr_untrack(ctx, args):
     from guild.commands import pr as pr_commands
 
-    cli_common.print(pr_commands.untrack(ctx, args.ref))
+    cli_common.print_text(pr_commands.untrack(ctx, args.ref))
     return 0
 
 
 def _handle_pr_ack(ctx, args):
     from guild.commands import pr as pr_commands
 
-    cli_common.print(pr_commands.ack_comments(ctx, args.ref))
+    cli_common.print_text(pr_commands.ack_comments(ctx, args.ref))
     return 0
 
 
@@ -323,7 +323,7 @@ def _handle_pr_wait(ctx, args):
     finally:
         if ctx.session_id is not None:
             background.clear(ctx.state_dir, ctx.session_id, key)
-    cli_common.print(line)
+    cli_common.print_text(line)
     return exit_code
 
 
@@ -522,14 +522,14 @@ def _add_flag_pair(parser, name, dest):
 def _handle_finding_record(ctx, args):
     from guild.commands import finding as finding_commands
 
-    cli_common.print(finding_commands.record(ctx, args.ref, args.finding_class))
+    cli_common.print_text(finding_commands.record(ctx, args.ref, args.finding_class))
     return 0
 
 
 def _handle_finding_list(ctx, args):
     from guild.commands import finding as finding_commands
 
-    cli_common.print(finding_commands.list_classes(ctx))
+    cli_common.print_text(finding_commands.list_classes(ctx))
     return 0
 
 

@@ -6,35 +6,35 @@ def _handle_doctor(ctx, args):
     from guild.commands import doctor as doctor_commands
 
     message, exit_code = doctor_commands.run(ctx, args.scan_prs)
-    cli_common.print(message)
+    cli_common.print_text(message)
     return exit_code
 
 
 def _handle_wire_settings(ctx, args):
     from guild.commands import wire_settings as wire_settings_commands
 
-    cli_common.print(wire_settings_commands.run())
+    cli_common.print_text(wire_settings_commands.run())
     return 0
 
 
 def _handle_unwire_settings(ctx, args):
     from guild.commands import unwire_settings as unwire_settings_commands
 
-    cli_common.print(unwire_settings_commands.run())
+    cli_common.print_text(unwire_settings_commands.run())
     return 0
 
 
 def _handle_whoami(ctx, args):
     from guild.commands import whoami as whoami_commands
 
-    cli_common.print(whoami_commands.run(ctx))
+    cli_common.print_text(whoami_commands.run(ctx))
     return 0
 
 
 def _handle_init_project(ctx, args):
     from guild.commands import init_project as init_project_commands
 
-    cli_common.print(init_project_commands.run(ctx, args.name, args.config))
+    cli_common.print_text(init_project_commands.run(ctx, args.name, args.config))
     return 0
 
 
@@ -44,21 +44,21 @@ def _handle_statusline(ctx, args):
     if args.ctx is not None:
         statusline_state.record_ctx(ctx.state_dir, args.session, args.ctx)
         statusline_state.record_baseline_once(ctx.state_dir, args.session, args.ctx)
-    cli_common.print(statusline_commands.render(ctx, args.session))
+    cli_common.print_text(statusline_commands.render(ctx, args.session))
     return 0
 
 
 def _handle_seed(ctx, args):
     from guild.commands import seed as seed_commands
 
-    cli_common.print(seed_commands.run(ctx, args.file))
+    cli_common.print_text(seed_commands.run(ctx, args.file))
     return 0
 
 
 def _handle_rebuild(ctx, args):
     from guild.commands import rebuild as rebuild_commands
 
-    cli_common.print(rebuild_commands.run(ctx))
+    cli_common.print_text(rebuild_commands.run(ctx))
     return 0
 
 

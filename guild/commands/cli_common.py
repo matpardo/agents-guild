@@ -3,7 +3,7 @@ import shutil
 import sys
 
 
-def print(text):
+def print_text(text):
     if text:
         sys.stdout.write(text + "\n")
 

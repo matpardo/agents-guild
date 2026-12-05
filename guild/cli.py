@@ -28,7 +28,7 @@ def _handle_revive(ctx, args):
     from guild.commands import revive as revive_commands
 
     ask_numbers = input if sys.stdin.isatty() else None
-    cli_common.print(
+    cli_common.print_text(
         revive_commands.run(
             ctx,
             args.party,
@@ -47,14 +47,14 @@ def _handle_revive(ctx, args):
 def _handle_adventurer_start(ctx, args):
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print(adventurer_commands.start(ctx, args.job, args.task, args.health_job, args.reason))
+    cli_common.print_text(adventurer_commands.start(ctx, args.job, args.task, args.health_job, args.reason))
     return 0
 
 
 def _handle_adventurer_promote(ctx, args):
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print(adventurer_commands.promote(ctx, args.party, args.reason, args.goal, args.done_when))
+    cli_common.print_text(adventurer_commands.promote(ctx, args.party, args.reason, args.goal, args.done_when))
     return 0
 
 
@@ -62,21 +62,21 @@ def _handle_adventurer_launch(ctx, args):
     from guild import tmux_windows
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print(adventurer_commands.launch(ctx, args.name, tmux_windows.Tmux()))
+    cli_common.print_text(adventurer_commands.launch(ctx, args.name, tmux_windows.Tmux()))
     return 0
 
 
 def _handle_solo_list(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.list_players(ctx, args.project))
+    cli_common.print_text(solo_commands.list_players(ctx, args.project))
     return 0
 
 
 def _handle_solo_status(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.status(ctx, args.repo, args.job, args.project))
+    cli_common.print_text(solo_commands.status(ctx, args.repo, args.job, args.project))
     return 0
 
 
@@ -84,14 +84,14 @@ def _handle_solo_stop(ctx, args):
     from guild import tmux_windows
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.stop(ctx, args.repo, args.job, args.all, args.project, tmux_windows.Tmux()))
+    cli_common.print_text(solo_commands.stop(ctx, args.repo, args.job, args.all, args.project, tmux_windows.Tmux()))
     return 0
 
 
 def _handle_solo_resume(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.resume(ctx, args.repo, args.job, args.all, args.project))
+    cli_common.print_text(solo_commands.resume(ctx, args.repo, args.job, args.all, args.project))
     return 0
 
 
@@ -99,7 +99,7 @@ def _handle_solo_launch(ctx, args):
     from guild import tmux_windows
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.launch(ctx, args.repo, args.job, args.all, args.project, tmux_windows.Tmux()))
+    cli_common.print_text(solo_commands.launch(ctx, args.repo, args.job, args.all, args.project, tmux_windows.Tmux()))
     return 0
 
 
@@ -107,28 +107,28 @@ def _handle_solo_tick(ctx, args):
     from guild import tmux_windows
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.tick(ctx, tmux_windows.Tmux()))
+    cli_common.print_text(solo_commands.tick(ctx, tmux_windows.Tmux()))
     return 0
 
 
 def _handle_solo_say(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.say(ctx, args.text))
+    cli_common.print_text(solo_commands.say(ctx, args.text))
     return 0
 
 
 def _handle_solo_channel(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.channel(ctx, args.limit, args.project))
+    cli_common.print_text(solo_commands.channel(ctx, args.limit, args.project))
     return 0
 
 
 def _handle_solo_runs(ctx, args):
     from guild.commands import solo as solo_commands
 
-    cli_common.print(solo_commands.runs(ctx, args.repo, args.job))
+    cli_common.print_text(solo_commands.runs(ctx, args.repo, args.job))
     return 0
 
 
@@ -136,14 +136,14 @@ def _handle_adventurer_done(ctx, args):
     from guild import lifecycle
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print(adventurer_commands.done(ctx, args.pending, lifecycle.run_process))
+    cli_common.print_text(adventurer_commands.done(ctx, args.pending, lifecycle.run_process))
     return 0
 
 
 def _handle_adventurer_dismiss(ctx, args):
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print(adventurer_commands.dismiss(ctx, args.id))
+    cli_common.print_text(adventurer_commands.dismiss(ctx, args.id))
     return 0
 
 
@@ -166,20 +166,20 @@ def _handle_claim(ctx, args):
         if args.check_area is None:
             raise GuildError("`guild claim check` requires an area", 1)
         message, exit_code = claim_commands.check(ctx, args.check_area)
-        cli_common.print(message)
+        cli_common.print_text(message)
         return exit_code
     if args.check_area is not None:
         raise GuildError("unexpected extra argument '{}'".format(args.check_area), 1)
     if args.ttl is None:
         raise GuildError("--ttl is required", 1)
-    cli_common.print(claim_commands.claim(ctx, args.area, args.ttl, None))
+    cli_common.print_text(claim_commands.claim(ctx, args.area, args.ttl, None))
     return 0
 
 
 def _handle_release(ctx, args):
     from guild.commands import claim as claim_commands
 
-    cli_common.print(claim_commands.release(ctx, args.area))
+    cli_common.print_text(claim_commands.release(ctx, args.area))
     return 0
 
 
@@ -202,7 +202,7 @@ def _handle_claims(ctx, args):
 def _handle_memory_add(ctx, args):
     from guild.commands import memory as memory_commands
 
-    cli_common.print(memory_commands.add(ctx, args.text))
+    cli_common.print_text(memory_commands.add(ctx, args.text))
     return 0
 
 
@@ -227,14 +227,14 @@ def _handle_memory_list(ctx, args):
 def _handle_memory_rm(ctx, args):
     from guild.commands import memory as memory_commands
 
-    cli_common.print(memory_commands.rm(ctx, args.item_id))
+    cli_common.print_text(memory_commands.rm(ctx, args.item_id))
     return 0
 
 
 def _handle_realm_init(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.init(args.name, args.bind, args.port, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.init(args.name, args.bind, args.port, os.environ.get("CLAUDECODE")))
     return 0
 
 
@@ -247,7 +247,7 @@ def _handle_realm_serve(ctx, args):
 def _handle_realm_member_add(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.member_add(args.name, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.member_add(args.name, os.environ.get("CLAUDECODE")))
     return 0
 
 
@@ -261,28 +261,28 @@ def _handle_realm_member_list(ctx, args):
 def _handle_realm_member_remove(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.member_remove(args.name, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.member_remove(args.name, os.environ.get("CLAUDECODE")))
     return 0
 
 
 def _handle_realm_join(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.join(args.url, args.fingerprint, args.force, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.join(args.url, args.fingerprint, args.force, os.environ.get("CLAUDECODE")))
     return 0
 
 
 def _handle_realm_push(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.push(ctx, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.push(ctx, os.environ.get("CLAUDECODE")))
     return 0
 
 
 def _handle_realm_status(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.show_status(ctx, args.cached))
+    cli_common.print_text(realm_commands.show_status(ctx, args.cached))
     return 0
 
 
@@ -297,7 +297,7 @@ def _handle_realm_doctor(ctx, args):
 def _handle_realm_send(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.send(args.guild, args.file, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.send(args.guild, args.file, os.environ.get("CLAUDECODE")))
     return 0
 
 
@@ -305,63 +305,65 @@ def _handle_realm_inbox(ctx, args):
     from guild.commands import realm as realm_commands
 
     model = realm_commands.inbox_model(ctx, os.environ.get("CLAUDECODE"))
-    cli_common.print(realm_commands.render_inbox(model, ctx.now))
+    cli_common.print_text(realm_commands.render_inbox(model, ctx.now))
     return 0
 
 
 def _handle_realm_fetch(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.render_fetch(realm_commands.fetch(args.id, args.out, os.environ.get("CLAUDECODE"))))
+    cli_common.print_text(
+        realm_commands.render_fetch(realm_commands.fetch(args.id, args.out, os.environ.get("CLAUDECODE")))
+    )
     return 0
 
 
 def _handle_realm_drop(ctx, args):
     from guild.commands import realm as realm_commands
 
-    cli_common.print(realm_commands.drop(args.id, os.environ.get("CLAUDECODE")))
+    cli_common.print_text(realm_commands.drop(args.id, os.environ.get("CLAUDECODE")))
     return 0
 
 
 def _handle_raid_join(ctx, args):
     from guild.commands import raid as raid_commands
 
-    cli_common.print(raid_commands.join(ctx, args.name, args.ttl, args.until_leave))
+    cli_common.print_text(raid_commands.join(ctx, args.name, args.ttl, args.until_leave))
     return 0
 
 
 def _handle_raid_leave(ctx, args):
     from guild.commands import raid as raid_commands
 
-    cli_common.print(raid_commands.leave(ctx, args.name))
+    cli_common.print_text(raid_commands.leave(ctx, args.name))
     return 0
 
 
 def _handle_base_pause(ctx, args):
     from guild.commands import base_pause as base_pause_commands
 
-    cli_common.print(base_pause_commands.pause(ctx, args.repo))
+    cli_common.print_text(base_pause_commands.pause(ctx, args.repo))
     return 0
 
 
 def _handle_base_resume(ctx, args):
     from guild.commands import base_pause as base_pause_commands
 
-    cli_common.print(base_pause_commands.resume(ctx, args.repo))
+    cli_common.print_text(base_pause_commands.resume(ctx, args.repo))
     return 0
 
 
 def _handle_raid_pause(ctx, args):
     from guild.commands import raid_pause as raid_pause_commands
 
-    cli_common.print(raid_pause_commands.pause(ctx, args.name))
+    cli_common.print_text(raid_pause_commands.pause(ctx, args.name))
     return 0
 
 
 def _handle_raid_resume(ctx, args):
     from guild.commands import raid_pause as raid_pause_commands
 
-    cli_common.print(raid_pause_commands.resume(ctx, args.name))
+    cli_common.print_text(raid_pause_commands.resume(ctx, args.name))
     return 0
 
 
@@ -376,7 +378,7 @@ def _handle_merge_queue(ctx, args):
     from guild.commands import merge_queue as merge_queue_commands
 
     if args.head:
-        cli_common.print(merge_queue_commands.head_line(ctx, args.raid, args.party))
+        cli_common.print_text(merge_queue_commands.head_line(ctx, args.raid, args.party))
         return 0
     cli_common.print_lines(merge_queue_commands.run(ctx, args.raid, args.party))
     return 0
@@ -392,28 +394,28 @@ def _handle_review_md(ctx, args):
 def _handle_merge_queue_pin(ctx, args):
     from guild.commands import merge_queue as merge_queue_commands
 
-    cli_common.print(merge_queue_commands.pin(ctx, args.ref, args.before))
+    cli_common.print_text(merge_queue_commands.pin(ctx, args.ref, args.before))
     return 0
 
 
 def _handle_merge_queue_unpin(ctx, args):
     from guild.commands import merge_queue as merge_queue_commands
 
-    cli_common.print(merge_queue_commands.unpin(ctx, args.ref, args.before))
+    cli_common.print_text(merge_queue_commands.unpin(ctx, args.ref, args.before))
     return 0
 
 
 def _handle_main_red(ctx, args):
     from guild.commands import main_status as main_status_commands
 
-    cli_common.print(main_status_commands.red(ctx, args.repo, args.reason))
+    cli_common.print_text(main_status_commands.red(ctx, args.repo, args.reason))
     return 0
 
 
 def _handle_main_green(ctx, args):
     from guild.commands import main_status as main_status_commands
 
-    cli_common.print(main_status_commands.green(ctx, args.repo))
+    cli_common.print_text(main_status_commands.green(ctx, args.repo))
     return 0
 
 
@@ -460,7 +462,7 @@ def _handle_handoff(ctx, args):
                 raise GuildError("--party cannot be combined with {}".format(flag), 1)
         if ctx.session_id is not None:
             raise GuildError("--party cannot be used from inside a Claude Code session", 1)
-        cli_common.print(handoff_commands.run_for_party(ctx, args.party))
+        cli_common.print_text(handoff_commands.run_for_party(ctx, args.party))
         return 0
     if args.action == "prune":
         provided = (
@@ -474,7 +476,7 @@ def _handle_handoff(ctx, args):
         for flag, given in provided:
             if given:
                 raise GuildError("handoff prune does not take {}".format(flag), 1)
-        cli_common.print(handoff_commands.run_prune(ctx, args.dry_run))
+        cli_common.print_text(handoff_commands.run_prune(ctx, args.dry_run))
         return 0
     if args.dry_run:
         raise GuildError("--dry-run only applies to handoff prune", 1)
@@ -495,7 +497,7 @@ def _handle_handoff(ctx, args):
         os.environ.get("TMUX_PANE"),
         time.sleep,
     )
-    cli_common.print(text)
+    cli_common.print_text(text)
     sys.stdout.flush()
     if pane_to_close is not None:
         tmux_windows.kill_pane(tmux, pane_to_close)
@@ -525,7 +527,9 @@ def _handle_lifecycle_run(ctx, args):
     from guild import lifecycle
     from guild.commands import lifecycle as lifecycle_commands
 
-    cli_common.print(lifecycle_commands.run_manual(ctx, args.event, args.repo, args.dry_run, lifecycle.run_process))
+    cli_common.print_text(
+        lifecycle_commands.run_manual(ctx, args.event, args.repo, args.dry_run, lifecycle.run_process)
+    )
     return 0
 
 
@@ -533,7 +537,7 @@ def _handle_resources(ctx, args):
     from guild.commands import resources as resources_commands
 
     if args.resources_action == "collect":
-        cli_common.print(resources_commands.run_collect(ctx))
+        cli_common.print_text(resources_commands.run_collect(ctx))
         return 0
     cli_common.print_lines(resources_commands.run_report(ctx, args.project, args.since))
     return 0
@@ -574,7 +578,7 @@ def _handle_inbox(ctx, args):
 def _handle_compact(ctx, args):
     from guild.commands import compact as compact_commands
 
-    cli_common.print(compact_commands.run(ctx, args.dry_run))
+    cli_common.print_text(compact_commands.run(ctx, args.dry_run))
     return 0
 
 
@@ -1221,7 +1225,7 @@ def _run_stateful_hook(hook_name, stdin_data):
     except Exception as error:
         sys.stdout.write("guild hook error: {}\n".format(error))
         return 0
-    cli_common.print(text)
+    cli_common.print_text(text)
     return 0
 
 
