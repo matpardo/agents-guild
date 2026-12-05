@@ -9,7 +9,7 @@ import { ideaSummary } from "./ideas.js";
 import { STOPPED_WITHOUT_REPORT_TEXT } from "./people.js";
 import { renderPrList } from "./prs.js";
 import { renderPartyDrift, renderQuest } from "./work.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 function partyOpen(name) {
   return state.openParties[name] !== false;

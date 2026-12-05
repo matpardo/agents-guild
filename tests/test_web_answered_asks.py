@@ -109,9 +109,8 @@ class AnsweredAsksEndpointTests(WebServerTestCase):
 class AnsweredAsksSourceTests(unittest.TestCase):
     def setUp(self):
         self.source = web_sources.page_js("app.js")
-        start = self.source.index("function renderAnsweredAsk(ask) {")
-        end = self.source.index("function renderStatusBadge(status) {")
-        self.block = self.source[start:end]
+        asks_source = (web_sources.WEB_DIR / "js" / "asks.js").read_text()
+        self.block = asks_source[asks_source.index("function renderAnsweredAsk(ask) {") :]
 
     def test_block_never_uses_inner_html(self):
         self.assertNotIn("innerHTML", self.block)

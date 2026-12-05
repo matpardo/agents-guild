@@ -3,7 +3,7 @@ import { appendAll, classedText, datesEl, el, link, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { EMPTY_REASON_MESSAGE, confirmDialog, renderRowMenu } from "./menus.js";
 import { postPrAction } from "./actions.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 var DEFAULT_BRANCHES = ["main", "master"];
 var BLOCKED_EXTERNAL_TEXT = "blocked: manual";

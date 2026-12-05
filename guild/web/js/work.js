@@ -7,7 +7,7 @@ import { scopeKind } from "./notices.js";
 import { ideaActionButton } from "./ideas.js";
 import { renderPrList } from "./prs.js";
 import { postQuest } from "./quest_board.js";
-import { fetchBoard } from "../app.js";
+import { fetchBoard } from "./board.js";
 
 var MEMORY_PREVIEW_COUNT = 3;
 function renderMemoryItem(item, collapsed) {
