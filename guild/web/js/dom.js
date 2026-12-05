@@ -102,3 +102,7 @@ export function option(value) {
   node.textContent = value;
   return node;
 }
+
+export function plural(count, singular, pluralForm) {
+  return count + " " + (count === 1 ? singular : pluralForm);
+}

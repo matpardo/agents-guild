@@ -437,3 +437,15 @@ updated: 2026-11-11
 - [x] `app.js` imports the moved code from `guild/web/js/`.
 - [x] The core modules import no feature module.
 - [x] Every relative import in the web sources resolves to a file.
+
+## T47 — Move PR, quest, dungeon, queue, activity and party code into ES modules
+
+**Depends on:** T46
+**Status:** [x] done
+
+**What:** the PR, quest board, dungeon, merge queue, activity, task and party code move from `app.js` into modules under `guild/web/js/`. Behavior does not change.
+
+**Acceptance:**
+- [x] `app.js` imports the moved code from `guild/web/js/`.
+- [x] The core modules import no feature module.
+- [x] Every relative import in the web sources resolves to a file.
