@@ -378,3 +378,14 @@ updated: 2026-11-11
 - [x] `index.html` orders merge queue, asks, parties, progress.
 - [x] The party and raid views show those sections in that DOM order.
 - [x] The needs-you view hides the merge queue and the party cards.
+
+## T42 — One-click dismiss for finished adventurers
+
+**Depends on:** T41
+**Status:** [x] done
+
+**What:** a finished adventurer shows a plain `Dismiss` button on its card. One click posts the dismissal, with no row menu and no confirmation dialog. It is disabled while the request runs.
+
+**Acceptance:**
+- [x] The adventurer card renders `Dismiss` outside any row menu.
+- [x] Clicking it posts `/api/adventurers/<id>/dismiss` with no dialog.
