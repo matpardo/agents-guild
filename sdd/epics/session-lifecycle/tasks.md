@@ -287,3 +287,14 @@ updated: 2026-11-14
 - [x] Without tmux the nudge says `auto-respawn off: tmux not installed`.
 - [x] `guild handoff --respawn` with no recorded window launches and records the next generation and says to close this terminal.
 - [x] `guild handoff --respawn` with no recorded window and no tmux fails before writing anything.
+
+## T24 — Revive uses the latest permission mode of the transcript
+
+**Depends on:** T16
+**Status:** [x] done
+
+**What:** With no mode recorded on the leader row, revive took the first permission mode found in the transcript, so a session that started in `plan` and moved to `auto` was relaunched in `plan`. The transcript is now read to the end and the latest mode wins; the recorded mode still wins over the transcript and the cwd still comes from the first lines.
+
+**Acceptance:**
+- [x] A transcript that switches from `plan` to `auto` relaunches with `--permission-mode auto`, also when the switch is past the first 200 lines.
+- [x] A mode recorded on the leader row still wins over the transcript.
