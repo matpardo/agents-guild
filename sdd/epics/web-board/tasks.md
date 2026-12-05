@@ -462,3 +462,15 @@ updated: 2026-11-11
 - [x] No module imports `app.js`.
 - [x] The core modules import no feature module.
 - [x] Every relative import in the web sources resolves to a file.
+
+## T49 — Load history and progress pages as ES modules reusing the core
+
+**Depends on:** T48
+**Status:** [x] done
+
+**What:** `history.js` and `progress.js` load as ES modules and import the session token and DOM helpers from `guild/web/js/` instead of keeping their own copies. Behavior does not change.
+
+**Acceptance:**
+- [x] `history.html` and `progress.html` load their script with `type="module"`; `theme.js` stays classic.
+- [x] Neither page defines its own token or DOM helper copies.
+- [x] Every relative import in the web sources resolves to a file.

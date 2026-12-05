@@ -47,7 +47,12 @@ class ModuleGraphTests(unittest.TestCase):
 
 class RealWebSourcesTests(unittest.TestCase):
     def test_every_relative_import_resolves_to_a_file(self):
-        sources = [web_sources.WEB_DIR / "app.js", *sorted((web_sources.WEB_DIR / "js").glob("*.js"))]
+        sources = [
+            web_sources.WEB_DIR / "app.js",
+            web_sources.WEB_DIR / "history.js",
+            web_sources.WEB_DIR / "progress.js",
+            *sorted((web_sources.WEB_DIR / "js").glob("*.js")),
+        ]
         for source in sources:
             for specifier in web_sources._IMPORT_RE.findall(source.read_text()):
                 with self.subTest(source=source.name, specifier=specifier):
