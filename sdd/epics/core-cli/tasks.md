@@ -222,3 +222,14 @@ updated: 2026-10-25
 **Acceptance:**
 - [x] Each moved handler sits in the same module as its parser builder.
 - [x] `_COMMAND_BUILDERS` keeps its keys and order and points at the public builders.
+
+## T27 — Move cli handlers and parsers to commands/cli_* (part 2)
+
+**Depends on:** T26
+**Status:** [x] done
+
+**What:** The handlers and argparse builders of the remaining command groups move from `guild/cli.py` into `guild/commands/cli_people.py`, `cli_raids.py` and `cli_views.py` with no behavior change; `guild/cli.py` keeps `_COMMAND_BUILDERS`, the parser builders, the context helpers and the hook runners.
+
+**Acceptance:**
+- [x] Each moved handler sits in the same module as its parser builder.
+- [x] `_COMMAND_BUILDERS` keeps its keys and order and points at the public builders.
