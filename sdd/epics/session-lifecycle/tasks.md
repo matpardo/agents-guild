@@ -298,3 +298,15 @@ updated: 2026-11-14
 **Acceptance:**
 - [x] A transcript that switches from `plan` to `auto` relaunches with `--permission-mode auto`, also when the switch is past the first 200 lines.
 - [x] A mode recorded on the leader row still wins over the transcript.
+
+## T25 — A session is live only when its process start time matches
+
+**Depends on:** T16
+**Status:** [x] done
+
+**What:** After a crash or reboot a reused pid made a dead session look live, so revive skipped its party and the board showed it alive. A session file that records `procStart` now counts as live only when the start time of its pid in `/proc` matches it. Without `procStart`, or without `/proc`, liveness stays pid-only.
+
+**Acceptance:**
+- [x] A session whose pid is alive but whose `procStart` differs from the process start time is not live.
+- [x] A session whose `procStart` matches the process start time is live.
+- [x] A session with no `procStart` is live while its pid is alive.
