@@ -57,6 +57,19 @@ class UpdateScriptTests(unittest.TestCase):
         self.assertIn("installed", result.stdout)
         self.assertIn("doctor says 0", result.stdout)
 
+    def test_fast_forwards_while_a_concurrent_fetch_adds_a_branch_to_fetch_head(self):
+        hook = self.base / ".git" / "hooks" / "reference-transaction"
+        hook.write_text(
+            "#!/usr/bin/env bash\n"
+            '[ "$1" = committed ] || exit 0\n'
+            "grep -q refs/remotes/origin/main || exit 0\n"
+            'printf "%s\\t\\tbranch other of origin\\n" "$(git rev-parse HEAD)" >> "$(git rev-parse --git-dir)/FETCH_HEAD"\n'
+        )
+        os.chmod(hook, 0o755)
+        result = self._run([], 0)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(_git(self.base, "rev-parse", "HEAD"), _git(self.dev, "rev-parse", "origin/main"))
+
     def test_already_up_to_date_is_reported(self):
         self._run([], 0)
         result = self._run([], 0)

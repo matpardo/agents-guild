@@ -20,7 +20,8 @@ if [ "$(git -C "$BASE" symbolic-ref --short -q HEAD)" != "main" ]; then
 fi
 
 BEFORE="$(git -C "$BASE" rev-parse HEAD)"
-git -C "$BASE" pull --quiet --ff-only origin main
+git -C "$BASE" fetch --quiet origin main
+git -C "$BASE" merge --quiet --ff-only origin/main
 AFTER="$(git -C "$BASE" rev-parse HEAD)"
 
 if [ "$BEFORE" = "$AFTER" ]; then
