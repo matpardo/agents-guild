@@ -8,16 +8,18 @@ from guild import (
 )
 from guild.adapters import github
 from guild.commands import merge_queue as merge_queue_commands
-from guild.commands.hook import (
+from guild.commands.hook_edit import claim_shared_areas_or_reasons
+from guild.commands.hook_shell import (
     cd_destination,
     current_branch,
+    gh_pr_arguments,
+    gh_pr_command,
+    gh_pr_target,
     git_global_options,
     is_delete_push,
     push_segments,
     resolve_push_branch,
 )
-from guild.commands.hook_edit import claim_shared_areas_or_reasons
-from guild.commands.hook_guards import gh_pr_arguments, gh_pr_command, gh_pr_target
 
 _UNRESOLVED_BRANCH_MESSAGE = "guild: could not determine the branch for this push; PR state not verified"
 

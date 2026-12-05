@@ -5,10 +5,10 @@ from guild import (
     identity,
     localbase,
 )
-from guild.commands.hook import (
+from guild.commands.hook_shell import (
     cd_destination,
     current_branch,
-    deny_result,
+    gh_pr_target,
     git_global_options,
     hook_segments,
     is_delete_push,
@@ -17,11 +17,6 @@ from guild.commands.hook import (
 )
 
 _GIT_WRITE_VERBS = ("push", "rebase", "commit")
-_GH_PR_WRITE_VERBS = ("checkout", "comment", "review", "edit", "ready", "close", "merge")
-_GH_PR_VALUE_FLAGS = ("-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--title", "-B", "--base")
-_GH_REPO_FLAGS = ("-R", "--repo")
-_PR_NUMBER_RE = re.compile(r"^\d+$")
-_PR_URL_RE = re.compile(r"github\.com/([^/]+/[^/]+)/pull/(\d+)")
 
 
 def _git_pr_target(tokens, default_cwd):
@@ -39,63 +34,6 @@ def _git_pr_target(tokens, default_cwd):
     if not branch:
         return None
     return {"repo": localbase.origin_repo_slug(target_dir), "number": None, "branch": branch}
-
-
-def gh_pr_arguments(args):
-    repo = None
-    positional = None
-    index = 0
-    while index < len(args):
-        token = args[index]
-        if token in _GH_PR_VALUE_FLAGS:
-            if token in _GH_REPO_FLAGS and index + 1 < len(args):
-                repo = args[index + 1]
-            index += 2
-            continue
-        if token.startswith("--repo="):
-            repo = token[len("--repo=") :]
-        if not token.startswith("-") and positional is None:
-            positional = token
-        index += 1
-    return repo, positional
-
-
-def gh_pr_command(tokens):
-    if len(tokens) < 3 or Path(tokens[0]).name != "gh":
-        return None
-    global_repo = None
-    index = 1
-    while index + 1 < len(tokens):
-        if tokens[index] in _GH_REPO_FLAGS:
-            global_repo = tokens[index + 1]
-            index += 2
-        elif tokens[index].startswith("--repo="):
-            global_repo = tokens[index][len("--repo=") :]
-            index += 1
-        else:
-            break
-    if index + 1 >= len(tokens) or tokens[index] != "pr":
-        return None
-    return global_repo, tokens[index + 1], tokens[index + 2 :]
-
-
-def gh_pr_target(tokens, default_cwd):
-    command = gh_pr_command(tokens)
-    if command is None:
-        return None
-    global_repo, verb, args = command
-    if verb not in _GH_PR_WRITE_VERBS:
-        return None
-    repo, positional = gh_pr_arguments(args)
-    repo = repo or global_repo or localbase.origin_repo_slug(default_cwd)
-    if positional is None:
-        return {"repo": repo, "number": None, "branch": current_branch(default_cwd)}
-    if _PR_NUMBER_RE.match(positional):
-        return {"repo": repo, "number": int(positional), "branch": None}
-    url_match = _PR_URL_RE.search(positional)
-    if url_match:
-        return {"repo": url_match.group(1), "number": int(url_match.group(2)), "branch": None}
-    return {"repo": repo, "number": None, "branch": positional}
 
 
 def _pr_target(tokens, default_cwd):
@@ -234,3 +172,13 @@ def pre_answer(command):
         if reason is not None:
             return deny_result(reason)
     return None
+
+
+def deny_result(reason):
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }
