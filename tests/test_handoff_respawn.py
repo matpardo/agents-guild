@@ -158,7 +158,7 @@ class RespawnManualCloseTests(RespawnBase):
     def _assert_manual(self, tmux, pane):
         text, pane_to_close = self._respawn(tmux, pane)
         self.assertIsNone(pane_to_close)
-        self.assertIn("respawned: alpha-g2 bound; close this window yourself (not a window guild launched)", text)
+        self.assertIn("respawned: alpha-g2 bound; close this terminal yourself", text)
         self.assertNotIn("kill-window", [call[0] for call in tmux.calls])
 
     def test_unset_tmux_pane_prints_manual_close_line(self):
@@ -277,20 +277,31 @@ class RespawnBindCheckTests(RespawnBase):
 
 
 class RespawnWithoutWindowTests(RespawnBase):
-    def test_no_recorded_window_is_rejected_before_writing(self):
-        tmux = self._fake()
+    def test_no_recorded_window_and_no_tmux_is_rejected_before_writing(self):
+        tmux = self._fake(installed=False)
         with self.assertRaises(GuildError) as raised:
             self._respawn(tmux, "%5")
-        self.assertIn("--respawn needs a window guild launched", str(raised.exception))
+        self.assertIn("tmux, which is not installed", str(raised.exception))
         self.assertEqual(tmux.calls, [])
         self.assertEqual(self._window_rows(), [])
         self.assertFalse(list(paths.handoffs_dir().glob("*")) if paths.handoffs_dir().exists() else False)
         self.assertIsNone(self.ctx.conn.execute("SELECT 1 FROM events WHERE kind = 'party.handed_off'").fetchone())
 
-    def test_window_of_other_generation_is_rejected(self):
+    def test_no_recorded_window_respawns_and_asks_to_close_the_terminal(self):
+        self.bind_after = 1
+        tmux = self._fake(pane_windows={})
+        text, pane_to_close = self._respawn(tmux, "%5")
+        self.assertIsNone(pane_to_close)
+        self.assertIn("respawned: alpha-g2 bound; close this terminal yourself", text)
+        self.assertEqual(self._window_rows(), [(2, "@2")])
+        self.assertEqual(tmux.launch_calls()[0][0], "new-window")
+        self.assertNotIn("kill-window", [call[0] for call in tmux.calls])
+        self.assertTrue((paths.handoffs_dir() / "alpha-g1.md").is_file())
+
+    def test_window_of_other_generation_without_tmux_is_rejected(self):
         self._record_window(2, "@2")
         with self.assertRaises(GuildError):
-            self._respawn(self._fake(), "%5")
+            self._respawn(self._fake(installed=False), "%5")
 
 
 class RespawnCliTests(RespawnBase):
@@ -436,22 +447,28 @@ class WindowAdoptionTests(RespawnBase):
         with mock.patch("guild.tmux_windows.Tmux", return_value=tmux), mock.patch.dict("os.environ", env):
             self.run_hook("session-start", {"session_id": "sess-1", "cwd": str(self.repo_dir), "source": "compact"})
 
-    def _nudge(self):
+    def _nudge(self, installed):
         return hook_commands._nudge_text(
-            _build_context("sess-1", self.repo_dir), {"party": "alpha", "generation": 1}, "x"
+            _build_context("sess-1", self.repo_dir),
+            {"party": "alpha", "generation": 1},
+            "x",
+            self._fake(installed=installed),
         )
 
     def test_adopts_current_window_in_guild_session(self):
         self._session_start(self._fake(), "%5")
         self.assertEqual(self._window_rows(), [(1, "@1")])
-        self.assertIn("guild handoff --respawn", self._nudge())
+        self.assertIn("guild handoff --respawn", self._nudge(True))
 
     def test_pane_outside_guild_session_records_nothing(self):
         self._session_start(self._fake(pane_windows={"%5": "@7"}), "%5")
         self.assertEqual(self._window_rows(), [])
-        nudge = self._nudge()
+        self.assertIn("guild handoff --respawn", self._nudge(True))
+
+    def test_nudge_without_tmux_keeps_revive_text(self):
+        nudge = self._nudge(False)
         self.assertNotIn("--respawn", nudge)
-        self.assertIn("auto-respawn off: this generation runs outside a guild tmux window", nudge)
+        self.assertIn("auto-respawn off: tmux not installed", nudge)
         self.assertIn("guild revive --party alpha", nudge)
 
     def test_no_pane_records_nothing(self):

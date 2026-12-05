@@ -151,7 +151,7 @@ Use exactly one way to read `epics_dir`:
 
 #### `handoff_threshold`
 
-Context usage at or above which the `UserPromptSubmit` and `PostToolUse` hooks nudge once per session toward `guild handoff` (`guild handoff --respawn` for sessions in a window guild launched; the same nudge comes right after a compaction, whatever the percentage) and the board reports the party as context high. The nudge asks the session to start nothing new, let running executions finish, hand off and stop.
+Context usage at or above which the `UserPromptSubmit` and `PostToolUse` hooks nudge once per session toward `guild handoff` (`guild handoff --respawn` whenever tmux is installed; the same nudge comes right after a compaction, whatever the percentage) and the board reports the party as context high. The nudge asks the session to start nothing new, let running executions finish, hand off and stop.
 
 - Recommended: 40, so sessions stay short and each fresh generation starts from the brief.
 - A global `handoff_margin` replaces it with the last compaction minus the margin (see [Global config](#global-config)).
