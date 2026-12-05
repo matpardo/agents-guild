@@ -111,6 +111,13 @@ class HtmlCspComplianceTests(unittest.TestCase):
         self.assertIn('href="/app.css"', index)
         self.assertIn('src="/app.js"', index)
 
+    def test_app_js_loads_as_a_module_without_an_iife_wrapper(self):
+        self.assertIn('<script type="module" src="/app.js"></script>', _read("index.html"))
+        source = (web_sources.WEB_DIR / "app.js").read_text()
+        self.assertFalse(source.startswith("(function"))
+        self.assertNotIn('"use strict"', source)
+        self.assertFalse(source.rstrip().endswith("})();"))
+
     def test_every_page_loads_the_theme_script_and_has_a_toggle(self):
         for name in _PAGES:
             source = _read(name)

@@ -41,7 +41,7 @@ async function run({ src, hash, stored, then }) {
     history: { replaceState: (state, title, url) => replaced.push(url) },
     addEventListener(name, handler) { if (name === "hashchange") ctx.onHashChange = handler; }, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
   ctx.window = ctx;
-  loadPage(src, ctx);
+  await loadPage(src, ctx);
   doc.h();
   await wait(20);
   if (then !== undefined) {

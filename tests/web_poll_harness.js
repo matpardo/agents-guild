@@ -45,7 +45,7 @@ async function run({ src, scenario }) {
     setInterval(fn) { intervals.push(fn); },
     fetch: (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(url === "/api/board" ? board : { token: "t" }) }) };
   ctx.window = ctx;
-  loadPage(src, ctx);
+  await loadPage(src, ctx);
   doc.h();
   await wait(50);
   function titleInput() {

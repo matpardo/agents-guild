@@ -54,7 +54,7 @@ async function run({ src, scenario }) {
   }
   const ctx = { document: doc, window: {}, location: { hash: "#t=t", pathname: "/", search: "" }, history: { replaceState() {} }, addEventListener() {}, console, setInterval() {}, setTimeout() {}, fetch: fetchStub };
   ctx.window = ctx;
-  loadPage(src, ctx);
+  await loadPage(src, ctx);
   doc.h();
   await wait(50);
   findButton(doc.getElementById("resources")).h.click();

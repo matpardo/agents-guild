@@ -10,9 +10,9 @@ from tests import web_sources
 _ROOT = Path(__file__).resolve().parent.parent
 _APP_JS = web_sources.page_js("app.js")
 _DRIFT_PY = (_ROOT / "guild" / "commands" / "drift.py").read_text()
-_TOOLTIPS_BLOCK_RE = re.compile(r"var TOOLTIPS = deepFreeze\(\{\n(.*?)\n  \}\);", re.DOTALL)
-_GROUP_RE = re.compile(r"^    (\w+): \{\n(.*?)\n    \},?$", re.DOTALL | re.MULTILINE)
-_KEY_RE = re.compile(r'^      "?([^":]+)"?:', re.MULTILINE)
+_TOOLTIPS_BLOCK_RE = re.compile(r"var TOOLTIPS = deepFreeze\(\{\n(.*?)\n\}\);", re.DOTALL)
+_GROUP_RE = re.compile(r"^  (\w+): \{\n(.*?)\n  \},?$", re.DOTALL | re.MULTILINE)
+_KEY_RE = re.compile(r'^    "?([^":]+)"?:', re.MULTILINE)
 _DRIFT_RULE_RE = re.compile(r'\("([^"]+)",\s*_rule_')
 _DRIFT_EXTRA_RULE = "party has no running leader"
 
