@@ -211,3 +211,14 @@ updated: 2026-10-25
 **Acceptance:**
 - [x] `guild/cli.py` calls the renderers through `board_asks` and `board_text`.
 - [x] Tests reach each moved name at its new module.
+
+## T26 — Move cli handlers and parsers to commands/cli_* (part 1)
+
+**Depends on:** T25
+**Status:** [x] done
+
+**What:** The handlers and argparse builders of the setup, work and asks command groups move from `guild/cli.py` into `guild/commands/cli_setup.py`, `cli_work.py` and `cli_asks.py`, with the print helpers in `cli_common.py` and no behavior change; `_COMMAND_BUILDERS` stays in `guild/cli.py` with the same keys and order.
+
+**Acceptance:**
+- [x] Each moved handler sits in the same module as its parser builder.
+- [x] `_COMMAND_BUILDERS` keeps its keys and order and points at the public builders.
