@@ -86,6 +86,16 @@ class RouteTests(WebServerTestCase):
         self.assertEqual(response.getheader("Content-Type"), "application/javascript; charset=utf-8")
         self.assertTrue(body)
 
+    def test_every_js_module_is_served_as_javascript(self):
+        names = sorted(path.name for path in (webserver._WEB_DIR / "js").glob("*.js"))
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(name=name):
+                response, body = self._get("/js/" + name, self._host())
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("Content-Type"), "application/javascript; charset=utf-8")
+                self.assertEqual(body, (webserver._WEB_DIR / "js" / name).read_bytes())
+
     def test_app_css_served_as_css(self):
         response, body = self._get("/app.css", self._host())
         self.assertEqual(response.status, 200)

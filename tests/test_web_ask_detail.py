@@ -80,7 +80,7 @@ class AskDetailEndpointTests(WebServerTestCase):
 class AskDetailControlSourceTests(unittest.TestCase):
     def setUp(self):
         source = web_sources.page_js("app.js")
-        start = source.index("var askDetails =")
+        start = source.index("function detailText(")
         end = source.index("function renderAskMeta(ask) {")
         self.block = source[start:end]
         self.source = source
