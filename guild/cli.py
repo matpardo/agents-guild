@@ -60,6 +60,7 @@ _COMMAND_BUILDERS = {
     "party": cli_work.add_party_parser,
     "quest": cli_work.add_quest_parser,
     "dungeon": cli_work.add_dungeon_parser,
+    "loot": cli_work.add_loot_parser,
     "task": cli_work.add_task_parser,
     "pr": cli_work.add_pr_parser,
     "finding": cli_work.add_finding_parser,

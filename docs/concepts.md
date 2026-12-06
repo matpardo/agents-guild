@@ -82,6 +82,15 @@ An open dungeon can be edited: add one (project, slug, title, goal, done-when), 
 
 A refusal answers `422` with the message, a wrong type `400`.
 
+## Loot
+
+Loot is a typed outcome statement attached to a quest or a dungeon: what finishing it gives back.
+
+- **Kinds.** `unlocks` (something now possible), `removes` (something that no longer happens) and `delivers` (an artifact).
+- **States.** `promised` until it is `dropped`. A quest loot is derived when read: it is `dropped` once the quest is done and is never stored or updated. A dungeon loot is stored and set by hand with `guild loot set`.
+- **Discarded.** `guild loot discard` hides a loot from every list.
+- **Declare it.** `guild quest add --loot "<kind>:<text>"` records the loot with the quest; `guild loot add` adds one later.
+
 ## Quest board
 
 Plan work before any party exists. `guild quest add <slug> --open ...` creates a quest with no party, from the human's terminal, a party or an adventurer. It runs the same checks as a plain `quest add`: the epic and tasks must be synced, and a task another quest, claim or adventurer holds is refused. A task inside an open quest counts as taken for every other quest, `task add` and claim.

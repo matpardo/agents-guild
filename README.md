@@ -26,6 +26,7 @@ And the Guild keeps its own counsel. No trace of it leaves your machine: your PR
 | Ledger | Local SQLite state, written only by code | `guild board`, `guild whoami` |
 | Quest, task | Units of work: a quest holds tasks | `guild quest`, `guild task` |
 | Dungeon | A tracker that links pieces of any owner and shows their state; it never assigns work | `guild dungeon` |
+| Loot | An outcome a quest or dungeon promises; it drops when the quest is done | `guild loot` |
 | Party | A durable line of work that outlives any one session | `guild party` |
 | Handoff, generation | A fresh session takes over when context runs low | `guild handoff`, `guild revive` |
 | Adventurer | A session that does one job and reports | `guild adventurer`, `guild adventurers` |

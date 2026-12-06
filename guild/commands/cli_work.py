@@ -91,6 +91,7 @@ def _handle_quest_add(ctx, args):
             args.followups_of,
             args.open,
             args.reason,
+            args.loot,
         )
     )
     return 0
@@ -389,6 +390,9 @@ def add_quest_parser(subparsers):
     add.add_argument("--followups-of", help="quest this one follows up")
     add.add_argument("--open", action="store_true", help="create an open quest no party owns yet")
     add.add_argument("--reason", help="why the quest was added")
+    add.add_argument(
+        "--loot", action="append", default=[], help="outcome the quest delivers, <unlocks|removes|delivers>:<text>"
+    )
     add.set_defaults(handler=_handle_quest_add)
 
     take = actions.add_parser("take", help="take an open quest of your project for your party")
@@ -469,6 +473,60 @@ def add_dungeon_parser(subparsers):
     clear.add_argument("slug")
     clear.add_argument("--force", action="store_true", help="clear despite open pieces and record them")
     clear.set_defaults(handler=_handle_dungeon_clear)
+
+
+def _handle_loot_add(ctx, args):
+    from guild.commands import loot as loot_commands
+
+    cli_common.print_text(loot_commands.add(ctx, args.owner, args.kind, args.text))
+    return 0
+
+
+def _handle_loot_set(ctx, args):
+    from guild.commands import loot as loot_commands
+
+    cli_common.print_text(loot_commands.set_state(ctx, args.id, args.state))
+    return 0
+
+
+def _handle_loot_discard(ctx, args):
+    from guild.commands import loot as loot_commands
+
+    cli_common.print_text(loot_commands.discard(ctx, args.id, args.reason))
+    return 0
+
+
+def _handle_loot_list(ctx, args):
+    from guild.commands import loot as loot_commands
+
+    cli_common.print_lines(loot_commands.list_loot(ctx, args.owner, args.project))
+    return 0
+
+
+def add_loot_parser(subparsers):
+    parser = subparsers.add_parser("loot", help="declare what a quest or dungeon delivers; it only displays")
+    actions = parser.add_subparsers(dest="loot_action", required=True, metavar="<subcommand>")
+
+    add = actions.add_parser("add", help="add a loot to a quest or a dungeon")
+    add.add_argument("owner", help="quest:<slug> or dungeon:<slug>")
+    add.add_argument("--kind", required=True, choices=("unlocks", "removes", "delivers"))
+    add.add_argument("text")
+    add.set_defaults(handler=_handle_loot_add)
+
+    set_ = actions.add_parser("set", help="set the state of a dungeon loot")
+    set_.add_argument("id", type=int)
+    set_.add_argument("state", choices=("promised", "dropped"))
+    set_.set_defaults(handler=_handle_loot_set)
+
+    discard = actions.add_parser("discard", help="hide a loot, with a reason")
+    discard.add_argument("id", type=int)
+    discard.add_argument("--reason", required=True, help="why the loot is discarded")
+    discard.set_defaults(handler=_handle_loot_discard)
+
+    list_ = actions.add_parser("list", help="list loot with its state")
+    list_.add_argument("owner", nargs="?", help="quest:<slug> or dungeon:<slug>")
+    list_.add_argument("--project", help="only the loot of this project")
+    list_.set_defaults(handler=_handle_loot_list)
 
 
 def add_task_parser(subparsers):
