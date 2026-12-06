@@ -7,7 +7,7 @@ import { scopeKind } from "./notices.js";
 import { ideaActionButton } from "./ideas.js";
 import { renderPrList } from "./prs.js";
 import { postQuest } from "./quest_board.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 var MEMORY_PREVIEW_COUNT = 3;
 function renderMemoryItem(item, collapsed) {
@@ -74,7 +74,7 @@ export function renderMemory(items, showAll) {
   toggle.type = "button";
   toggle.addEventListener("click", function () {
     state.memoryShowAll = !state.memoryShowAll;
-    fetchBoard();
+    refreshBoard();
   });
   section.appendChild(toggle);
 }
@@ -174,7 +174,7 @@ function taskMenuItems(quest, task) {
       disabled: false,
       handler: function () {
         state.taskMoveOpen[key] = true;
-        fetchBoard();
+        refreshBoard();
       },
     });
   }

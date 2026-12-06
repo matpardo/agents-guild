@@ -4,7 +4,7 @@ import { appendAll, classedText, clear, datesAge, el, option, textEl } from "./d
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { confirmDialog, renderRowMenu } from "./menus.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 function ideaPayload(draft) {
   return {
@@ -19,19 +19,19 @@ function ideaPayload(draft) {
 function postIdea(url, payload, key, onSuccess) {
   if (sessionToken() === null) {
     state.ideaStatuses[key] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.ideaBusy[key] = true;
   state.ideaStatuses[key] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost(url, payload).then(function (result) {
     delete state.ideaBusy[key];
     state.ideaStatuses[key] = result.ok ? "" : errorMessage(result.body);
     if (result.ok) {
       onSuccess(result.body);
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
@@ -318,7 +318,7 @@ function renderIdeaView(article, idea, partyNames, adventurerIds) {
         deadline: idea.deadline === null ? "" : idea.deadline,
         project: idea.project === null ? "" : idea.project,
       };
-      fetchBoard();
+      refreshBoard();
     })
   );
   actions.appendChild(
@@ -354,7 +354,7 @@ function renderIdeaEdit(article, idea, projectNames) {
   actions.appendChild(
     ideaActionButton("Cancel", "", busy, function () {
       delete state.ideaDrafts[idea.id];
-      fetchBoard();
+      refreshBoard();
     })
   );
   actions.appendChild(classedText("span", state.ideaStatuses[idea.id] || "", "ask-status"));

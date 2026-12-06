@@ -4,7 +4,7 @@ import { appendAll, classedText, clear, datesEl, el, link, textEl } from "./dom.
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, apiGet, askUrl, errorMessage, sendPost } from "./api.js";
 import { confirmDialog, renderRowMenu } from "./menus.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 var ANSWERED_ASKS_URL = "/api/asks/answered";
 
@@ -55,12 +55,12 @@ function blocksText(ask) {
 function postAskAction(askId, action, payload) {
   if (sessionToken() === null) {
     state.statuses[askId] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.busy[askId] = true;
   state.statuses[askId] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost(askUrl(askId, action), payload).then(function (result) {
     delete state.busy[askId];
     if (result.ok) {
@@ -70,7 +70,7 @@ function postAskAction(askId, action, payload) {
     } else {
       state.statuses[askId] = errorMessage(result.body);
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
@@ -86,7 +86,7 @@ function submitAnswer(ask) {
   var text = answerText(ask);
   if (text.trim() === "") {
     state.statuses[ask.id] = EMPTY_ANSWER_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   postAskAction(ask.id, "answer", { answer: text });
@@ -241,7 +241,7 @@ function renderAskControls(ask) {
   actions.appendChild(
     renderCopyButton(ask, function (message) {
       state.statuses[ask.id] = message;
-      fetchBoard();
+      refreshBoard();
     })
   );
   var status = textEl("span", state.statuses[ask.id] || "");

@@ -3,7 +3,7 @@ import { appendAll, classedText, datesEl, el, link, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { EMPTY_REASON_MESSAGE, confirmDialog, renderRowMenu } from "./menus.js";
 import { postPrAction } from "./actions.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 var DEFAULT_BRANCHES = ["main", "master"];
 var BLOCKED_EXTERNAL_TEXT = "blocked: manual";
@@ -12,7 +12,7 @@ function submitBlock(location, ref) {
   var text = state.prDrafts[key] || "";
   if (text.trim() === "") {
     state.prStatuses[key] = EMPTY_REASON_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   postPrAction(location, ref, "block", { reason: text });
@@ -58,7 +58,7 @@ function submitRelink(location, ref) {
   var payload = relinkPayload(key);
   if (payload.task === undefined && payload.card === undefined) {
     state.prStatuses[key] = "enter a task or a card";
-    fetchBoard();
+    refreshBoard();
     return;
   }
   postPrAction(location, ref, "relink", payload);
@@ -101,7 +101,7 @@ function prMenuItems(ref, blockedExternal, location) {
       disabled: busy,
       handler: function () {
         state.prBlockOpen[key] = true;
-        fetchBoard();
+        refreshBoard();
       },
     });
   }
@@ -112,7 +112,7 @@ function prMenuItems(ref, blockedExternal, location) {
       disabled: busy,
       handler: function () {
         state.prRelinkOpen[key] = true;
-        fetchBoard();
+        refreshBoard();
       },
     });
   }

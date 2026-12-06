@@ -4,7 +4,10 @@ import { textEl } from "./js/dom.js";
 import { closeRowMenus } from "./js/menus.js";
 import { fetchAnsweredAsks, renderAnsweredAsks } from "./js/asks.js";
 import { fetchResources } from "./js/resources.js";
+import { setBoardRefresh } from "./js/refresh.js";
 import { REFRESH_INTERVAL_MS, fetchBoard, pollBoard, showStateScreen } from "./js/board.js";
+
+setBoardRefresh(fetchBoard);
 
 document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("click", function (event) {

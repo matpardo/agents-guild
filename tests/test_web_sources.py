@@ -66,3 +66,11 @@ class RealWebSourcesTests(unittest.TestCase):
         for tag in tags:
             if 'src="/theme.js"' not in tag:
                 self.assertIn('type="module"', tag)
+
+
+class RealPagesTests(unittest.TestCase):
+    def test_entry_scripts_have_no_import_cycle(self):
+        for name in ("app.js", "history.js", "progress.js"):
+            cycle = web_sources.import_cycle(web_sources.WEB_DIR / name)
+            readable = None if cycle is None else [p.name for p in cycle]
+            self.assertIsNone(readable, name)

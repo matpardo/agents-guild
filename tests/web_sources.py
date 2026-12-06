@@ -22,3 +22,17 @@ def _visit(path, seen, ordered):
 
 def page_js(name):
     return "".join(path.read_text() for path in module_graph(WEB_DIR / name))
+
+
+def import_cycle(entry_path):
+    return _find_cycle(entry_path.resolve(), [])
+
+
+def _find_cycle(path, trail):
+    if path in trail:
+        return trail[trail.index(path) :] + [path]
+    for specifier in _IMPORT_RE.findall(path.read_text()):
+        cycle = _find_cycle((path.parent / specifier).resolve(), trail + [path])
+        if cycle:
+            return cycle
+    return None

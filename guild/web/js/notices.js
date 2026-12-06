@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, el, option, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { NO_SESSION_MESSAGE, errorMessage, noticeUrl, sendPost } from "./api.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 var NOTICE_FORM_FOCUS_KEY = "notice-form";
 
@@ -27,12 +27,12 @@ export function scopeKind(scope) {
 function postNoticeAction(noticeId, action) {
   if (sessionToken() === null) {
     state.noticeStatuses[noticeId] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.noticeBusy[noticeId] = true;
   state.noticeStatuses[noticeId] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost(noticeUrl(noticeId, action), {}).then(function (result) {
     delete state.noticeBusy[noticeId];
     if (result.ok) {
@@ -40,54 +40,54 @@ function postNoticeAction(noticeId, action) {
     } else {
       state.noticeStatuses[noticeId] = errorMessage(result.body);
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
 function postSeenAll() {
   if (sessionToken() === null) {
     state.noticeAllStatus = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.noticeBusy.all = true;
   state.noticeAllStatus = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost("/api/notices/seen-all", {}).then(function (result) {
     delete state.noticeBusy.all;
     state.noticeAllStatus = result.ok ? "" : errorMessage(result.body);
-    fetchBoard();
+    refreshBoard();
   });
 }
 
 function postNoticeCreate() {
   if (sessionToken() === null) {
     state.noticeFormStatus = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.noticeFormBusy = true;
   state.noticeFormStatus = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost("/api/notices/create", state.noticeForm).then(function (result) {
     state.noticeFormBusy = false;
     state.noticeFormStatus = result.ok ? "" : errorMessage(result.body);
     if (result.ok) {
       state.noticeForm = { text: "", to: state.noticeForm.to, ttl: state.noticeForm.ttl };
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
 function postRaidAction(raidName, action) {
   if (sessionToken() === null) {
     state.raidStatuses[raidName] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.raidBusy[raidName] = true;
   state.raidStatuses[raidName] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost("/api/raids/" + raidName + "/" + action, {}).then(function (result) {
     delete state.raidBusy[raidName];
     if (result.ok) {
@@ -96,7 +96,7 @@ function postRaidAction(raidName, action) {
     } else {
       state.raidStatuses[raidName] = errorMessage(result.body);
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
@@ -262,7 +262,7 @@ function renderRaidControls(raid) {
   } else {
     addButton("Pause raid", function () {
       state.raidPauseOpen[raid.name] = true;
-      fetchBoard();
+      refreshBoard();
     });
   }
   var status = textEl("span", state.raidStatuses[raid.name] || "");
