@@ -3,7 +3,7 @@ epic: session-lifecycle
 type: tasks
 title: Handoffs that clean up and sessions that respawn
 status: done
-updated: 2026-11-14
+updated: 2026-12-06
 ---
 
 # Tasks: Handoffs that clean up and sessions that respawn
@@ -310,3 +310,18 @@ updated: 2026-11-14
 - [x] A session whose pid is alive but whose `procStart` differs from the process start time is not live.
 - [x] A session whose `procStart` matches the process start time is live.
 - [x] A session with no `procStart` is live while its pid is alive.
+
+## T26 — A handed-off generation is retired
+
+**Depends on:** T06
+**Status:** [x] done
+
+**What:** After a respawn the old session stayed open, resumed the party and pushed commits while the new generation also worked it. Decisión del dev, 2026-12-06: once a newer generation exists the old session is retired, and resume never takes a party from a live leader.
+
+**Acceptance:**
+- [x] A session whose generation is older than the party's gets a retired refusal from state commands, `party start` and `adventurer start`, and a retired line on each prompt.
+- [x] A failed respawn bumps no generation, so the old session is not retired and can resume.
+- [x] `party resume` is refused while another live session leads the party.
+- [x] A retired session's git or PR write asks the human to confirm.
+- [x] `respawned: ... close this terminal yourself` also says to clear any session goal (`/goal clear`).
+- [x] The CLI board and the web party card show `stale generation active` while a retired session is live.

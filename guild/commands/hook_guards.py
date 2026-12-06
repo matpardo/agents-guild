@@ -69,6 +69,10 @@ def _foreign_pr_confirmation(binding, row):
     reason = "guild: {}#{} belongs to party '{}'; this session is party '{}' — confirm before touching it".format(
         row["repo"], row["number"], row["party"], binding["party"]
     )
+    return _ask(reason)
+
+
+def _ask(reason):
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -78,22 +82,33 @@ def _foreign_pr_confirmation(binding, row):
     }
 
 
-def pre_pr_owner(ctx, command):
-    binding = identity.resolve_binding(ctx.conn, ctx.session_id)
-    if binding is None:
-        return None
+def _pr_targets(command, default_cwd):
     try:
         segments = push_segments(command)
     except ValueError:
-        return None
-    cwd = ctx.cwd
+        return
+    cwd = default_cwd
     for tokens in segments:
         is_cd, cwd = cd_destination(tokens, cwd)
         if is_cd or cwd is None:
             continue
         target = _pr_target(tokens, cwd)
-        if target is None:
-            continue
+        if target is not None:
+            yield target
+
+
+def _retired_confirmation(ctx, command):
+    retired = identity.retired_from(ctx.conn, ctx.session_id)
+    if retired is None or next(_pr_targets(command, ctx.cwd), None) is None:
+        return None
+    return _ask("guild: {} — confirm before writing".format(identity.retired_message(retired)))
+
+
+def pre_pr_owner(ctx, command):
+    binding = identity.resolve_binding(ctx.conn, ctx.session_id)
+    if binding is None:
+        return _retired_confirmation(ctx, command)
+    for target in _pr_targets(command, ctx.cwd):
         row = _foreign_pr(ctx, binding, target)
         if row is not None:
             return _foreign_pr_confirmation(binding, row)

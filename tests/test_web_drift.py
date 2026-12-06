@@ -1180,6 +1180,12 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
         out = _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text")
         self.assertEqual(out.count("stopped without report"), 1)
 
+    def test_party_card_shows_stale_generation_only_when_set(self):
+        parties = [dict(_BOARD["parties"][0], stale_generation_live=flag) for flag in (True, False)]
+        parties[1]["name"] = "c"
+        out = _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text")
+        self.assertEqual(out.count("stale generation active"), 1)
+
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebNoticeAndRaidBehaviorTests(unittest.TestCase):

@@ -9,6 +9,7 @@ from guild import (
     handoff_prune,
     identity,
     names,
+    party_status,
     paths,
     pii,
     sanitize,
@@ -135,6 +136,7 @@ def start(ctx, name, reason, goal, done_when):
     if ctx.session_id is None:
         raise GuildError("party start requires a Claude Code session", 1)
     _refuse_other_party(ctx.conn, ctx.session_id, name)
+    identity.refuse_retired(ctx.conn, ctx.session_id)
     require_new_name(ctx.conn, name)
     projects = config.load_all_projects(ctx.projects_dir)
     project = config.resolve_project(ctx.cwd, projects)
@@ -159,15 +161,27 @@ def _resolve_resume_session_id(ctx, session_name):
     return ctx.session_id
 
 
+def _refuse_live_leader(ctx, name, row, session_id):
+    if row["leader_session_id"] == session_id or not party_status.has_live_leader(ctx, row):
+        return
+    raise GuildError(
+        "party '{}' is led by live session {}-g{}: close that session first".format(name, name, row["generation"]),
+        1,
+    )
+
+
 def resume(ctx, name, session_name, permission_mode):
     names.validate_name(name, "party name")
     session_id = _resolve_resume_session_id(ctx, session_name)
     _refuse_other_party(ctx.conn, session_id, name)
-    row = ctx.conn.execute("SELECT project, generation, state FROM parties WHERE name = ?", (name,)).fetchone()
+    row = ctx.conn.execute(
+        "SELECT project, generation, state, leader_session_id FROM parties WHERE name = ?", (name,)
+    ).fetchone()
     if row is None:
         raise GuildError("unknown party '{}'".format(name), 1)
     if row["state"] == "closed":
         raise GuildError("party '{}' is closed".format(name), 1)
+    _refuse_live_leader(ctx, name, row, session_id)
     generation = row["generation"] + 1
     resolved_session_name = session_name or session_info.name_once_titled(
         ctx.sessions_dir, session_id, session_commands.generation_name(name, generation)

@@ -366,6 +366,15 @@ def party_stopped_without_report(ctx, party_row):
     return party_row["state"] == "active" and not party_status.has_live_leader(ctx, party_row)
 
 
+def party_stale_generation_live(ctx, party_row):
+    rows = ctx.conn.execute(
+        "SELECT session_id FROM leaders WHERE party = ? AND generation < ? AND session_id IS NOT ?",
+        (party_row["name"], party_row["generation"], party_row["leader_session_id"]),
+    ).fetchall()
+    live_ids = session_info.live_session_ids(ctx.sessions_dir)
+    return any(row["session_id"] in live_ids for row in rows)
+
+
 def adventurer_rows(conn):
     return conn.execute("SELECT * FROM adventurers WHERE state IN ('active', 'done') ORDER BY id DESC").fetchall()
 
@@ -679,6 +688,7 @@ def _party_model(ctx, repo_clones, party_row, project_config):
         "has_live_leader": party_status.has_live_leader(ctx, party_row),
         "revivable": party_status.revivable(ctx, party_row),
         "stopped_without_report": party_stopped_without_report(ctx, party_row),
+        "stale_generation_live": party_stale_generation_live(ctx, party_row),
         "quests": quest_models,
         "ideas": [
             {"id": row["id"], "title": sanitize.strip_control_sequences(row["title"])}

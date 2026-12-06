@@ -306,6 +306,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "has_live_leader",
                 "revivable",
                 "stopped_without_report",
+                "stale_generation_live",
                 "quests",
                 "prs",
                 "raids",

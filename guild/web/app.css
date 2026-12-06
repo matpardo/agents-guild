@@ -1558,7 +1558,8 @@ li.finding-guard {
   border-left: 4px solid var(--danger);
 }
 
-.pill.stopped-without-report {
+.pill.stopped-without-report,
+.pill.stale-generation {
   border: 1px solid var(--danger);
   color: var(--danger);
 }
