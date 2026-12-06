@@ -433,6 +433,7 @@ guild loot list [quest:<slug>|dungeon:<slug>] [--project <name>]
 - `add` needs an existing owner: a dungeon must not be cleared and a quest must be active. `list` prints `#<id> <owner> <kind> <state> — <text>`, or `none`.
 - `set` works on dungeon loot only. Quest loot refuses it: its state follows the quest.
 - `discard` hides a loot from every list.
+- `guild dungeon show` and `guild dungeon list` roll the loot up (see [Concepts](concepts.md#loot)); `guild quest done` prints the loot the quest dropped.
 - Text is capped at 300 characters and goes through the email, secret and project-pattern checks. All loot events are local: `guild export` skips them and `guild rebuild` replays them.
 
 ### `guild drift`

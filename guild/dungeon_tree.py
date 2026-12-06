@@ -1,6 +1,6 @@
 import json
 
-from guild import identity, party_progress, task_holders
+from guild import identity, loot, party_progress, task_holders
 
 STATES = ("done", "doing", "blocked", "waiting", "todo", "unknown")
 
@@ -22,6 +22,7 @@ def _node(kind, ref, title, state, owner, asks, next_step, progress, children):
         "progress": progress,
         "added_by": None,
         "added_at": None,
+        "loot": [],
         "children": children,
     }
 
@@ -187,7 +188,9 @@ def _quest_node(conn, project, slug, asks):
     state = "done" if quest["state"] == "done" else _rollup([task["state"] for task in tasks])
     counts = party_progress.task_counts(conn, slug)
     progress = {"done": counts["done"], "total": counts["total"]}
-    return _node("quest", slug, quest["title"], state, quest["party"], _union_asks(children), None, progress, children)
+    node = _node("quest", slug, quest["title"], state, quest["party"], _union_asks(children), None, progress, children)
+    node["loot"] = loot.entries(conn, "quest", slug)
+    return node
 
 
 def _epic_owner(children):
@@ -271,6 +274,14 @@ def _counts(nodes):
     return counts
 
 
+def _rolled_loot(conn, slug, nodes):
+    rolled = [dict(entry, source="dungeon") for entry in loot.entries(conn, "dungeon", slug)]
+    for node in nodes:
+        if node["kind"] == "quest":
+            rolled.extend(dict(entry, source="quest:" + node["ref"]) for entry in node["loot"])
+    return rolled
+
+
 def build(conn, slug):
     row = conn.execute("SELECT * FROM dungeons WHERE slug = ?", (slug,)).fetchone()
     if row is None:
@@ -280,6 +291,7 @@ def build(conn, slug):
     ).fetchall()
     asks = _ask_map(conn)
     nodes = [_top_node(conn, row["project"], item, asks) for item in items]
+    rolled = _rolled_loot(conn, slug, nodes)
     return {
         "slug": row["slug"],
         "project": row["project"],
@@ -290,6 +302,8 @@ def build(conn, slug):
         "created_by": row["created_by"],
         "created_at": row["created_at"],
         "counts": _counts(nodes),
+        "loot": rolled,
+        "loot_counts": loot.counts(rolled),
         "nodes": nodes,
     }
 

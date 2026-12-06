@@ -1,4 +1,4 @@
-from guild import ideas, identity, timeutil
+from guild import ideas, identity, loot, timeutil
 
 _CLOSED_LIFECYCLES = ("merged", "closed")
 
@@ -91,6 +91,15 @@ def _open_work_warning(ctx, label, prs):
     return ["warning: left open: {}".format(", ".join(parts))]
 
 
+def _dropped_loot_lines(ctx, quests):
+    return [
+        "loot dropped by {}: {}: {}".format(quest["slug"], entry["kind"], entry["text"])
+        for quest in quests
+        for entry in loot.entries(ctx.conn, "quest", quest["slug"])
+        if entry["state"] == "dropped"
+    ]
+
+
 def party_report(ctx, party, pending):
     prs = ctx.conn.execute(
         "SELECT repo, number, what, lifecycle FROM prs WHERE party = ? ORDER BY repo ASC, number ASC", (party,)
@@ -108,6 +117,7 @@ def party_report(ctx, party, pending):
     lines.extend(
         "quest {}: {}/{} tasks done ({})".format(row["slug"], row["done"], row["total"], row["state"]) for row in quests
     )
+    lines.extend(_dropped_loot_lines(ctx, quests))
     linked = ideas.linked_ideas(ctx, party)
     lines.extend("idea #{}: {}".format(row["id"], row["title"]) for row in linked)
     lines.extend(_generated_lines(ctx, party, {row["id"] for row in linked}))

@@ -1,9 +1,10 @@
-from guild import dungeon_tree, sanitize
+from guild import dungeon_tree, loot, sanitize
 
 GLYPHS = {"done": "✓", "doing": "▶", "blocked": "✗", "waiting": "…", "todo": "○", "unknown": "?"}
 
 _RESET = "\x1b[0m"
 _STATE_COLORS = {"done": "32", "doing": "36", "blocked": "31", "waiting": "33", "unknown": "2"}
+_LOOT_GLYPHS = {"dropped": "◆", "promised": "◇"}
 _PROGRESS_STATES = ("doing", "blocked", "waiting", "todo", "unknown")
 
 
@@ -58,6 +59,9 @@ def _label(node, color):
     label += _owner_suffix(node)
     if node["progress"] is not None:
         label += " {}/{}".format(node["progress"]["done"], node["progress"]["total"])
+    fraction = loot.fraction(node["loot"])
+    if fraction is not None:
+        label += " loot " + fraction
     if node["asks"]:
         label += " ask " + " ".join("#{}".format(ask_id) for ask_id in node["asks"])
     detail = _text(node["next_step"] or node["note"] or "")
@@ -76,5 +80,21 @@ def _walk(nodes, prefix, color, open_only):
     return lines
 
 
+def loot_lines(tree):
+    if not tree["loot"]:
+        return []
+    lines = ["Loot"]
+    for kind in loot.KINDS:
+        entries = [entry for entry in tree["loot"] if entry["kind"] == kind]
+        if not entries:
+            continue
+        lines.append("  {}".format(kind))
+        lines.extend(
+            "    {} {} [{}]".format(_LOOT_GLYPHS[entry["state"]], _text(entry["text"]), _text(entry["source"]))
+            for entry in entries
+        )
+    return lines
+
+
 def render(tree, color, open_only):
-    return header_lines(tree) + _walk(tree["nodes"], "", color, open_only)
+    return header_lines(tree) + _walk(tree["nodes"], "", color, open_only) + loot_lines(tree)

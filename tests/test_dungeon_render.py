@@ -16,6 +16,7 @@ def _node(kind, ref, state, title=None, owner="alpha", **overrides):
         "progress": None,
         "added_by": None,
         "added_at": None,
+        "loot": [],
         "children": [],
     }
     node.update(overrides)
@@ -40,6 +41,8 @@ def _tree(nodes):
             "unknown": 0,
             "no_owner": 0,
         },
+        "loot": [],
+        "loot_counts": {},
         "nodes": nodes,
     }
 
@@ -62,6 +65,17 @@ class RenderTests(unittest.TestCase):
                 "done when: w",
                 "progress: none linked",
             ],
+        )
+
+    def test_quest_label_and_loot_block(self):
+        entry = {"id": 1, "kind": "unlocks", "text": "reports", "state": "dropped", "source": "quest:q"}
+        node = _node("quest", "q", "done", loot=[entry])
+        tree = _tree([node])
+        tree["loot"] = [entry, dict(entry, id=2, kind="delivers", text="flow", state="promised", source="dungeon")]
+        lines = dungeon_render.render(tree, False, False)
+        self.assertIn("loot 1/1", lines[4])
+        self.assertEqual(
+            lines[5:], ["Loot", "  unlocks", "    ◆ reports [quest:q]", "  delivers", "    ◇ flow [dungeon]"]
         )
 
     def test_label_has_title_owner_progress_asks_and_next_step(self):

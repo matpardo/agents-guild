@@ -1,4 +1,4 @@
-from guild import cards, config, db, dungeon_render, dungeon_tree, events, identity, names, pii, refs
+from guild import cards, config, db, dungeon_render, dungeon_tree, events, identity, loot, names, pii, refs
 from guild.errors import GuildError
 
 ITEM_STATES = ("todo", "doing", "waiting", "done")
@@ -146,6 +146,9 @@ def _node_line(node):
         line += ", no owner"
     if node["progress"] is not None:
         line += ", {}/{}".format(node["progress"]["done"], node["progress"]["total"])
+    fraction = loot.fraction(node["loot"])
+    if fraction is not None:
+        line += ", loot " + fraction
     if node["asks"]:
         line += ", ask " + " ".join("#{}".format(ask_id) for ask_id in node["asks"])
     detail = node["next_step"] or node["note"]
@@ -161,7 +164,7 @@ def show(ctx, slug, tree_view, open_only, color):
         return dungeon_render.render(tree, color, open_only)
     lines = dungeon_render.header_lines(tree)
     lines.extend(_node_line(node) for node in tree["nodes"] if dungeon_render.visible(node, open_only))
-    return lines
+    return lines + dungeon_render.loot_lines(tree)
 
 
 def list_dungeons(ctx, project):
@@ -175,14 +178,16 @@ def list_dungeons(ctx, project):
     for row in rows:
         tree = dungeon_tree.build(ctx.conn, row["slug"])
         no_owner = tree["counts"]["no_owner"]
+        loot_fraction = loot.fraction(tree["loot"])
         lines.append(
-            "{} ({}) {}/{} — {}{}".format(
+            "{} ({}) {}/{} — {}{}{}".format(
                 tree["slug"],
                 tree["state"],
                 tree["counts"]["done"],
                 tree["counts"]["total"],
                 tree["title"],
                 " [{} no owner]".format(no_owner) if no_owner else "",
+                " loot " + loot_fraction if loot_fraction is not None else "",
             )
         )
     return lines
