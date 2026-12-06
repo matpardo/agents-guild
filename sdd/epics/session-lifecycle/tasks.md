@@ -325,3 +325,13 @@ updated: 2026-12-06
 - [x] A retired session's git or PR write asks the human to confirm.
 - [x] `respawned: ... close this terminal yourself` also says to clear any session goal (`/goal clear`).
 - [x] The CLI board and the web party card show `stale generation active` while a retired session is live.
+
+## T27 — Tests ignore the outer tmux and resume environment
+
+**Depends on:** T23
+**Status:** [x] done
+
+**What:** The hook tests failed when the suite ran inside tmux or a resumed session, because `TMUX`, `TMUX_PANE` and `GUILD_RESUME` leaked from the outer environment. The shared test setup now clears them.
+
+**Acceptance:**
+- [x] A test case sees no `TMUX`, `TMUX_PANE` or `GUILD_RESUME`, even when the suite runs with them set.
