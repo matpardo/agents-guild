@@ -7,7 +7,7 @@ Every guild command, grouped by what you want to do. `guild --help` lists every 
 - [Conventions](#conventions)
 - [Getting started](#getting-started): `whoami`, `doctor`, `init-project`, `wire-settings`
 - [Parties and sessions](#parties-and-sessions): `party`, `handoff`, `revive`, `brief`, `next`, `board`, `memory`, adventurers
-- [Quests and tasks](#quests-and-tasks): `quest`, `task`, `drift`, `dungeon`
+- [Quests and tasks](#quests-and-tasks): `quest`, `task`, `drift`, `dungeon`, `loot`
 - [PRs and merging](#prs-and-merging): `pr`, `sync`, `merge-queue`, `review-md`, `main`, `base`, lifecycle commands, waiting
 - [Asks, notices and claims](#asks-notices-and-claims): `ask`, `answer`, `notice`, `claim`
 - [Raids](#raids): `raid`
@@ -331,7 +331,7 @@ A quest is a unit of work a party owns. A quest has tasks. An epic quest follows
 Adds, takes, releases and finishes quests.
 
 ```
-guild quest add <slug> --title "..." --epic <slug> [--tasks T09,T07b] [--reason "<why>"]
+guild quest add <slug> --title "..." --epic <slug> [--tasks T09,T07b] [--reason "<why>"] [--loot "<kind>:<text>"]...
 guild quest add <slug> --title "..." --no-epic [--tasks A,B [--titles "First,Second"]]
 guild quest add <slug> --title "..." --followups-of <quest> [--tasks A,B [--titles ...]]
 guild quest add <slug> --open --title "..." (--epic <slug> --tasks T09 | --no-epic --tasks A,B --titles "First,Second")
@@ -344,7 +344,7 @@ guild quest incomplete <slug> --reason "..."
 ```
 
 - `order` makes a quest of your party run after another active quest of the same party; `--no-after` clears it. It refuses an unknown, open or done quest, itself and a cycle.
-- `add --epic` without `--tasks` creates an empty epic quest. `--reason` is optional on every `quest add`.
+- `add --epic` without `--tasks` creates an empty epic quest. `--reason` is optional on every `quest add`. `--loot "<kind>:<text>"` is repeatable and declares what the quest delivers (see [`guild loot`](#guild-loot)); every loot is checked before anything is written.
 - `add --open` creates an open quest no party owns. It works with no session. `take` lets your party take an open quest of its project. `release` returns a quest with only queued tasks (no open PR or claim) to the board. `board` lists open quests and the synced SDD tasks no quest covers.
 - `add --followups-of <quest>` creates a no-epic quest for extra work that belongs in its own quest. `<quest>` must exist and be owned by your party. The link is recorded in the `quest.added` payload (`followups_of`). `--tasks` and `--titles` work as with `--no-epic`. Combining it with `--epic` or `--no-epic` is rejected.
 - No overlapping task lists: `add --epic <slug> --tasks T01,T02,...` rejects the whole command, writing nothing, when a listed task is in an active quest of another party for the same project and epic, or is task-claimed (`task:<epic>/<tid>`) by another party. The error lists every conflict with its holder, for example `T02 is in quest raid-wave1 of party alpha; T05 is claimed by party beta until 14:30`. Your own other quests, closed quests and expired claims never conflict. `guild seed` is exempt because it writes `quest.added` events directly.
@@ -417,6 +417,23 @@ guild dungeon clear <slug> [--force]
 - `guild brief` adds `dungeon: <slug> <done>/<total>` for each open dungeon that links an active quest of your party. `guild quest board` and `guild next --all` tag an open quest with `[dungeon <slug>, ...]`.
 - Text (title, goal, done-when, note) is capped at 300 characters and goes through the email, secret and project-pattern checks. All dungeon events are local: `guild export` skips them and `guild rebuild` replays them.
 - The web board has a `dungeons` view with the same tree, filters and edits; see [Concepts](concepts.md#web-dungeons).
+
+### `guild loot`
+
+Declares what a quest or a dungeon delivers. Loot only displays: it never starts, takes or moves work. See [Concepts](concepts.md#loot).
+
+```
+guild loot add quest:<slug>|dungeon:<slug> --kind unlocks|removes|delivers "<text>"
+guild loot set <id> dropped|promised
+guild loot discard <id> --reason "<why>"
+guild loot list [quest:<slug>|dungeon:<slug>] [--project <name>]
+```
+
+- Any session, adventurer or the human terminal can run every subcommand.
+- `add` needs an existing owner: a dungeon must not be cleared and a quest must be active. `list` prints `#<id> <owner> <kind> <state> — <text>`, or `none`.
+- `set` works on dungeon loot only. Quest loot refuses it: its state follows the quest.
+- `discard` hides a loot from every list.
+- Text is capped at 300 characters and goes through the email, secret and project-pattern checks. All loot events are local: `guild export` skips them and `guild rebuild` replays them.
 
 ### `guild drift`
 

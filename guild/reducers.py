@@ -1086,7 +1086,41 @@ def _dungeon_cleared(conn, event):
     conn.execute("UPDATE dungeons SET state = 'cleared' WHERE slug = ?", (event["payload"]["slug"],))
 
 
+def _loot_added(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT INTO loot (id, owner_kind, owner, project, kind, text, state, added_by, added_at, updated_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, 'promised', ?, ?, ?)",
+        (
+            payload["id"],
+            payload["owner_kind"],
+            payload["owner"],
+            payload["project"],
+            payload["kind"],
+            payload["text"],
+            payload["added_by"],
+            event["ts"],
+            event["ts"],
+        ),
+    )
+
+
+def _loot_set(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "UPDATE loot SET state = ?, updated_at = ? WHERE id = ?", (payload["state"], event["ts"], payload["id"])
+    )
+
+
+def _loot_discarded(conn, event):
+    payload = event["payload"]
+    conn.execute("UPDATE loot SET state = 'discarded', updated_at = ? WHERE id = ?", (event["ts"], payload["id"]))
+
+
 _REDUCERS = {
+    "loot.added": _loot_added,
+    "loot.set": _loot_set,
+    "loot.discarded": _loot_discarded,
     "dungeon.added": _dungeon_added,
     "dungeon.linked": _dungeon_linked,
     "dungeon.unlinked": _dungeon_unlinked,
@@ -1197,6 +1231,9 @@ _REDUCERS.update(
 
 
 _REQUIRED_KEYS = {
+    "loot.added": ("id", "owner_kind", "owner", "project", "kind", "text", "added_by"),
+    "loot.set": ("id", "state"),
+    "loot.discarded": ("id",),
     "dungeon.added": ("slug", "project", "title", "goal", "done_when", "created_by"),
     "dungeon.linked": ("dungeon", "kind", "ref", "note", "added_by"),
     "dungeon.unlinked": ("dungeon", "kind", "ref"),

@@ -37,6 +37,7 @@ PROJECTION_TABLES = (
     "dungeons",
     "dungeon_items",
     "dungeon_item_state",
+    "loot",
 )
 
 _RETIRED_TABLES = ("dispatch_pause", "dispatch_decisions", "dispatch_cursors")
@@ -92,6 +93,20 @@ _CREATE_STATEMENTS = (
         state TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         PRIMARY KEY (dungeon, ref)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS loot (
+        id INTEGER PRIMARY KEY,
+        owner_kind TEXT NOT NULL,
+        owner TEXT NOT NULL,
+        project TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        text TEXT NOT NULL,
+        state TEXT NOT NULL,
+        added_by TEXT NOT NULL,
+        added_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
     )
     """,
     """

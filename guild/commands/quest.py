@@ -2,6 +2,7 @@ import json
 
 from guild import config, db, dungeon_tree, events, identity, names, pii, task_holders, timeutil
 from guild.commands import achievement, drift, sync
+from guild.commands import loot as loot_commands
 from guild.errors import GuildError
 
 
@@ -185,7 +186,7 @@ def _require_new_slug(ctx, slug):
         raise GuildError("quest '{}' already exists".format(slug), 1)
 
 
-def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason):
+def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs):
     payload = {
         "slug": slug,
         "project": project,
@@ -215,6 +216,8 @@ def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, l
             "local",
             payload,
         )
+        for kind, text in loot_pairs:
+            loot_commands.record_added(ctx, project, "quest", slug, kind, text)
     hints = dungeon_tree.hint_lines(ctx.conn, project, "quest:" + slug, dungeon_tree.quest_pairs(slug, epic))
     return "\n".join(["quest '{}' added".format(slug)] + hints)
 
@@ -226,10 +229,10 @@ def add_open(ctx, project, slug, title, epic, tids):
     if not tids:
         raise GuildError("select at least one task", 1)
     tasks = _resolve_epic_tasks(ctx.conn, project, epic, ",".join(tids))
-    return _record_added(ctx, None, project, slug, title, epic, tasks, None, None, None)
+    return _record_added(ctx, None, project, slug, title, epic, tasks, None, None, None, [])
 
 
-def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, open_quest, reason):
+def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, open_quest, reason, loot_specs):
     names.validate_name(slug, "quest slug")
     if open_quest and followups_of is not None:
         raise GuildError("--followups-of cannot be combined with --open", 1)
@@ -254,7 +257,8 @@ def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, op
         tasks = _free_tasks(tasks_csv, titles_csv)
     if not free:
         tasks = _resolve_epic_tasks(ctx.conn, project, epic, tasks_csv or "")
-    return _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason)
+    loot_pairs = loot_commands.validate_specs(ctx, project, loot_specs)
+    return _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs)
 
 
 def _load_quest(conn, slug):
