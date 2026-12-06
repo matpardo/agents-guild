@@ -2,7 +2,7 @@
 epic: loot
 type: spec
 title: Declare what quests and dungeons deliver
-status: active
+status: done
 owner: matpardo
 created: 2026-12-06
 updated: 2026-12-06

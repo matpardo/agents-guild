@@ -70,6 +70,8 @@ A dungeon is a long-lived tracker for one large effort that spans several quests
 
 The `dungeons` view lists every dungeon of the registered projects (`dungeons` in `/api/board`, the same data as `guild dungeon show`), open ones first. The trees and suggestions are rebuilt only when a new event was recorded since the last poll; otherwise the server reuses the previous result. Each dungeon is a compact card, collapsed by default: click its header to expand it. The header shows the title, slug and project, a progress bar, a chip per non-empty state and the number of pieces with no owner in the whole tree. The expanded card shows the goal, done-when, the filters, a one-line legend of the state glyphs, the tree, the link form and `Clear dungeon`. A row holds the state glyph (its tooltip names the state), the kind, the ref, the title, the owner as a party-colored pill (`no owner` as a warning pill) and a small progress bar with `done/total`; `▸`/`▾` collapse a branch. Clicking a piece opens its detail: owner, open asks (each links to the asks view), next step, note, who added it, and, on an open dungeon, the state select of an item and `Unlink` for a top-level piece. Two filters keep matching pieces and their ancestors: state (`open` by default, `all` or one state) and owner (`all`, `no owner` or one owner). The sidebar `dungeons` entry shows `N need attention` when N open dungeons have a blocked or an ownerless piece. An open quest on the quest board shows `dungeon: <slug>, ...`.
 
+The collapsed card adds a `loot <dropped>/<total>` chip when the dungeon or its linked quests carry loot, and a quest row shows its own `loot <dropped>/<total>`. The expanded card lists the loot grouped by kind (`unlocks`, `removes`, `delivers`), each with `◆` (dropped) or `◇` (promised) and its source. On an open dungeon each dungeon loot has a `Mark dropped`/`Mark promised` button and `Discard` (it asks a reason); a quest loot has only `Discard`, because its state follows the quest. An `Add loot` form (kind and text) adds loot to the dungeon. An open quest on the quest board lists its loot with the same `Discard` and `Add loot`. Loot text is shown literally.
+
 The `suggestions (N)` block is closed by default; each suggestion line has a `New dungeon` button that opens the `new dungeon` form (closed by default) with the suggestion's project selected.
 
 An open dungeon can be edited: add one (project, slug, title, goal, done-when), link a piece (pick a kind, type or pick a ref from the datalist of known quests, epics, tasks and PRs, and add a note for items), unlink a top-level piece, set the state of an item and clear it. Clearing a dungeon with open pieces asks for confirmation and then forces it. A cleared dungeon shows no actions. The routes call the same functions as the CLI:
@@ -79,6 +81,8 @@ An open dungeon can be edited: add one (project, slug, title, goal, done-when), 
 - `POST /api/dungeons/<slug>/unlink` (body `{"ref"}`)
 - `POST /api/dungeons/<slug>/set-item` (body `{"ref", "state"}`)
 - `POST /api/dungeons/<slug>/clear` (body `{"force": true|false}`)
+- `POST /api/loot/add` (body `{"owner": "quest:<slug>|dungeon:<slug>", "kind", "text"}`)
+- `POST /api/loot/<id>/set` (body `{"state"}`) and `POST /api/loot/<id>/discard` (body `{"reason"}`)
 
 A refusal answers `422` with the message, a wrong type `400`.
 

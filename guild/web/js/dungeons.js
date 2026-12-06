@@ -3,6 +3,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, el, option, plural, textEl } from "./dom.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
+import { lootFraction, renderLootAddForm, renderLootSection } from "./loot.js";
 import { questFormInput } from "./quest_board.js";
 import { partyColorIndex } from "./queues.js";
 import { refreshBoard } from "./refresh.js";
@@ -228,6 +229,9 @@ function renderDungeonLabel(node, onSelect) {
   if (node.progress !== null) {
     label.appendChild(renderDungeonProgress(node.progress));
   }
+  if (node.loot.length > 0) {
+    label.appendChild(classedText("span", "loot " + lootFraction(node.loot), "pill dungeon-loot"));
+  }
   return label;
 }
 
@@ -427,6 +431,9 @@ function renderDungeonHead(dungeon) {
     classedText("span", dungeon.counts.done + "/" + dungeon.counts.total + " done", "muted")
   );
   head.appendChild(renderDungeonChips(dungeon));
+  if (dungeon.loot.length > 0) {
+    head.appendChild(classedText("span", "loot " + lootFraction(dungeon.loot), "pill dungeon-loot"));
+  }
   return head;
 }
 
@@ -452,7 +459,9 @@ function renderDungeon(dungeon, owners, knownRefs) {
     article.appendChild(renderDungeonFilters(owners));
     article.appendChild(renderDungeonLegend());
     article.appendChild(renderDungeonNodes(dungeon, dungeon.slug, dungeon.nodes, 0));
+    article.appendChild(renderLootSection(dungeon.loot, "dungeon:" + dungeon.slug, dungeon.state === "open"));
     if (dungeon.state === "open") {
+      article.appendChild(renderLootAddForm("dungeon:" + dungeon.slug));
       article.appendChild(renderDungeonLinkForm(dungeon, knownRefs));
       article.appendChild(renderDungeonClear(dungeon));
     }

@@ -1593,6 +1593,7 @@ li.finding-guard {
 }
 
 .dungeon-chip,
+.dungeon-loot,
 .dungeon-no-owner,
 .dungeon-kind {
   border: 1px solid currentColor;
@@ -1828,4 +1829,11 @@ details.party > summary > .row-menu {
 main[hidden],
 .bases-row[hidden] {
   display: none;
+}
+
+.loot-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
 }

@@ -1,4 +1,4 @@
-from guild import config, dungeon_tree, resolve, task_holders, timeutil
+from guild import config, dungeon_tree, loot, resolve, task_holders, timeutil
 
 _HIDDEN_EPIC_STATUSES = ("done", "archived")
 
@@ -31,6 +31,7 @@ def _open_quest_models(conn, project):
                 "title": quest_row["title"],
                 "left_by": quest_row["left_by"],
                 "dungeons": dungeons.get(quest_row["slug"], []),
+                "loot": loot.entries(conn, "quest", quest_row["slug"]),
                 "dates": timeutil.dates_label(quest_row["created_at"], quest_row["updated_at"]),
                 "tasks": [
                     {

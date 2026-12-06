@@ -2143,6 +2143,7 @@ _QUEST_BOARD = {
             "title": "Pre work",
             "left_by": "alpha",
             "dungeons": ["payments", "growth"],
+            "loot": [],
             "dates": "created 2026-10-24 09:00",
             "tasks": [
                 {"tid": "T01", "title": "First", "adventurer": None},
@@ -2158,6 +2159,27 @@ _QUEST_BOARD = {
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")
 class WebQuestBoardBehaviorTests(unittest.TestCase):
+    def _loot_board(self):
+        loot = [{"id": 8, "kind": "unlocks", "text": "<i>Pay</i> later", "state": "promised"}]
+        quest = dict(_QUEST_BOARD["open_quests"][0], loot=loot)
+        return dict(_BOARD, quest_boards=[dict(_QUEST_BOARD, open_quests=[quest])])
+
+    def test_open_quest_shows_its_loot_literally_with_discard_and_add(self):
+        board = self._loot_board()
+        text = _render(board, "all", "all", "quest-board", "text")
+        for expected in ("unlocks", "<i>Pay</i> later", "Discard", "Add loot"):
+            self.assertIn(expected, text)
+        self.assertNotIn("Mark ", text)
+
+    def test_add_loot_posts_the_quest_owner(self):
+        actions = [{"change": {"key": "loot-text-quest:pre", "value": "Faster"}}, {"click": "Add loot"}]
+        posts = _render_at(
+            self._loot_board(), _view_hash("all", "all"), "quest-board", "posts", token="t", actions=actions
+        )
+        self.assertEqual(
+            json.loads(posts), [["/api/loot/add", {"owner": "quest:pre", "kind": "unlocks", "text": "Faster"}]]
+        )
+
     def _text(self, quest_board, out_id="quest-board"):
         board = dict(_BOARD, quest_boards=[quest_board])
         return _render(board, "all", "all", out_id, "text")
@@ -2613,6 +2635,7 @@ def _dnode(kind, ref, state, owner, children, title=None, note=None):
         "progress": None,
         "added_by": None,
         "added_at": None,
+        "loot": [],
         "children": children,
     }
 
@@ -2636,6 +2659,8 @@ _DUNGEON = {
         "unknown": 0,
         "no_owner": 1,
     },
+    "loot": [],
+    "loot_counts": {},
     "nodes": [
         _dnode(
             "quest",
@@ -2901,6 +2926,79 @@ class WebDungeonBehaviorTests(unittest.TestCase):
 
     def _sidebar(self, dungeons):
         return _render_dungeons(dungeons, "text", outId="sidebar")
+
+    def _loot_entries(self):
+        return [
+            {"id": 1, "kind": "delivers", "text": "<b>Report</b>", "state": "dropped", "source": "dungeon"},
+            {"id": 2, "kind": "unlocks", "text": "Fast pay", "state": "promised", "source": "dungeon"},
+            {"id": 3, "kind": "delivers", "text": "Docs", "state": "promised", "source": "quest:wave"},
+        ]
+
+    def _loot_dungeon(self, **extra):
+        return dict(_DUNGEON, **dict({"loot": self._loot_entries()}, **extra))
+
+    def test_collapsed_card_shows_the_loot_chip_only_with_loot(self):
+        self.assertIn("loot 1/3", _render_dungeons([self._loot_dungeon()], "text"))
+        self.assertNotIn("loot", _render_dungeons([_DUNGEON], "text").replace("Clear", ""))
+
+    def test_expanded_card_groups_loot_by_kind_with_glyph_titles_and_source(self):
+        tree = json.loads(_render_dungeons([self._loot_dungeon()], "tree", actions=[_EXPAND]))
+        groups = _find(tree, lambda n: n["className"] == "loot-group")
+        self.assertEqual([group["children"][0]["text"] for group in groups], ["unlocks", "delivers"])
+        glyphs = _find(tree, lambda n: "loot-glyph" in n["className"])
+        self.assertEqual(
+            [(g["text"], g["title"]) for g in glyphs],
+            [("\u25c7", "promised"), ("\u25c6", "dropped"), ("\u25c7", "promised")],
+        )
+        text = _render_dungeons([self._loot_dungeon()], "text", actions=[_EXPAND])
+        self.assertIn("<b>Report</b>", text)
+        self.assertIn("quest:wave", text)
+        self.assertEqual(_find(tree, lambda n: n["tag"] == "b"), [])
+
+    def test_quest_node_shows_its_loot_fraction(self):
+        node = dict(
+            _dnode("quest", "q", "doing", "alpha", []),
+            loot=[{"id": 4, "kind": "removes", "text": "x", "state": "dropped"}],
+        )
+        text = _render_dungeons([dict(_DUNGEON, nodes=[node])], "text", actions=[_EXPAND])
+        self.assertIn("loot 1/1", text)
+
+    def _loot_posts(self, actions, dungeon):
+        return json.loads(_render_dungeons([dungeon], "posts", actions=[_EXPAND] + actions, token="t"))
+
+    def test_dungeon_loot_buttons_toggle_state(self):
+        posts = self._loot_posts([{"click": "Mark promised"}], self._loot_dungeon())
+        self.assertEqual(posts, [["/api/loot/1/set", {"state": "promised"}]])
+        posts = self._loot_posts([{"click": "Mark dropped"}], self._loot_dungeon())
+        self.assertEqual(posts, [["/api/loot/2/set", {"state": "dropped"}]])
+
+    def test_quest_loot_has_discard_but_no_set_button(self):
+        dungeon = self._loot_dungeon(loot=self._loot_entries()[2:])
+        text = _render_dungeons([dungeon], "text", actions=[_EXPAND])
+        self.assertIn("Discard", text)
+        self.assertNotIn("Mark ", text)
+
+    def test_discard_asks_a_reason_then_posts(self):
+        actions = [{"click": "Discard"}, {"fill": "stale"}, {"clickDialog": "Discard"}]
+        posts = self._loot_posts(actions, self._loot_dungeon(loot=self._loot_entries()[:1]))
+        self.assertEqual(posts, [["/api/loot/1/discard", {"reason": "stale"}]])
+
+    def test_add_loot_form_posts_kind_and_text(self):
+        actions = [
+            {"change": {"key": "loot-kind-dungeon:payments", "value": "removes"}},
+            {"change": {"key": "loot-text-dungeon:payments", "value": "No more retries"}},
+            {"click": "Add loot"},
+        ]
+        posts = self._loot_posts(actions, _DUNGEON)
+        self.assertEqual(
+            posts, [["/api/loot/add", {"owner": "dungeon:payments", "kind": "removes", "text": "No more retries"}]]
+        )
+
+    def test_cleared_dungeon_shows_loot_without_buttons(self):
+        text = _render_dungeons([self._loot_dungeon(state="cleared")], "text", actions=[_EXPAND])
+        self.assertIn("Fast pay", text)
+        for gone in ("Add loot", "Discard", "Mark "):
+            self.assertNotIn(gone, text)
 
     def test_sidebar_counts_open_dungeons(self):
         text = self._sidebar([_DUNGEON, dict(_DUNGEON, slug="b", state="cleared")])
