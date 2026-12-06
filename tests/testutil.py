@@ -63,7 +63,8 @@ class GuildTestCase(unittest.TestCase):
         os.environ["GUILD_ORIGIN"] = "tester@host"
         os.environ["LANGUAGE"] = "C"
         os.environ["PATH"] = str(self.bin_dir) + os.pathsep + os.environ.get("PATH", "")
-        os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+        for name in ("CLAUDE_CODE_SESSION_ID", "TMUX", "TMUX_PANE", "GUILD_RESUME"):
+            os.environ.pop(name, None)
         self._patch_runner("guild.cli.build_parser", _cached_parser)
         self.spawned_jobs = []
         self._patch_runner("guild.due_jobs.spawn_detached", self._record_spawn)
