@@ -16,6 +16,8 @@ _TREE_KEYS = {
     "created_by",
     "created_at",
     "counts",
+    "loot",
+    "loot_counts",
     "nodes",
 }
 _NODE_KEYS = {
@@ -30,6 +32,7 @@ _NODE_KEYS = {
     "next_step",
     "added_by",
     "added_at",
+    "loot",
     "children",
 }
 _COUNT_KEYS = {"total", "done", "doing", "blocked", "waiting", "todo", "unknown", "no_owner"}

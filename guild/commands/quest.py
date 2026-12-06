@@ -1,6 +1,6 @@
 import json
 
-from guild import config, db, dungeon_tree, events, identity, names, pii, task_holders, timeutil
+from guild import config, db, dungeon_tree, events, identity, loot, names, pii, task_holders, timeutil
 from guild.commands import achievement, drift, sync
 from guild.commands import loot as loot_commands
 from guild.errors import GuildError
@@ -122,7 +122,10 @@ def done(ctx, slug, accept_drift, force):
             "local",
             {"slug": slug, "achievement": snapshot},
         )
-    return "quest '{}' done".format(slug)
+    dropped = ["  {}: {}".format(entry["kind"], entry["text"]) for entry in loot.entries(ctx.conn, "quest", slug)]
+    if not dropped:
+        return "quest '{}' done".format(slug)
+    return "\n".join(["quest '{}' done".format(slug), "dropped loot:"] + dropped)
 
 
 def _already_marked_incomplete(conn, slug):

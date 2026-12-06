@@ -89,6 +89,7 @@ Loot is a typed outcome statement attached to a quest or a dungeon: what finishi
 - **Kinds.** `unlocks` (something now possible), `removes` (something that no longer happens) and `delivers` (an artifact).
 - **States.** `promised` until it is `dropped`. A quest loot is derived when read: it is `dropped` once the quest is done and is never stored or updated. A dungeon loot is stored and set by hand with `guild loot set`.
 - **Discarded.** `guild loot discard` hides a loot from every list.
+- **Roll-up.** `guild dungeon show` marks a quest with `loot <dropped>/<total>` and ends with a `Loot` block grouped by kind: the dungeon loot plus the loot of its directly linked quests, each with a glyph (`◆` dropped, `◇` promised) and its source. `guild dungeon list` shows `loot <dropped>/<total>`. The brief lists the promised loot of the party quests, `guild quest done` lists what dropped, and the final report lists the loot dropped by the party quests.
 - **Declare it.** `guild quest add --loot "<kind>:<text>"` records the loot with the quest; `guild loot add` adds one later.
 
 ## Quest board

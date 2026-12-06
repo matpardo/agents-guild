@@ -48,3 +48,27 @@ def list_rows(conn, owner_kind, owner, project):
         params,
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def entries(conn, owner_kind, owner):
+    return [
+        {"id": row["id"], "kind": row["kind"], "text": row["text"], "state": row["state"]}
+        for row in list_rows(conn, owner_kind, owner, None)
+    ]
+
+
+def counts(rows):
+    result = {"dropped": 0, "promised": 0}
+    for kind in KINDS:
+        result[kind] = {"dropped": 0, "promised": 0}
+    for row in rows:
+        result[row["state"]] += 1
+        result[row["kind"]][row["state"]] += 1
+    return result
+
+
+def fraction(rows):
+    if not rows:
+        return None
+    dropped = sum(1 for row in rows if row["state"] == "dropped")
+    return "{}/{}".format(dropped, len(rows))

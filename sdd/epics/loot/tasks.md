@@ -23,9 +23,9 @@ updated: 2026-12-06
 ## T02 — Dungeon roll-up and quest surfaces
 
 **Depends on:** T01
-**Status:** [ ] pending
+**Status:** [x] done
 
-**What:** a dungeon rolls up the loot of its linked quests; the brief, the quest board and `guild next --all` show the loot of a quest.
+**What:** a dungeon rolls up the loot of its linked quests; the brief, `guild quest done` and the final report show the loot of a quest.
 
 ## T03 — Web board
 
