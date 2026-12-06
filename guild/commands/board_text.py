@@ -349,6 +349,8 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
     )
     if board.party_stopped_without_report(ctx, party_row):
         lines.append(painter.paint("  " + STOPPED_WITHOUT_REPORT, "red"))
+    if board.party_stale_generation_live(ctx, party_row):
+        lines.append(painter.paint("  " + STALE_GENERATION_ACTIVE, "red"))
     waits = party_waits.for_party(ctx, party_row)
     if waits:
         lines.append(painter.paint("  waits on: {}".format("; ".join(wait["label"] for wait in waits)), "yellow"))
@@ -406,6 +408,7 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
 
 
 STOPPED_WITHOUT_REPORT = "stopped without report"
+STALE_GENERATION_ACTIVE = "stale generation active: an older session of this party is still running"
 
 
 def _adventurer_lines(ctx, repo_clones, painter):

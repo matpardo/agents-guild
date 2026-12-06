@@ -232,7 +232,9 @@ def _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep):
     label = "{}-g{}".format(party, generation + 1)
     pane = _closable_pane(tmux, tmux_pane, recorded_window)
     if pane is None:
-        return _with_reminder("respawned: {} bound; close this terminal yourself".format(label)), None
+        return _with_reminder(
+            "respawned: {} bound; close this terminal yourself and clear any session goal (/goal clear)".format(label)
+        ), None
     return _with_reminder("respawned: {} bound in window {}; closing this pane".format(label, recorded_window)), pane
 
 

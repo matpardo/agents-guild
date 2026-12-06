@@ -6,7 +6,7 @@ import { renderRowMenu } from "./menus.js";
 import { postPartyHandoffAction, postPartyParkAction, postPartyStarAction, postReviveEntry, submitPartyGoal, submitPartyPark } from "./actions.js";
 import { renderStatusBadge, renderStatusDetail } from "./notices.js";
 import { ideaSummary } from "./ideas.js";
-import { STOPPED_WITHOUT_REPORT_TEXT } from "./people.js";
+import { STALE_GENERATION_TEXT, STOPPED_WITHOUT_REPORT_TEXT } from "./people.js";
 import { renderPrList } from "./prs.js";
 import { renderPartyDrift, renderQuest } from "./work.js";
 import { refreshBoard } from "./refresh.js";
@@ -264,7 +264,7 @@ function partyOrigin(party) {
 
 function renderParty(party) {
   var details = el("details");
-  details.className = party.stopped_without_report ? "party is-blocked" : "party";
+  details.className = party.stopped_without_report || party.stale_generation_live ? "party is-blocked" : "party";
   details.open = partyOpen(party.name);
   details.addEventListener("toggle", function () {
     state.openParties[party.name] = details.open;
@@ -275,6 +275,9 @@ function renderParty(party) {
   summary.appendChild(renderStatusBadge(party.status));
   if (party.stopped_without_report) {
     summary.appendChild(classedText("span", STOPPED_WITHOUT_REPORT_TEXT, "pill stopped-without-report"));
+  }
+  if (party.stale_generation_live) {
+    summary.appendChild(classedText("span", STALE_GENERATION_TEXT, "pill stale-generation"));
   }
   var facts = [renderRoleBadge(party.raids), renderRemainingBadge(party.remaining)];
   if (party.ctx !== null) {

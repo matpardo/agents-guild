@@ -44,6 +44,7 @@ def _require_free_session(conn, session_id):
             ),
             1,
         )
+    identity.refuse_retired(conn, session_id)
 
 
 def _require_synced_epic(conn, project, epic):

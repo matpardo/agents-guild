@@ -159,6 +159,7 @@ class RespawnManualCloseTests(RespawnBase):
         text, pane_to_close = self._respawn(tmux, pane)
         self.assertIsNone(pane_to_close)
         self.assertIn("respawned: alpha-g2 bound; close this terminal yourself", text)
+        self.assertIn("/goal clear", text)
         self.assertNotIn("kill-window", [call[0] for call in tmux.calls])
 
     def test_unset_tmux_pane_prints_manual_close_line(self):

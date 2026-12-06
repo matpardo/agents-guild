@@ -456,7 +456,10 @@ def prompt_submit(ctx, permission_mode, tmux):
     adventurer = identity.resolve_adventurer(ctx.conn, ctx.session_id)
     message_lines, seq = inbox_commands.new_lines(ctx, binding)
     lines = inbox_commands.framed(message_lines)
-    if binding is None and adventurer is None:
+    retired = identity.retired_from(ctx.conn, ctx.session_id) if binding is None else None
+    if retired is not None:
+        lines = [identity.retired_message(retired)] + lines
+    elif binding is None and adventurer is None:
         marker = _hint_marker_path(ctx)
         if not marker.exists():
             marker.parent.mkdir(parents=True, exist_ok=True)

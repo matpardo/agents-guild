@@ -7,6 +7,7 @@ import { ideaSummary } from "./ideas.js";
 import { renderPrList } from "./prs.js";
 
 export var STOPPED_WITHOUT_REPORT_TEXT = "stopped without report";
+export var STALE_GENERATION_TEXT = "stale generation active";
 
 function adventurerMeta(adventurer) {
   var parts = [adventurer.project, adventurer.state];
