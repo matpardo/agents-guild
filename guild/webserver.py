@@ -64,6 +64,8 @@ _QUEST_ORDER_RE = re.compile(r"^/api/quests/([^/]+)/order$")
 _QUEST_CREATE_PATH = "/api/quests/create-open"
 _DUNGEON_CREATE_PATH = "/api/dungeons/add"
 _DUNGEON_ACTION_RE = re.compile(r"^/api/dungeons/([^/]+)/(link|unlink|set-item|clear)$")
+_LOOT_CREATE_PATH = "/api/loot/add"
+_LOOT_ACTION_RE = re.compile(r"^/api/loot/([1-9][0-9]{0,17})/(set|discard)$")
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
 _REVIVE_ALL_PATH = "/api/revive"
@@ -237,6 +239,12 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if action == "clear-dungeon" and not isinstance(payload.get("force"), bool):
             raise _RequestRejected(400, "force must be a boolean")
 
+    def _check_loot_payload(self, action, payload):
+        required = {"add-loot": ("owner", "kind", "text"), "set-loot": ("state",), "discard-loot": ("reason",)}[action]
+        for key in required:
+            if not isinstance(payload.get(key), str):
+                raise _RequestRejected(400, "{} must be a string".format(key))
+
     def _read_action_payload(self, action):
         limit = realm_hub.INBOX_MAX_BODY if action in _PASTED_FILE_ACTIONS else _MAX_BODY_BYTES
         payload = self._read_json_object(limit)
@@ -252,6 +260,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_quest_payload(payload)
         if action.endswith("-dungeon"):
             self._check_dungeon_payload(action, payload)
+        if action.endswith("-loot"):
+            self._check_loot_payload(action, payload)
         if action in ("link-idea", "unlink-idea"):
             self._check_idea_holder(payload)
         if action == "take-quest" and not isinstance(payload.get("party"), str):
@@ -352,6 +362,14 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             slug, action = dungeon_match.groups()
             return self._post_action(
                 action + "-dungeon", lambda payload: web_actions.run_dungeon_action(action, slug, payload)
+            )
+        if path == _LOOT_CREATE_PATH:
+            return self._post_action("add-loot", web_actions.run_loot_add)
+        loot_match = _LOOT_ACTION_RE.match(path)
+        if loot_match is not None:
+            loot_id, action = loot_match.groups()
+            return self._post_action(
+                action + "-loot", lambda payload: web_actions.run_loot_action(action, int(loot_id), payload)
             )
         adventurer_match = _ADVENTURER_DISMISS_RE.match(path)
         if adventurer_match is not None:

@@ -1082,6 +1082,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
   - `POST /api/revive`, `POST /api/parties/<name>/revive` and `POST /api/adventurers/<id>/revive` (body `{}`);
   - `POST /api/quests/create-open`, `POST /api/quests/<slug>/take` and `POST /api/quests/<slug>/release`;
   - `POST /api/dungeons/add`, `POST /api/dungeons/<slug>/link`, `.../unlink`, `.../set-item` and `.../clear`;
+  - `POST /api/loot/add`, `POST /api/loot/<id>/set` and `POST /api/loot/<id>/discard`;
   - `POST /api/prs/<owner>/<repo>/<n>/block` (body `{"reason": "<text>"}`) and `.../unblock`;
   - the idea, base and other routes listed in their sections.
   `<id>` and `<n>` are positive integers (otherwise `404`). Every other method, including `OPTIONS`, is `405`, and no response carries CORS headers, so cross-origin preflights fail.

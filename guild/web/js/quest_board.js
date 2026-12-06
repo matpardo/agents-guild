@@ -3,6 +3,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, datesEl, el, option, textEl } from "./dom.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
+import { renderLootAddForm, renderLootSection } from "./loot.js";
 import { refreshBoard } from "./refresh.js";
 
 export function postQuest(url, payload, key, onSuccess) {
@@ -82,6 +83,8 @@ function renderOpenQuest(quest, parties) {
   );
   article.appendChild(list);
   article.appendChild(renderQuestAssign(quest, parties));
+  article.appendChild(renderLootSection(quest.loot, "quest:" + quest.slug, true));
+  article.appendChild(renderLootAddForm("quest:" + quest.slug));
   return article;
 }
 

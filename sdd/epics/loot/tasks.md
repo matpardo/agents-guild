@@ -2,7 +2,7 @@
 epic: loot
 type: tasks
 title: Declare what quests and dungeons deliver
-status: active
+status: done
 updated: 2026-12-06
 ---
 
@@ -30,6 +30,6 @@ updated: 2026-12-06
 ## T03 — Web board
 
 **Depends on:** T02
-**Status:** [ ] pending
+**Status:** [x] done
 
 **What:** the web board lists loot and adds, sets and discards it with token-guarded POSTs that call the CLI functions.

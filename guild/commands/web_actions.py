@@ -12,6 +12,7 @@ from guild.commands import dungeon as dungeon_commands
 from guild.commands import handoff as handoff_commands
 from guild.commands import history as history_commands
 from guild.commands import idea as idea_commands
+from guild.commands import loot as loot_commands
 from guild.commands import memory as memory_commands
 from guild.commands import notice as notice_commands
 from guild.commands import party as party_commands
@@ -262,6 +263,24 @@ def run_dungeon_action(action, slug, payload):
         if action == "set-item":
             return dungeon_commands.set_item(ctx, slug, payload["ref"], payload["state"])
         return dungeon_commands.clear(ctx, slug, payload["force"])
+    finally:
+        ctx.conn.close()
+
+
+def run_loot_add(payload):
+    ctx = _action_context()
+    try:
+        return loot_commands.add(ctx, payload["owner"], payload["kind"], payload["text"])
+    finally:
+        ctx.conn.close()
+
+
+def run_loot_action(action, loot_id, payload):
+    ctx = _action_context()
+    try:
+        if action == "set":
+            return loot_commands.set_state(ctx, loot_id, payload["state"])
+        return loot_commands.discard(ctx, loot_id, payload["reason"])
     finally:
         ctx.conn.close()
 
