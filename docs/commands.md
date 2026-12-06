@@ -430,7 +430,7 @@ guild loot list [quest:<slug>|dungeon:<slug>] [--project <name>]
 ```
 
 - Any session, adventurer or the human terminal can run every subcommand.
-- `add` needs an existing owner: a dungeon must not be cleared and a quest must be active. `list` prints `#<id> <owner> <kind> <state> — <text>`, or `none`.
+- `add` needs an existing owner: a dungeon must not be cleared; a quest may be in any state, and loot added to a done quest lists as `dropped` at once. `list` prints `#<id> <owner> <kind> <state> — <text>`, or `none`.
 - `set` works on dungeon loot only. Quest loot refuses it: its state follows the quest.
 - `discard` hides a loot from every list.
 - `guild dungeon show` and `guild dungeon list` roll the loot up (see [Concepts](concepts.md#loot)); `guild quest done` prints the loot the quest dropped.

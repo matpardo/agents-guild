@@ -33,3 +33,10 @@ updated: 2026-12-06
 **Status:** [x] done
 
 **What:** the web board lists loot and adds, sets and discards it with token-guarded POSTs that call the CLI functions.
+
+## T04 — Loot on done quests
+
+**Depends on:** T01
+**Status:** [x] done
+
+**What:** `guild loot add` accepts a done quest, so a finished branch records what it delivered; its loot lists as dropped at once.
