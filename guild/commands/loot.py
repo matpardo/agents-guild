@@ -36,11 +36,9 @@ def record_added(ctx, project, owner_kind, owner, kind, text):
 
 def _owner_project(ctx, owner_kind, owner):
     if owner_kind == "quest":
-        row = ctx.conn.execute("SELECT project, state FROM quests WHERE slug = ?", (owner,)).fetchone()
+        row = ctx.conn.execute("SELECT project FROM quests WHERE slug = ?", (owner,)).fetchone()
         if row is None:
             raise GuildError("unknown quest '{}'".format(owner), 1)
-        if row["state"] != "active":
-            raise GuildError("quest '{}' is already {}".format(owner, row["state"]), 1)
         return row["project"]
     row = ctx.conn.execute("SELECT project, state FROM dungeons WHERE slug = ?", (owner,)).fetchone()
     if row is None:

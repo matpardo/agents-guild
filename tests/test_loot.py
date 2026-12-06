@@ -70,11 +70,13 @@ class LootAddTests(LootTestCase):
         self.ok(["dungeon", "clear", "d", "--force"])
         self.refused(["loot", "add", "dungeon:d", "--kind", "unlocks", "x"], "dungeon 'd' is cleared")
 
-    def test_refuses_a_done_quest(self):
+    def test_a_done_quest_takes_loot_already_dropped(self):
         self.ok(["task", "start", "demo/T01"])
         self.ok(["task", "done", "demo/T01"])
         self.ok(["quest", "done", "demo"])
-        self.refused(["loot", "add", "quest:demo", "--kind", "unlocks", "x"], "quest 'demo' is already done")
+        self.ok(["loot", "add", "quest:demo", "--kind", "unlocks", "x"])
+        out = self.ok(["loot", "list", "quest:demo"])
+        self.assertIn("unlocks dropped", out)
 
     def test_refuses_an_email_in_the_text(self):
         self.refused(["loot", "add", "quest:demo", "--kind", "unlocks", "mail a@b.co"], "loot text")
