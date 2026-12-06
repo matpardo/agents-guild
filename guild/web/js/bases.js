@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, el, plural, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { postBaseAction, postReviveAll } from "./actions.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 export function reviveAllModel(data) {
   var any = data.parties.concat(data.adventurers).some(function (entry) {
@@ -27,7 +27,7 @@ function reviveButton(model, kind, label, confirmLabel, tooltipKey, url) {
   button.addEventListener("click", function () {
     if (state.reviveAll.confirm !== kind) {
       state.reviveAll.confirm = kind;
-      fetchBoard();
+      refreshBoard();
       return;
     }
     postReviveAll(url);

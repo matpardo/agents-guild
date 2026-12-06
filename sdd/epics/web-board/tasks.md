@@ -474,3 +474,15 @@ updated: 2026-11-11
 - [x] `history.html` and `progress.html` load their script with `type="module"`; `theme.js` stays classic.
 - [x] Neither page defines its own token or DOM helper copies.
 - [x] Every relative import in the web sources resolves to a file.
+
+## T50 — Break web module import cycles with an injected board refresh
+
+**Depends on:** T49
+**Status:** [x] done
+
+**What:** Feature modules refresh the board through `guild/web/js/refresh.js`, which `app.js` wires to `fetchBoard` at boot, instead of importing `board.js`. `postCollect` and `postCompact` live in `resources.js`. Behavior does not change.
+
+**Acceptance:**
+- [x] No feature module imports `board.js`; `refreshBoard` throws when no refresh function was set.
+- [x] `resources.js` and `actions.js` do not import each other.
+- [x] The import graph of `app.js`, `history.js` and `progress.js` has no cycle.

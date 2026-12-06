@@ -5,7 +5,7 @@ import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
 import { questFormInput } from "./quest_board.js";
 import { partyColorIndex } from "./queues.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 var DUNGEON_GLYPHS = {
   done: "✓",
@@ -23,19 +23,19 @@ var DUNGEON_LINK_KINDS = ["quest", "epic", "task", "pr", "card", "item"];
 function postDungeon(url, payload, key, onSuccess) {
   if (sessionToken() === null) {
     state.dungeonStatuses[key] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.dungeonBusy[key] = true;
   state.dungeonStatuses[key] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost(url, payload).then(function (result) {
     delete state.dungeonBusy[key];
     state.dungeonStatuses[key] = result.ok ? "" : errorMessage(result.body);
     if (result.ok) {
       onSuccess();
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 
@@ -244,7 +244,7 @@ function renderDungeonNode(dungeon, parentKey, node, depth) {
     toggle.className = "dungeon-toggle";
     toggle.addEventListener("click", function () {
       state.dungeonCollapsed[key] = !collapsed;
-      fetchBoard();
+      refreshBoard();
     });
     row.appendChild(toggle);
   }
@@ -252,7 +252,7 @@ function renderDungeonNode(dungeon, parentKey, node, depth) {
   row.appendChild(
     renderDungeonLabel(node, function () {
       state.dungeonSelected = state.dungeonSelected === key ? null : key;
-      fetchBoard();
+      refreshBoard();
     })
   );
   item.appendChild(row);
@@ -337,7 +337,7 @@ function renderDungeonKindSelect(form, slug, busy) {
   select.addEventListener("change", function () {
     form.kind = select.value;
     form.ref = "";
-    fetchBoard();
+    refreshBoard();
   });
   return select;
 }
@@ -418,7 +418,7 @@ function renderDungeonHead(dungeon) {
   toggle.className = "dungeon-card-toggle";
   toggle.addEventListener("click", function () {
     state.dungeonExpanded[dungeon.slug] = !expanded;
-    fetchBoard();
+    refreshBoard();
   });
   head.appendChild(toggle);
   head.appendChild(classedText("span", dungeon.slug + " · " + dungeon.project + " · " + dungeon.state, "muted"));
@@ -470,7 +470,7 @@ function dungeonFilterSelect(focusKey, values, current, onChange) {
   select.value = current;
   select.addEventListener("change", function () {
     onChange(select.value);
-    fetchBoard();
+    refreshBoard();
   });
   return select;
 }
@@ -554,7 +554,7 @@ function renderDungeonSuggestionLine(project, line) {
     ideaActionButton("New dungeon", "btn-primary", false, function () {
       dungeonForm("add", { project: "", slug: "", title: "", goal: "", done_when: "" }).project = project;
       state.dungeonAddOpen = true;
-      fetchBoard();
+      refreshBoard();
     })
   );
   return row;

@@ -9,7 +9,7 @@ import { ideaSummary } from "./ideas.js";
 import { STOPPED_WITHOUT_REPORT_TEXT } from "./people.js";
 import { renderPrList } from "./prs.js";
 import { renderPartyDrift, renderQuest } from "./work.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 function partyOpen(name) {
   return state.openParties[name] !== false;
@@ -150,7 +150,7 @@ function partyMenuItems(party) {
       disabled: parkBusy,
       handler: function () {
         state.partyParkOpen[party.name] = true;
-        fetchBoard();
+        refreshBoard();
       },
     });
   }
@@ -170,7 +170,7 @@ function partyMenuItems(party) {
       handler: function () {
         state.partyGoalOpen[party.name] = true;
         state.partyGoalDrafts[party.name] = { goal: party.goal || "", done_when: party.done_when || "" };
-        fetchBoard();
+        refreshBoard();
       },
     });
   }

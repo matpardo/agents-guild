@@ -3,24 +3,24 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, datesEl, el, option, textEl } from "./dom.js";
 import { NO_SESSION_MESSAGE, errorMessage, sendPost } from "./api.js";
 import { ideaActionButton } from "./ideas.js";
-import { fetchBoard } from "./board.js";
+import { refreshBoard } from "./refresh.js";
 
 export function postQuest(url, payload, key, onSuccess) {
   if (sessionToken() === null) {
     state.questStatuses[key] = NO_SESSION_MESSAGE;
-    fetchBoard();
+    refreshBoard();
     return;
   }
   state.questBusy[key] = true;
   state.questStatuses[key] = "sending...";
-  fetchBoard();
+  refreshBoard();
   sendPost(url, payload).then(function (result) {
     delete state.questBusy[key];
     state.questStatuses[key] = result.ok ? "" : errorMessage(result.body);
     if (result.ok) {
       onSuccess();
     }
-    fetchBoard();
+    refreshBoard();
   });
 }
 

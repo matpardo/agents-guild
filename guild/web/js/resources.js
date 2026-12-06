@@ -1,10 +1,12 @@
 import { state } from "./state.js";
 import { classedText, clear, el, textEl, timestampLine } from "./dom.js";
 import { explain } from "./tooltips.js";
-import { apiGet } from "./api.js";
-import { postCollect, postCompact } from "./actions.js";
+import { NO_SESSION_MESSAGE, apiGet, errorMessage, sendPost } from "./api.js";
+import { sessionToken } from "./session.js";
 
 var RESOURCES_URL = "/api/resources";
+var COMPACT_URL = "/api/compact";
+var COLLECT_URL = "/api/resources/collect";
 var RESOURCE_ITEMS_PER_CATEGORY = 10;
 var NO_RESOURCES_MESSAGE = "no samples yet; run guild resources collect";
 
@@ -333,4 +335,42 @@ export function fetchResources() {
     .catch(function (error) {
       console.error(error);
     });
+}
+
+function compactResultText(body) {
+  return body.message.split("\n").join("; ");
+}
+
+export function postCompact() {
+  if (sessionToken() === null) {
+    state.compactStatus = NO_SESSION_MESSAGE;
+    showResources();
+    return;
+  }
+  state.compactBusy = true;
+  state.compactStatus = "compacting...";
+  showResources();
+  sendPost(COMPACT_URL, {}).then(function (result) {
+    state.compactBusy = false;
+    state.compactStatus = result.ok ? compactResultText(result.body) : errorMessage(result.body);
+    showResources();
+    fetchResources();
+  });
+}
+
+export function postCollect() {
+  if (sessionToken() === null) {
+    state.collectStatus = NO_SESSION_MESSAGE;
+    showResources();
+    return;
+  }
+  state.collectBusy = true;
+  state.collectStatus = "sampling...";
+  showResources();
+  sendPost(COLLECT_URL, {}).then(function (result) {
+    state.collectBusy = false;
+    state.collectStatus = result.ok ? result.body.message : errorMessage(result.body);
+    showResources();
+    fetchResources();
+  });
 }
