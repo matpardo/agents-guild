@@ -23,6 +23,7 @@ def _node(kind, ref, title, state, owner, asks, next_step, progress, children):
         "added_by": None,
         "added_at": None,
         "loot": [],
+        "after": None,
         "children": children,
     }
 
@@ -176,7 +177,7 @@ def _pr_node(conn, ref, asks):
 
 
 def _quest_node(conn, project, slug, asks):
-    quest = conn.execute("SELECT title, party, state FROM quests WHERE slug = ?", (slug,)).fetchone()
+    quest = conn.execute('SELECT title, party, state, "after" FROM quests WHERE slug = ?', (slug,)).fetchone()
     if quest is None:
         return _unknown("quest", slug)
     tids = conn.execute(
@@ -190,6 +191,7 @@ def _quest_node(conn, project, slug, asks):
     progress = {"done": counts["done"], "total": counts["total"]}
     node = _node("quest", slug, quest["title"], state, quest["party"], _union_asks(children), None, progress, children)
     node["loot"] = loot.entries(conn, "quest", slug)
+    node["after"] = quest["after"]
     return node
 
 
@@ -282,6 +284,63 @@ def _rolled_loot(conn, slug, nodes):
     return rolled
 
 
+def dependency_order(nodes):
+    pending = list(nodes)
+    ordered = []
+    while pending:
+        waiting = {node["ref"] for node in pending if node["kind"] == "quest"}
+        ready = [node for node in pending if node["after"] not in waiting] or pending[:1]
+        ordered.extend(ready)
+        pending = [node for node in pending if not any(node is done for done in ready)]
+    return ordered
+
+
+def _open_owned(nodes):
+    return [node for node in nodes if node["state"] not in ("done", "unknown") and node["owner"] is not None]
+
+
+def _order_conflict(pieces):
+    quests = {node["ref"]: node for node in pieces if node["kind"] == "quest"}
+    for node in pieces:
+        before = quests.get(node["after"])
+        if before is not None and before["owner"] != node["owner"]:
+            return "quest {} ({}) runs after quest {} ({})".format(
+                node["ref"], node["owner"], before["ref"], before["owner"]
+            )
+    return None
+
+
+def _open_prs(pieces):
+    prs = [node for node in pieces if node["kind"] == "pr"]
+    prs.extend(child for node in pieces for child in node["children"] if child["kind"] == "pr")
+    return _open_owned(prs)
+
+
+def _file_conflict(conn, pieces):
+    touched = {}
+    for pr in _open_prs(pieces):
+        repo, number = pr["ref"].rsplit("#", 1)
+        rows = conn.execute(
+            "SELECT path FROM pr_files WHERE repo = ? AND number = ? ORDER BY path", (repo, int(number))
+        )
+        for row in rows.fetchall():
+            touched.setdefault((repo, row["path"]), []).append(pr)
+    for (_, path), prs in sorted(touched.items()):
+        if len({pr["owner"] for pr in prs}) > 1:
+            return "{} and {} both touch {}".format(prs[0]["ref"], prs[-1]["ref"], path)
+    return None
+
+
+def verdict(conn, nodes):
+    pieces = _open_owned(nodes)
+    if len({node["owner"] for node in pieces}) < 2:
+        return {"mode": "parallel", "reason": "at most one owner holds the open pieces"}
+    reason = _order_conflict(pieces) or _file_conflict(conn, pieces)
+    if reason is not None:
+        return {"mode": "raid", "reason": reason}
+    return {"mode": "parallel", "reason": "the open pieces of different owners share no files and no order"}
+
+
 def build(conn, slug):
     row = conn.execute("SELECT * FROM dungeons WHERE slug = ?", (slug,)).fetchone()
     if row is None:
@@ -290,7 +349,7 @@ def build(conn, slug):
         "SELECT * FROM dungeon_items WHERE dungeon = ? ORDER BY added_at, kind, ref", (slug,)
     ).fetchall()
     asks = _ask_map(conn)
-    nodes = [_top_node(conn, row["project"], item, asks) for item in items]
+    nodes = dependency_order([_top_node(conn, row["project"], item, asks) for item in items])
     rolled = _rolled_loot(conn, slug, nodes)
     return {
         "slug": row["slug"],
@@ -304,6 +363,7 @@ def build(conn, slug):
         "counts": _counts(nodes),
         "loot": rolled,
         "loot_counts": loot.counts(rolled),
+        "verdict": verdict(conn, nodes),
         "nodes": nodes,
     }
 

@@ -24,7 +24,13 @@ def header_lines(tree):
         "goal: " + tree["goal"],
         "done when: " + tree["done_when"],
         progress_line(tree["counts"]),
+        verdict_line(tree["verdict"]),
     ]
+
+
+def verdict_line(verdict):
+    mode = "run in parallel" if verdict["mode"] == "parallel" else "raid"
+    return "verdict: {} — {}".format(mode, _text(verdict["reason"]))
 
 
 def visible(node, open_only):
@@ -62,6 +68,8 @@ def _label(node, color):
     fraction = loot.fraction(node["loot"])
     if fraction is not None:
         label += " loot " + fraction
+    if node["after"] is not None:
+        label += " after " + _text(node["after"])
     if node["asks"]:
         label += " ask " + " ".join("#{}".format(ask_id) for ask_id in node["asks"])
     detail = _text(node["next_step"] or node["note"] or "")

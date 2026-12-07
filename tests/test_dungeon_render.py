@@ -17,6 +17,7 @@ def _node(kind, ref, state, title=None, owner="alpha", **overrides):
         "added_by": None,
         "added_at": None,
         "loot": [],
+        "after": None,
         "children": [],
     }
     node.update(overrides)
@@ -43,13 +44,14 @@ def _tree(nodes):
         },
         "loot": [],
         "loot_counts": {},
+        "verdict": {"mode": "parallel", "reason": "r"},
         "nodes": nodes,
     }
 
 
 class RenderTests(unittest.TestCase):
     def lines(self, nodes, color=False, open_only=False):
-        return dungeon_render.render(_tree(nodes), color, open_only)[4:]
+        return dungeon_render.render(_tree(nodes), color, open_only)[5:]
 
     def test_glyph_per_state(self):
         nodes = [_node("pr", "o/r#{}".format(i), state) for i, state in enumerate(dungeon_render.GLYPHS)]
@@ -64,6 +66,7 @@ class RenderTests(unittest.TestCase):
                 "goal: g",
                 "done when: w",
                 "progress: none linked",
+                "verdict: run in parallel — r",
             ],
         )
 
@@ -73,9 +76,9 @@ class RenderTests(unittest.TestCase):
         tree = _tree([node])
         tree["loot"] = [entry, dict(entry, id=2, kind="delivers", text="flow", state="promised", source="dungeon")]
         lines = dungeon_render.render(tree, False, False)
-        self.assertIn("loot 1/1", lines[4])
+        self.assertIn("loot 1/1", lines[5])
         self.assertEqual(
-            lines[5:], ["Loot", "  unlocks", "    ◆ reports [quest:q]", "  delivers", "    ◇ flow [dungeon]"]
+            lines[6:], ["Loot", "  unlocks", "    ◆ reports [quest:q]", "  delivers", "    ◇ flow [dungeon]"]
         )
 
     def test_label_has_title_owner_progress_asks_and_next_step(self):
@@ -149,3 +152,13 @@ class RenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerdictAndAfterTests(unittest.TestCase):
+    def test_verdict_line_names_the_mode_and_reason(self):
+        raid = {"mode": "raid", "reason": "quest b runs after quest a"}
+        self.assertEqual(dungeon_render.verdict_line(raid), "verdict: raid — quest b runs after quest a")
+
+    def test_label_names_the_predecessor(self):
+        lines = dungeon_render.render(_tree([_node("quest", "b", "todo", after="a")]), False, False)
+        self.assertEqual(lines[5], "└── ○ quest b [alpha] after a")
