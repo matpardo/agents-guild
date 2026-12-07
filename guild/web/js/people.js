@@ -89,6 +89,47 @@ function renderAdventurer(adventurer) {
   return article;
 }
 
+var NOTHING_PENDING = /^none\b/i;
+
+export function renderDoneAdventurers(adventurers) {
+  var section = document.getElementById("done-adventurers");
+  clear(section);
+  var done = adventurers.filter(function (adventurer) {
+    return adventurer.state === "done";
+  });
+  if (done.length === 0) {
+    return;
+  }
+  section.appendChild(textEl("h2", "done adventurers (" + done.length + ")"));
+  var withPending = done.filter(function (adventurer) {
+    return !NOTHING_PENDING.test(adventurer.pending);
+  });
+  var idle = done.filter(function (adventurer) {
+    return NOTHING_PENDING.test(adventurer.pending);
+  });
+  appendAll(section, withPending.map(renderDoneAdventurerRow));
+  if (idle.length === 0) {
+    return;
+  }
+  var details = el("details");
+  details.open = state.doneAdventurersIdleOpen;
+  details.addEventListener("toggle", function () {
+    state.doneAdventurersIdleOpen = details.open;
+  });
+  details.appendChild(textEl("summary", idle.length + " with nothing pending"));
+  appendAll(details, idle.map(renderDoneAdventurerRow));
+  section.appendChild(details);
+}
+
+function renderDoneAdventurerRow(adventurer) {
+  var row = el("div");
+  row.className = "done-adventurer";
+  row.appendChild(textEl("strong", "adventurer " + adventurer.id + " " + adventurer.job));
+  row.appendChild(classedText("span", "pending: " + adventurer.pending, "muted"));
+  row.appendChild(renderAdventurerDismiss(adventurer));
+  return row;
+}
+
 export function renderAdventurers(adventurers) {
   var section = document.getElementById("adventurers");
   clear(section);

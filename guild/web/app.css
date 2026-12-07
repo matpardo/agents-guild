@@ -487,6 +487,21 @@ main {
   min-width: 0;
 }
 
+.done-adventurer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.view-today #merge-queues {
+  order: 1;
+}
+
+.view-today #answered-asks {
+  order: 2;
+}
+
 .pane > section:empty {
   display: none;
 }

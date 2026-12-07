@@ -1,7 +1,7 @@
 
 
 var VIEW_SECTIONS = {
-  "needs-you": ["asks", "ready-for-you", "ready-for-review", "answered-asks", "guild-tasks"],
+  today: ["revive-starred", "asks", "done-adventurers", "ready-for-you", "ready-for-review", "merge-queues", "answered-asks"],
   activity: ["guild-tasks", "activity-chart"],
   party: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],
   raid: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],
@@ -13,12 +13,12 @@ var VIEW_SECTIONS = {
   overview: ["notices", "raids", "drift", "projects", "realm"],
 };
 var ALL_SECTION_IDS = [
-  "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
+  "revive-starred", "done-adventurers", "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
   "memory", "raids", "drift", "projects", "quest-board", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
   "guild-tasks", "activity-chart",
 ];
 var PR_FILTER_VIEWS = ["party", "raid", "adventurers", "quests"];
-var DEFAULT_VIEW = { kind: "needs-you", name: "", hash: "needs-you" };
+var DEFAULT_VIEW = { kind: "today", name: "", hash: "today" };
 
 export function currentView() {
   var hash = window.location.hash.replace(/^#/, "");
@@ -40,6 +40,7 @@ export function applyView(view) {
   ALL_SECTION_IDS.forEach(function (id) {
     document.getElementById(id).hidden = shown.indexOf(id) === -1;
   });
+  document.getElementById("board-main").className = "view-" + view.kind;
   document.getElementById("pr-filter").hidden = PR_FILTER_VIEWS.indexOf(view.kind) === -1;
 }
 

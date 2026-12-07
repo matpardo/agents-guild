@@ -19,8 +19,10 @@ class BoardLayoutTests(unittest.TestCase):
         self.assertEqual(
             _pane_sections(self.html),
             [
+                "revive-starred",
                 "merge-queues",
                 "asks",
+                "done-adventurers",
                 "parties",
                 "ready-for-you",
                 "ready-for-review",

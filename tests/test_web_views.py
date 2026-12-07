@@ -4,7 +4,7 @@ import shutil
 import unittest
 
 from tests import node_harness
-from tests.test_web_drift import _APP_JS_PATH, _BOARD, _HARNESS_NAME
+from tests.test_web_drift import _APP_JS_PATH, _BOARD, _HARNESS_NAME, _adventurer
 
 
 def _render(board, hash_value, out_id, mode):
@@ -79,6 +79,8 @@ _VIEWS_BOARD = dict(
 )
 
 _PANE_IDS = {
+    "revive-starred",
+    "done-adventurers",
     "asks",
     "ready-for-you",
     "ready-for-review",
@@ -320,10 +322,62 @@ class WebViewBehaviorTests(unittest.TestCase):
             shown = [section for section in order if section not in hidden]
             self.assertEqual(shown, ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"])
 
-    def test_needs_you_view_hides_merge_queues_and_parties(self):
-        hidden = json.loads(_render(_VIEWS_BOARD, "#needs-you", "x", "hidden"))
-        self.assertIn("merge-queues", hidden)
+    def test_today_view_hides_parties_and_puts_merge_queue_after_pending(self):
+        hidden = json.loads(_render(_VIEWS_BOARD, "#today", "x", "hidden"))
         self.assertIn("parties", hidden)
+        self.assertNotIn("merge-queues", hidden)
+        css = (_APP_JS_PATH.parent / "app.css").read_text()
+        self.assertIn(".view-today #merge-queues {\n  order: 1;", css)
+        tree = json.loads(_render(_VIEWS_BOARD, "#today", "board-main", "tree"))
+        self.assertEqual(tree["className"], "view-today")
+
+    def test_today_lists_starred_parties_to_revive_with_one_button_each(self):
+        parties = [
+            dict(_VIEWS_BOARD["parties"][0], name="s1", starred=True, revivable=True, generation=3),
+            dict(_VIEWS_BOARD["parties"][0], name="s2", starred=True, revivable=False),
+            dict(_VIEWS_BOARD["parties"][0], name="s3", starred=False, revivable=True),
+        ]
+        text = _render(dict(_VIEWS_BOARD, parties=parties), "#today", "revive-starred", "text")
+        self.assertIn("revive starred (1)", text)
+        self.assertIn("s1 · g3", text)
+        self.assertIn("Revive", text)
+        self.assertNotIn("s2", text)
+        self.assertNotIn("s3", text)
+
+    def test_today_lists_only_done_adventurers_with_dismiss(self):
+        board = dict(
+            _VIEWS_BOARD,
+            adventurers=[
+                _adventurer(id=7, state="done", pending="none"),
+                _adventurer(id=8, state="active"),
+            ],
+        )
+        text = _render(board, "#today", "done-adventurers", "text")
+        self.assertIn("done adventurers (1)", text)
+        self.assertIn("adventurer 7", text)
+        self.assertIn("Dismiss", text)
+        self.assertNotIn("adventurer 8", text)
+
+    def test_today_folds_done_adventurers_with_nothing_pending(self):
+        board = dict(
+            _VIEWS_BOARD,
+            adventurers=[
+                _adventurer(id=7, state="done", pending="ping the owner"),
+                _adventurer(id=9, state="done", pending="none"),
+                _adventurer(id=11, state="done", pending="None: nothing open"),
+                _adventurer(id=12, state="done", pending="nonessential docs left"),
+            ],
+        )
+        nodes = _walk(json.loads(_render(board, "#today", "done-adventurers", "tree")), [])
+        details = [node for node in nodes if node["tag"] == "details"]
+        self.assertEqual(len(details), 1)
+        folded = json.dumps(details[0])
+        self.assertIn("2 with nothing pending", folded)
+        self.assertIn("adventurer 9", folded)
+        self.assertIn("adventurer 11", folded)
+        self.assertNotIn("adventurer 7", folded)
+        self.assertNotIn("adventurer 12", folded)
+        self.assertIn("pending: ping the owner", _render(board, "#today", "done-adventurers", "text"))
 
     def test_sidebar_puts_raids_then_parties_after_the_fixed_items(self):
         text = _render(_VIEWS_BOARD, "", "sidebar", "text")
@@ -385,7 +439,15 @@ class WebViewBehaviorTests(unittest.TestCase):
         self.assertIn("adventurers (1)", text)
         self.assertIn("solo players (2)", text)
         self.assertIn("overview (3 new)", text)
-        order = ["needs you", "adventurers (1)", "solo players (2)", "ideas (2)", "quest board", "overview (3 new)"]
+        order = [
+            "today",
+            "dungeons",
+            "adventurers (1)",
+            "solo players (2)",
+            "ideas (2)",
+            "quest board",
+            "overview (3 new)",
+        ]
         positions = [text.index(label) for label in order]
         self.assertEqual(positions, sorted(positions))
 
@@ -403,9 +465,17 @@ class WebViewBehaviorTests(unittest.TestCase):
         self.assertNotIn("0 ready", texts)
         self.assertNotIn("0 context high", texts)
 
-    def test_needs_you_is_the_default_for_empty_and_unknown_hashes(self):
-        expected = _PANE_IDS - {"asks", "ready-for-you", "ready-for-review", "answered-asks", "guild-tasks"}
-        for hash_value in ("", "#nonsense", "#party", "#party/"):
+    def test_today_is_the_default_for_empty_and_unknown_hashes(self):
+        expected = _PANE_IDS - {
+            "revive-starred",
+            "asks",
+            "done-adventurers",
+            "ready-for-you",
+            "ready-for-review",
+            "merge-queues",
+            "answered-asks",
+        }
+        for hash_value in ("", "#nonsense", "#needs-you", "#party", "#party/"):
             with self.subTest(hash=hash_value):
                 self.assertEqual(self._hidden(hash_value), expected)
 
