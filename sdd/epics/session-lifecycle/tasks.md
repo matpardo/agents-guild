@@ -3,7 +3,7 @@ epic: session-lifecycle
 type: tasks
 title: Handoffs that clean up and sessions that respawn
 status: done
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Tasks: Handoffs that clean up and sessions that respawn
@@ -328,10 +328,21 @@ updated: 2026-12-06
 
 ## T27 — Tests ignore the outer tmux and resume environment
 
-**Depends on:** T23
+**Depends on:** T26
 **Status:** [x] done
 
 **What:** The hook tests failed when the suite ran inside tmux or a resumed session, because `TMUX`, `TMUX_PANE` and `GUILD_RESUME` leaked from the outer environment. The shared test setup now clears them.
 
 **Acceptance:**
 - [x] A test case sees no `TMUX`, `TMUX_PANE` or `GUILD_RESUME`, even when the suite runs with them set.
+
+## T28 — Respawn starts from the main checkout when the worktree is gone
+
+**Depends on:** T23
+**Status:** [x] done
+
+**What:** A leader that worked in a worktree removed after its merge kept that path as its cwd, so `guild handoff --respawn` failed with `cwd missing` while `guild revive` already fell back to the main checkout above it. Respawn now uses the same fallback.
+
+**Acceptance:**
+- [x] A respawn whose recorded cwd is a removed worktree launches the next generation from the nearest main checkout above it.
+- [x] With no main checkout above it the respawn still fails with `cwd missing` and keeps the old session.

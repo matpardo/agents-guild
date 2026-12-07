@@ -1,6 +1,5 @@
 import json
 import os
-from pathlib import Path
 
 from guild import db, events, localbase, party_status, resume, sanitize, session_info, tmux_windows, transcripts
 from guild.errors import GuildError
@@ -168,13 +167,6 @@ def _parse_record(line):
     return record
 
 
-def _surviving_checkout(cwd):
-    for directory in Path(cwd).parents:
-        if localbase.is_main_checkout(directory):
-            return str(directory)
-    return None
-
-
 def _quest_label(conn, party):
     quests = conn.execute(
         "SELECT slug FROM quests WHERE party = ? AND state = 'active' ORDER BY slug ASC", (party,)
@@ -216,7 +208,7 @@ def _entry(ctx, transcripts_dir, party):
         transcript_cwd, transcript_mode = read_location(transcript)
         cwd = cwd or transcript_cwd
         mode = mode or transcript_mode
-    checkout = None if cwd is None or os.path.isdir(cwd) else _surviving_checkout(cwd)
+    checkout = None if cwd is None or os.path.isdir(cwd) else localbase.surviving_checkout(cwd)
     if checkout is not None:
         cwd = checkout
         transcript = None

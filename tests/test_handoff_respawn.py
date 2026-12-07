@@ -216,6 +216,16 @@ class RespawnFailureTests(RespawnBase):
         self._assert_kept(text, pane_to_close, "cwd missing ({})".format(gone))
         self.assertEqual(tmux.launch_calls(), [])
 
+    def test_removed_worktree_launches_from_its_main_checkout(self):
+        self._record_window(1, "@1")
+        (self.repo_dir / ".git").mkdir(exist_ok=True)
+        gone = self.repo_dir / ".claude" / "worktrees" / "gone"
+        self.ctx.conn.execute("UPDATE leaders SET cwd = ? WHERE party = 'alpha'", (str(gone),))
+        tmux = self._fake()
+        self._respawn(tmux, "%5")
+        launch = tmux.launch_calls()[0]
+        self.assertEqual(launch[launch.index("-c") + 1], str(self.repo_dir))
+
     def test_unknown_cwd(self):
         self._record_window(1, "@1")
         self.ctx.conn.execute("UPDATE leaders SET cwd = NULL WHERE party = 'alpha'")

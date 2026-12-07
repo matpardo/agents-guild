@@ -48,6 +48,19 @@ def is_main_checkout(directory):
     return (Path(directory) / ".git").is_dir()
 
 
+def surviving_checkout(cwd):
+    for directory in Path(cwd).parents:
+        if is_main_checkout(directory):
+            return str(directory)
+    return None
+
+
+def launch_dir(cwd):
+    if cwd is None or os.path.isdir(cwd):
+        return cwd
+    return surviving_checkout(cwd) or cwd
+
+
 def origin_repo_slug(directory):
     code, out, _ = _git(directory, ["config", "--get", "remote.origin.url"])
     if code != 0:

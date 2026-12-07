@@ -6,6 +6,7 @@ from guild import (
     events,
     handoff_prune,
     identity,
+    localbase,
     names,
     notices,
     party_status,
@@ -212,9 +213,10 @@ def _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep):
     party, generation = binding["party"], binding["generation"]
     leader = _leader_row(ctx.conn, party, generation)
     command = resume.fresh_command(party, generation + 1, model, leader["permission_mode"], resume.RESUME_PROMPT)
-    blocker = _launch_blocker(tmux, leader["cwd"])
+    cwd = localbase.launch_dir(leader["cwd"])
+    blocker = _launch_blocker(tmux, cwd)
     if blocker is None:
-        window_id = _launch_next_generation(ctx, binding, command, leader["cwd"], tmux)
+        window_id = _launch_next_generation(ctx, binding, command, cwd, tmux)
         blocker = "tmux could not create the window" if window_id is None else None
     if blocker is not None:
         return _with_reminder("respawn failed: {}; old session kept\n{}".format(blocker, command)), None
