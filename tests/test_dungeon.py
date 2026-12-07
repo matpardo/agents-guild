@@ -238,6 +238,7 @@ class DungeonShowAndListTests(DungeonTestCase):
                 "goal: Ship the new flow",
                 "done when: All pieces merged",
                 "progress: none linked",
+                "verdict: run in parallel — at most one owner holds the open pieces",
             ],
         )
 
@@ -253,6 +254,7 @@ class DungeonShowAndListTests(DungeonTestCase):
             out.splitlines()[3:],
             [
                 "progress: 0/3 done, 1 doing, 2 todo, 4 no owner",
+                "verdict: run in parallel — at most one owner holds the open pieces",
                 "quest demo: doing, alpha, 0/1",
                 "epic demo-epic: todo, no owner, 0/3",
                 "item docs: todo — Write the docs",
@@ -269,6 +271,7 @@ class DungeonShowAndListTests(DungeonTestCase):
             out.splitlines()[3:],
             [
                 "progress: 0/2 done, 2 todo",
+                "verdict: run in parallel — at most one owner holds the open pieces",
                 "├── ○ quest demo: Demo [alpha] 0/1",
                 "│   ├── ○ task demo/T01: First [alpha]",
                 "│   └── ▶ pr acme/app#1: t [alpha] — review",

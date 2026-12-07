@@ -232,6 +232,12 @@ function renderDungeonLabel(node, onSelect) {
   if (node.loot.length > 0) {
     label.appendChild(classedText("span", "loot " + lootFraction(node.loot), "pill dungeon-loot"));
   }
+  if (node.after !== null) {
+    label.appendChild(classedText("span", "after " + node.after, "muted dungeon-after"));
+  }
+  if (node.next_step !== null) {
+    label.appendChild(classedText("span", "waits on " + node.next_step, "muted dungeon-waits"));
+  }
   return label;
 }
 
@@ -449,6 +455,14 @@ function renderDungeonLegend() {
   return legend;
 }
 
+function renderDungeonVerdict(verdict) {
+  var line = el("p");
+  line.className = "dungeon-verdict dungeon-verdict-" + verdict.mode;
+  line.appendChild(textEl("strong", verdict.mode === "raid" ? "Verdict: raid" : "Verdict: run in parallel"));
+  line.appendChild(document.createTextNode(" — " + verdict.reason));
+  return line;
+}
+
 function renderDungeon(dungeon, owners, knownRefs) {
   var article = el("article");
   article.className = "card dungeon";
@@ -456,6 +470,7 @@ function renderDungeon(dungeon, owners, knownRefs) {
   if (state.dungeonExpanded[dungeon.slug] === true) {
     article.appendChild(textEl("p", "goal: " + dungeon.goal));
     article.appendChild(textEl("p", "done when: " + dungeon.done_when));
+    article.appendChild(renderDungeonVerdict(dungeon.verdict));
     article.appendChild(renderDungeonFilters(owners));
     article.appendChild(renderDungeonLegend());
     article.appendChild(renderDungeonNodes(dungeon, dungeon.slug, dungeon.nodes, 0));

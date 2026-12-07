@@ -18,6 +18,7 @@ _TREE_KEYS = {
     "counts",
     "loot",
     "loot_counts",
+    "verdict",
     "nodes",
 }
 _NODE_KEYS = {
@@ -33,6 +34,7 @@ _NODE_KEYS = {
     "added_by",
     "added_at",
     "loot",
+    "after",
     "children",
 }
 _COUNT_KEYS = {"total", "done", "doing", "blocked", "waiting", "todo", "unknown", "no_owner"}
@@ -350,3 +352,50 @@ class CachedModelsTests(DungeonTreeTestCase):
         cached = dungeon_tree.cached_models(self.conn, ["acme"])
         self.assertEqual(cached["dungeons"], dungeon_tree.models(self.conn, ["acme"]))
         self.assertEqual(cached["suggestions"], dungeon_tree.suggestion_models(self.conn, ["acme"]))
+
+
+class TreeOrderAndVerdictTests(DungeonTreeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.cli(["party", "start", "beta"] + _PARTY_ARGS, "sess-2")
+        self.cli(["quest", "add", "other", "--title", "Other", "--no-epic"], "sess-2")
+        self.cli(["task", "add", "other/T01", "--title", "Other step", "--reason", "serves the goal"], "sess-2")
+
+    def verdict(self):
+        return self.tree()["verdict"]
+
+    def test_quest_after_another_piece_is_listed_after_it(self):
+        self.link("quest:other", "quest:demo")
+        self.sql('UPDATE quests SET "after" = ? WHERE slug = ?', ("demo", "other"))
+        nodes = self.tree()["nodes"]
+        self.assertEqual([(node["ref"], node["after"]) for node in nodes], [("demo", None), ("other", "demo")])
+
+    def test_single_owner_runs_in_parallel(self):
+        self.link("quest:demo", "item:docs")
+        self.assertEqual(self.verdict(), {"mode": "parallel", "reason": "at most one owner holds the open pieces"})
+
+    def test_owners_without_shared_order_or_files_run_in_parallel(self):
+        self.link("quest:demo", "quest:other")
+        self.assertEqual(self.verdict()["mode"], "parallel")
+
+    def test_order_between_owners_calls_for_a_raid(self):
+        self.link("quest:demo", "quest:other")
+        self.sql('UPDATE quests SET "after" = ? WHERE slug = ?', ("demo", "other"))
+        self.assertEqual(self.verdict(), {"mode": "raid", "reason": "quest other (beta) runs after quest demo (alpha)"})
+
+    def test_done_predecessor_is_no_reason_for_a_raid(self):
+        self.link("quest:demo", "quest:other")
+        self.sql('UPDATE quests SET "after" = ? WHERE slug = ?', ("demo", "other"))
+        self.sql("UPDATE quests SET state = 'done' WHERE slug = 'demo'", ())
+        self.assertEqual(self.verdict()["mode"], "parallel")
+
+    def test_shared_file_between_owners_calls_for_a_raid(self):
+        self.track_pr(1, "demo/T01")
+        self.write_gh_fixture("view_acme-app_2", OPEN_VIEW)
+        self.cli(["pr", "track", "acme/app#2", "--task", "other/T01", "--what", "x", "--waits", "review"], "sess-2")
+        for number in (1, 2):
+            self.sql("INSERT INTO pr_files (repo, number, path) VALUES ('acme/app', ?, 'api/schema.py')", (number,))
+        self.link("quest:demo", "pr:acme/app#2")
+        self.assertEqual(
+            self.verdict(), {"mode": "raid", "reason": "acme/app#2 and acme/app#1 both touch api/schema.py"}
+        )

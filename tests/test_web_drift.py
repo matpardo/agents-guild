@@ -2642,6 +2642,7 @@ def _dnode(kind, ref, state, owner, children, title=None, note=None):
         "added_by": None,
         "added_at": None,
         "loot": [],
+        "after": None,
         "children": children,
     }
 
@@ -2667,6 +2668,7 @@ _DUNGEON = {
     },
     "loot": [],
     "loot_counts": {},
+    "verdict": {"mode": "parallel", "reason": "no shared files"},
     "nodes": [
         _dnode(
             "quest",
@@ -2734,6 +2736,19 @@ class WebDungeonBehaviorTests(unittest.TestCase):
         tree = self._expanded_tree([])
         self.assertTrue(_find(tree, lambda n: n["className"] == "dungeon-legend muted"))
         self.assertTrue(_find(tree, lambda n: n["tag"] == "select"))
+
+    def test_expanded_card_shows_the_verdict(self):
+        self.assertIn("Verdict: run in parallel  — no shared files", self._text())
+        raid = dict(_DUNGEON, verdict={"mode": "raid", "reason": "quest b runs after quest a"})
+        tree = json.loads(_render_dungeons([raid], "tree", actions=[_EXPAND]))
+        lines = _find(tree, lambda n: n["className"] == "dungeon-verdict dungeon-verdict-raid")
+        self.assertEqual(len(lines), 1)
+
+    def test_row_shows_after_and_waits_on(self):
+        node = dict(_dnode("quest", "late", "todo", "beta", []), after="wave", next_step="ask #3 open")
+        text = _render_dungeons([dict(_DUNGEON, nodes=[node])], "text", actions=[_EXPAND])
+        self.assertIn("after wave", text)
+        self.assertIn("waits on ask #3 open", text)
 
     def test_expanding_twice_collapses_again(self):
         collapsed = {"click": "\u25be Payments revamp"}

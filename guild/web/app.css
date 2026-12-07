@@ -1623,6 +1623,16 @@ li.finding-guard {
   color: var(--warn);
 }
 
+.dungeon-verdict {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.dungeon-verdict-raid {
+  color: var(--warn);
+}
+
 .dungeon-legend {
   display: flex;
   flex-wrap: wrap;

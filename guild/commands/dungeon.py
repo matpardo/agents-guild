@@ -149,6 +149,8 @@ def _node_line(node):
     fraction = loot.fraction(node["loot"])
     if fraction is not None:
         line += ", loot " + fraction
+    if node["after"] is not None:
+        line += ", after " + node["after"]
     if node["asks"]:
         line += ", ask " + " ".join("#{}".format(ask_id) for ask_id in node["asks"])
     detail = node["next_step"] or node["note"]

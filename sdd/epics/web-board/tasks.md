@@ -3,7 +3,7 @@ epic: web-board
 type: tasks
 title: Web view of the guild board
 status: done
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Tasks: Web view of the guild board
@@ -501,3 +501,17 @@ updated: 2026-12-06
 - [x] Done adventurers whose pending starts with `none` fold into a closed `N with nothing pending` group.
 - [x] In today the merge queue sits after the pending sections; party and raid views keep it first.
 - [x] The menu starts with today, then dungeons.
+
+## T52 — Dungeon pieces in order with a parallel or raid verdict
+
+**Depends on:** T51
+**Status:** [x] done
+
+**What:** Decisión del dev, 2026-12-06: the dungeon view answers whether its open pieces can run in parallel or need coordination. Top-level pieces list in dependency order, each shows what it runs after and what it waits on, and a verdict line names the mode and its reason, in the web card and in the CLI show.
+
+**Acceptance:**
+- [x] A quest piece that runs after another quest piece is listed after it; every node carries `after`.
+- [x] The verdict is `raid` when an open quest of one owner runs after an open quest of another owner, or when open PRs of two owners touch the same file; otherwise `parallel`.
+- [x] With at most one owner over the open pieces the verdict is `parallel`.
+- [x] The CLI show prints `verdict: <mode> — <reason>` after the progress line and `after <quest>` on the piece.
+- [x] The expanded web card shows the verdict line and each row shows `after` and `waits on`.
