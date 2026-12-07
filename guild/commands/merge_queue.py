@@ -496,6 +496,15 @@ def board_scopes(conn, now, party_names):
     return scopes
 
 
+def fixes_main_scopes(conn):
+    fixes = [record for record in pr_records.open_pr_records(conn) if not record["party"] and record["fixes_main"]]
+    if not fixes:
+        return []
+    owners = {record["party"] for record in fixes}
+    scoped = merge_queue.scoped_queue(fixes, pr_records.load_pins(conn), main_status.red_rows(conn), owners)
+    return [("fixes-main", scoped)]
+
+
 def board_models(projects_dir, now, scopes):
     return [_scope_model(projects_dir, now, scope, scoped) for scope, scoped in scopes]
 
@@ -523,12 +532,17 @@ def _checks_text(entry):
     return ", ".join("{} {}".format(count, label) for label, count in counts if count)
 
 
+def _adventurer_label(conn, entry):
+    row = conn.execute("SELECT adventurer FROM prs WHERE repo = ? AND number = ?", (entry["repo"], entry["number"]))
+    return _owner_label(None, row.fetchone()["adventurer"])
+
+
 def _ready_item(conn, projects_dir, scope, entry, main_rows):
     return {
         "ref": entry["ref"],
         "title": _pr_title(conn, entry),
         "url": "https://github.com/{}/pull/{}".format(entry["repo"], entry["number"]),
-        "party": entry["party"],
+        "party": entry["party"] or _adventurer_label(conn, entry),
         "scope": scope,
         "scopes": [scope],
         "review_first": entry["action"] == merge_queue.REVIEW_ACTION,

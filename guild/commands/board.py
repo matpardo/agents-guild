@@ -744,9 +744,9 @@ def board_model(ctx):
     live_party_names = {row["name"] for row in party_rows}
     live_ids = session_info.live_session_ids(ctx.sessions_dir)
     scopes = merge_queue_commands.board_scopes(ctx.conn, ctx.now, live_party_names)
-    ready_for_you = merge_queue_commands.ready_for_you(ctx.conn, ctx.projects_dir, scopes) + [
-        _solo_ready_model(entry) for entry in solo_players.ready_to_merge(ctx.conn, projects_by_name)
-    ]
+    ready_for_you = merge_queue_commands.ready_for_you(
+        ctx.conn, ctx.projects_dir, scopes + merge_queue_commands.fixes_main_scopes(ctx.conn)
+    ) + [_solo_ready_model(entry) for entry in solo_players.ready_to_merge(ctx.conn, projects_by_name)]
     return {
         "generated_at": timeutil.to_iso(ctx.now),
         "asks": [_ask_model(ctx.conn, row) for row in ask_rows],

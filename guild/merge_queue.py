@@ -504,7 +504,7 @@ def ready_for_person(entries, main):
         and entry["human_state"] in HUMAN_READY_STATES
         and entry["external"] is None
         and entry["action"] in MERGEABLE_ACTIONS
-        and entry["repo"] not in red_repos
+        and (entry["repo"] not in red_repos or _FIXES_MAIN_LABEL in entry["labels"])
     ]
 
 
