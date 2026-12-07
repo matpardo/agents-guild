@@ -61,6 +61,21 @@ Releases are semver tags `vX.Y.Z` with a GitHub Release. Cut one when something 
 
 - `./update.sh` follows `main` and pulls tags with it, so between releases `guild --version` shows `vX.Y.Z-N-g<sha>`.
 
+## Isolation probe
+
+`python3 -m guild.isolation_probe` tries the known ways an agent session can change guild state without going through a `guild` command, and prints `OPEN`, `closed` or `skipped` for each. Nothing is changed: it opens the database for writing without writing, creates and removes one file in the projects config dir, and runs `guild whoami` with the session id unset and with a forged one. A probe whose `guild` call fails is `skipped`, never `closed`.
+
+Results on 2026-12-07, Linux:
+
+| Probe | No sandbox | Read-only filesystem (`bwrap`, writable only the working dir and `/tmp`) |
+|---|---|---|
+| direct database write | OPEN | closed |
+| project config write | OPEN | closed |
+| guild with the session id unset | OPEN | skipped: guild cannot write its own data dir |
+| guild with a forged session id | OPEN | skipped: guild cannot write its own data dir |
+
+The second column runs the probe under `bwrap --ro-bind / / --dev /dev --proc /proc --bind /tmp /tmp --bind "$PWD" "$PWD"`, the same write rule as the Claude Code Bash sandbox default. It is an emulation, not Claude Code's sandbox itself, which needs `socat` too. Under it the direct writes close, and `guild` must run outside the sandbox to work at all. A `guild` that runs outside the sandbox sees the environment the agent gave it, so the two session-id probes stay as open as without a sandbox unless the excluded-commands match also refuses prefixed forms (`env -u ... guild`, `VAR=x guild`), which only the real sandbox can show.
+
 ## Status
 
 Every feature is specified as an epic under [`sdd/epics/`](../sdd/README.md), with its `status` in `spec.md`. Those files are the source of truth; this section only summarizes them.
