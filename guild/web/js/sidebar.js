@@ -220,17 +220,7 @@ function sidebarSoloMenu(model, currentHash) {
   return sidebarItem(details);
 }
 
-export function renderSidebar(model, currentHash) {
-  var nav = document.getElementById("sidebar");
-  clear(nav);
-  var top = el("ul");
-  var needs = sidebarItem(sidebarLink("needs-you", "needs you", currentHash));
-  needs.appendChild(sidebarNeedsCounts(model));
-  top.appendChild(needs);
-  top.appendChild(sidebarItem(sidebarLink("adventurers", "adventurers (" + model.adventurers + ")", currentHash)));
-  top.appendChild(sidebarSoloMenu(model, currentHash));
-  top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
-  top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
+function sidebarDungeons(model, currentHash) {
   var dungeons = sidebarItem(sidebarLink("dungeons", "dungeons (" + model.dungeons + ")", currentHash));
   if (model.dungeonsNeedingAttention > 0) {
     var attention = el("div");
@@ -240,7 +230,21 @@ export function renderSidebar(model, currentHash) {
     );
     dungeons.appendChild(attention);
   }
-  top.appendChild(dungeons);
+  return dungeons;
+}
+
+export function renderSidebar(model, currentHash) {
+  var nav = document.getElementById("sidebar");
+  clear(nav);
+  var top = el("ul");
+  var needs = sidebarItem(sidebarLink("today", "today", currentHash));
+  needs.appendChild(sidebarNeedsCounts(model));
+  top.appendChild(needs);
+  top.appendChild(sidebarDungeons(model, currentHash));
+  top.appendChild(sidebarItem(sidebarLink("adventurers", "adventurers (" + model.adventurers + ")", currentHash)));
+  top.appendChild(sidebarSoloMenu(model, currentHash));
+  top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
+  top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("activity", "activity", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
   if (model.starred.length > 0) {

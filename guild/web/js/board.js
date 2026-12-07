@@ -5,13 +5,13 @@ import { apiGet } from "./api.js";
 import { fetchAnsweredAsks, renderAsks } from "./asks.js";
 import { renderNotices, renderRaids } from "./notices.js";
 import { renderIdeas } from "./ideas.js";
-import { renderAdventurers, renderHealthJobs, renderSoloPlayers } from "./people.js";
+import { renderAdventurers, renderDoneAdventurers, renderHealthJobs, renderSoloPlayers } from "./people.js";
 import { renderDrift, renderMemory } from "./work.js";
 import { renderQuestBoard } from "./quest_board.js";
 import { dungeonKnownRefs, renderDungeons } from "./dungeons.js";
 import { renderMergeQueues, renderReadyForReview, renderReadyForYou } from "./queues.js";
 import { renderActivityChart, renderDailyTasks, renderGuildTasks, renderProgress } from "./activity.js";
-import { renderParties } from "./parties.js";
+import { renderParties, renderReviveStarred } from "./parties.js";
 import { applyPartyFilter, applyRaidFilter, rememberFocus, restoreFocus } from "./filters.js";
 import { renderRealm } from "./realm.js";
 import { renderProjects } from "./projects.js";
@@ -82,7 +82,7 @@ function render(data, onlyIfChanged) {
       filtered.blocked,
       filtered.parties,
       filtered.solo_pending,
-      view.kind === "needs-you" && filtered.ready_for_you.length === 0 && filtered.ready_for_review.length === 0,
+      view.kind === "today" && filtered.ready_for_you.length === 0 && filtered.ready_for_review.length === 0,
     ],
     renderAsks,
     onlyIfChanged
@@ -102,6 +102,8 @@ function render(data, onlyIfChanged) {
     onlyIfChanged
   );
   renderSection("adventurers", [filtered.adventurers], renderAdventurers, onlyIfChanged);
+  renderSection("done-adventurers", [filtered.adventurers], renderDoneAdventurers, onlyIfChanged);
+  renderSection("revive-starred", [filtered.parties], renderReviveStarred, onlyIfChanged);
   renderSection("health-jobs", [filtered.health_jobs], renderHealthJobs, onlyIfChanged);
   renderSection(
     "solo-players",

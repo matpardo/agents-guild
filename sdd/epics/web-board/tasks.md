@@ -3,7 +3,7 @@ epic: web-board
 type: tasks
 title: Web view of the guild board
 status: done
-updated: 2026-11-11
+updated: 2026-12-06
 ---
 
 # Tasks: Web view of the guild board
@@ -486,3 +486,18 @@ updated: 2026-11-11
 - [x] No feature module imports `board.js`; `refreshBoard` throws when no refresh function was set.
 - [x] `resources.js` and `actions.js` do not import each other.
 - [x] The import graph of `app.js`, `history.js` and `progress.js` has no cycle.
+
+## T51 — Today view as the board home
+
+**Depends on:** T50
+**Status:** [x] done
+
+**What:** Decisión del dev, 2026-12-06: the board opens on the daily flow. `#today` replaces `#needs-you` as the default view: starred parties to revive, open asks, done adventurers, ready PRs, then the merge queue. The menu puts dungeons right after today.
+
+**Acceptance:**
+- [x] An empty, unknown or `#needs-you` hash opens today, which shows revive starred, asks, done adventurers, ready for you, ready for review, merge queue and answered asks.
+- [x] `revive starred (N)` lists only starred parties with no live leader, each with a one-click `Revive`.
+- [x] `done adventurers (N)` lists only done adventurers, each with a one-click `Dismiss`.
+- [x] Done adventurers whose pending starts with `none` fold into a closed `N with nothing pending` group.
+- [x] In today the merge queue sits after the pending sections; party and raid views keep it first.
+- [x] The menu starts with today, then dungeons.

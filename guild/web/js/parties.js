@@ -65,6 +65,29 @@ function renderPartyHandoffStatus(party) {
   return classedText("span", state.partyHandoffStatuses[party.name] || "", "ask-status");
 }
 
+export function renderReviveStarred(parties) {
+  var section = document.getElementById("revive-starred");
+  clear(section);
+  var stopped = parties.filter(function (party) {
+    return party.starred && party.revivable;
+  });
+  if (stopped.length === 0) {
+    return;
+  }
+  section.appendChild(textEl("h2", "revive starred (" + stopped.length + ")"));
+  appendAll(
+    section,
+    stopped.map(function (party) {
+      var article = el("article");
+      article.className = "card revive-starred";
+      article.appendChild(textEl("h3", party.name + " · g" + party.generation));
+      article.appendChild(renderStatusBadge(party.status));
+      article.appendChild(renderPartyReviveControls(party));
+      return article;
+    })
+  );
+}
+
 function renderPartyReviveControls(party) {
   var controls = el("span");
   controls.className = "pr-block-controls";

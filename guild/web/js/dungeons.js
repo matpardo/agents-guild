@@ -134,8 +134,8 @@ function renderDungeonProgress(progress) {
 
 function renderDungeonAskLink(id) {
   var anchor = textEl("a", "#" + id);
-  anchor.href = "#needs-you";
-  anchor.title = "open ask #" + id + " in needs you";
+  anchor.href = "#today";
+  anchor.title = "open ask #" + id + " in today";
   return anchor;
 }
 
