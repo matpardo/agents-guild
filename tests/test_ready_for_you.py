@@ -80,6 +80,34 @@ class ModelTests(ReadyForYouTestCase):
             ],
         )
 
+    def update_prs(self, assignments):
+        conn = db.connect(paths.db_path())
+        with db.writing(conn):
+            conn.execute("UPDATE prs SET " + assignments)
+        conn.close()
+
+    def test_fix_for_a_red_main_stays_listed(self):
+        self.track_ready("sess-1", 1, "qa/T01")
+        self.track_ready("sess-1", 2, "qa/T02")
+        self.run_cli(["pr", "set", "acme/app#1", "--fixes-main"], "sess-1", self.repo_dir)
+        self.sync_gh("sess-1")
+        self.run_cli(["main", "red", "acme/app", "--reason", "ci down"], None, self.repo_dir)
+        self.assertEqual(self.web_refs(), ["acme/app#1"])
+
+    def test_adventurer_fix_for_a_red_main_is_listed(self):
+        self.track_ready("sess-1", 1, "qa/T01")
+        self.track_ready("sess-1", 2, "qa/T02")
+        self.sync_gh("sess-1")
+        self.update_prs("party = '', adventurer = 7, task_quest = NULL, task_tid = NULL")
+        self.update_prs("fixes_main = 1 WHERE number = 1")
+        self.run_cli(["main", "red", "acme/app", "--reason", "ci down"], None, self.repo_dir)
+        items = self.model()["ready_for_you"]
+        self.assertEqual(
+            [(item["ref"], item["scope"], item["party"]) for item in items],
+            [("acme/app#1", "fixes-main", "adventurer 7")],
+        )
+        self.assertIn("· adventurer 7", self.section([]))
+
     def test_pr_in_two_raids_appears_once(self):
         self.track_ready("sess-1", 1, "qa/T01")
         self.sync_gh("sess-1")

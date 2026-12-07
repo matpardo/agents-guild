@@ -3,7 +3,7 @@ epic: solo-players
 type: tasks
 title: Built-in per-repo solo players
 status: done
-updated: 2026-11-11
+updated: 2026-12-07
 ---
 
 # Tasks: Built-in per-repo solo players
@@ -338,3 +338,14 @@ updated: 2026-11-11
 **Status:** [x] done
 
 **What:** A failing `Dependabot` check run on the base head commit is Dependabot's own update job, not CI: `guild sync --source gh` ignores it when deciding whether main is red, as it already does for Dependabot workflow runs.
+
+## T29 — Fixes for a red main are ready for the dev
+
+**Depends on:** —
+**Status:** [x] done
+
+**What:** A Ready PR that repairs a red main never reached the "ready for you" list: the list dropped every PR of a red repo, and the cleric's PRs belong to no party scope. A PR flagged `--fixes-main` now stays listed while its main is red, and the `--fixes-main` PRs of adventurers and solo players join the list after the party scopes.
+
+**Acceptance:**
+- [x] A party's ready `--fixes-main` PR is listed while its repo's main is red; its other PRs are not.
+- [x] An adventurer's ready `--fixes-main` PR is listed with scope `fixes-main` and owner `adventurer <id>`, in the CLI and the web model.

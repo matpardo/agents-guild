@@ -541,7 +541,8 @@ def _solo_ready_items(ctx, party_filter, raid_filter):
 
 def _live_scopes(ctx):
     party_rows = ctx.conn.execute("SELECT name FROM parties WHERE state != 'closed'").fetchall()
-    return merge_queue_commands.board_scopes(ctx.conn, ctx.now, {row["name"] for row in party_rows})
+    scopes = merge_queue_commands.board_scopes(ctx.conn, ctx.now, {row["name"] for row in party_rows})
+    return scopes + merge_queue_commands.fixes_main_scopes(ctx.conn)
 
 
 def _ready_for_you_refs(ctx):
