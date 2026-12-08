@@ -171,6 +171,7 @@ _BOARD = {
             "waits": [],
             "ideas": [],
             "followups": [],
+            "outputs": {"dir": "/out/acme/" + name, "files": []},
             "daily_tasks": [],
             "blocked_groups": [],
         }
@@ -1084,6 +1085,7 @@ def _adventurer(**overrides):
         "stopped_without_report": True,
         "prs": [],
         "ideas": [],
+        "outputs": {"dir": "/out/acme/adventurer-1", "files": []},
         "reason": None,
         "dates": "created 2026-10-24 10:00",
     }
@@ -1116,6 +1118,13 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
     def test_adventurer_card_lists_its_ideas(self):
         out = self._text([_adventurer(ideas=[{"id": 1, "title": "Dark mode"}])])
         self.assertIn("ideas: #1 Dark mode", out)
+
+    def test_adventurer_card_lists_its_outputs_only_when_present(self):
+        files = [{"name": "brief.md", "size": 3}]
+        out = self._text([_adventurer(outputs={"dir": "/out/acme/adventurer-1", "files": files})])
+        for expected in ("outputs (1)", "/out/acme/adventurer-1", "brief.md"):
+            self.assertIn(expected, out)
+        self.assertNotIn("outputs (", self._text([_adventurer()]))
 
     def test_reason_and_start_time_show_only_when_present(self):
         out = self._text([_adventurer(reason="one PR job")])
@@ -2261,6 +2270,14 @@ class WebQuestBoardBehaviorTests(unittest.TestCase):
         self.assertIn("left by alpha", self._text(_QUEST_BOARD))
         unknown = dict(_QUEST_BOARD, open_quests=[dict(_QUEST_BOARD["open_quests"][0], left_by=None)])
         self.assertNotIn("left by", self._text(unknown))
+
+    def test_party_lists_its_outputs_only_when_present(self):
+        files = [{"name": "notes/plan.md", "size": 3}]
+        party = dict(_BOARD["parties"][0], outputs={"dir": "/out/acme/a", "files": files})
+        out = _render(dict(_BOARD, parties=[party]), "all", "all", "parties", "text")
+        for expected in ("outputs (1)", "/out/acme/a", "notes/plan.md"):
+            self.assertIn(expected, out)
+        self.assertNotIn("outputs (", _render(_BOARD, "all", "all", "parties", "text"))
 
     def test_party_lists_the_quests_it_left(self):
         followup = {"slug": "later", "title": "Later work", "state": "no party yet"}

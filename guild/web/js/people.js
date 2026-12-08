@@ -59,6 +59,25 @@ function adventurerStateClass(adventurer) {
   return adventurer.state === "done" ? " is-ready" : "";
 }
 
+export function renderOutputs(outputs) {
+  if (outputs.files.length === 0) {
+    return null;
+  }
+  var details = el("details");
+  details.className = "outputs";
+  details.appendChild(textEl("summary", "outputs (" + outputs.files.length + ")"));
+  details.appendChild(classedText("p", outputs.dir, "muted outputs-dir"));
+  var list = el("ul");
+  appendAll(
+    list,
+    outputs.files.map(function (file) {
+      return textEl("li", file.name);
+    })
+  );
+  details.appendChild(list);
+  return details;
+}
+
 function renderAdventurer(adventurer) {
   var article = el("article");
   article.className = "card adventurer" + adventurerStateClass(adventurer);
@@ -85,6 +104,10 @@ function renderAdventurer(adventurer) {
   var prs = renderPrList(adventurer.prs);
   if (prs) {
     article.appendChild(prs);
+  }
+  var outputs = renderOutputs(adventurer.outputs);
+  if (outputs) {
+    article.appendChild(outputs);
   }
   return article;
 }

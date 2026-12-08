@@ -9,6 +9,7 @@ from guild import (
     localbase,
     names,
     notices,
+    outputs,
     party_status,
     paths,
     pii,
@@ -276,7 +277,7 @@ def run(ctx, in_flight, learned, parked, model, respawn, close, tmux, tmux_pane,
 
 
 def _dry_run_text(ctx):
-    prune_plan = handoff_prune.plan(ctx, paths.handoffs_dir(), ctx.state_dir)
+    prune_plan = handoff_prune.plan(ctx, paths.handoffs_dir(), ctx.state_dir, outputs.base_dir())
     return "\n".join(handoff_prune.report_lines(prune_plan, True))
 
 
@@ -284,7 +285,7 @@ def _real_run_text(ctx):
     with handoff_prune.lock(ctx) as acquired:
         if not acquired:
             return "prune already running"
-        prune_plan = handoff_prune.plan(ctx, paths.handoffs_dir(), ctx.state_dir)
+        prune_plan = handoff_prune.plan(ctx, paths.handoffs_dir(), ctx.state_dir, outputs.base_dir())
         result = handoff_prune.apply(ctx, prune_plan.actions)
     lines = handoff_prune.report_lines(prune_plan, False)
     lines.extend("skip {}: {}".format(action.label, action.reason) for action in result.skipped)

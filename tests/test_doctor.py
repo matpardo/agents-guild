@@ -219,7 +219,7 @@ class DoctorTests(GuildTestCase):
         self.register_project("acme", ["acme/app"])
         out = self._doctor_out_for_clean_setup()
         self.assertIn(
-            "warn    project acme has no handoff_retention_days: closed-party handoffs are never deleted"
+            "warn    project acme has no handoff_retention_days: closed-party handoffs and output folders are never deleted"
             " (set it, e.g. 30)",
             out,
         )

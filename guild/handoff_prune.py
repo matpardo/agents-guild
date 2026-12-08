@@ -1,9 +1,10 @@
 import re
+import shutil
 import stat
 from datetime import timedelta
 from pathlib import Path
 
-from guild import config, db, events, locking, names, session_info, timeutil
+from guild import config, db, events, locking, names, outputs, session_info, timeutil
 from guild.errors import GuildError
 
 _NO_RETENTION_REASON = "no handoff_retention_days configured"
@@ -182,10 +183,56 @@ def _marker_actions(ctx, state_dir):
     return [action for action in actions if action is not None], False
 
 
-def plan(ctx, handoffs_dir, state_dir):
+def _finished_owner(conn, owner):
+    adventurer = outputs.adventurer_id(owner)
+    if adventurer is not None:
+        row = conn.execute("SELECT state, done_at, project FROM adventurers WHERE id = ?", (adventurer,)).fetchone()
+        if row is None or row["state"] != "dismissed" or row["done_at"] is None:
+            return None
+        return "dismissed adventurer", timeutil.from_iso(row["done_at"]), row["project"]
+    row = conn.execute("SELECT state, project FROM parties WHERE name = ?", (owner,)).fetchone()
+    if row is None or row["state"] != "closed":
+        return None
+    closed_at = _closed_at(conn, owner)
+    if closed_at is None:
+        return None
+    return "closed party", closed_at, row["project"]
+
+
+def _outputs_reason(ctx, owner):
+    finished = _finished_owner(ctx.conn, owner)
+    if finished is None:
+        return None
+    label, finished_at, project = finished
+    days = _retention_days(ctx, project)
+    if days is None or ctx.now < finished_at + timedelta(days=days):
+        return None
+    return "{}, retention {}d expired".format(label, days)
+
+
+def _outputs_actions(ctx, outputs_base):
+    actions = []
+    for project, owner, path in outputs.owner_dirs(outputs_base):
+        try:
+            reason = _outputs_reason(ctx, owner)
+        except (ValueError, TypeError):
+            actions.append(Action("outputs", "skip", str(path), path, "unreadable finish timestamp", None, None))
+            continue
+        if reason is None:
+            continue
+        label = "{}/{}".format(project, owner)
+        if path.is_symlink():
+            actions.append(Action("outputs", "skip", str(path), path, "symlink", None, None))
+            continue
+        actions.append(Action("outputs", "delete", label, path, reason, None, None))
+    return actions
+
+
+def plan(ctx, handoffs_dir, state_dir, outputs_base):
     handoff_actions, kept_without_retention = _handoff_actions(ctx, handoffs_dir)
     marker_actions, markers_skipped = _marker_actions(ctx, state_dir)
-    return Plan(handoff_actions + marker_actions, kept_without_retention, markers_skipped)
+    outputs_actions = _outputs_actions(ctx, outputs_base)
+    return Plan(handoff_actions + marker_actions + outputs_actions, kept_without_retention, markers_skipped)
 
 
 def _record_pruned(ctx, action):
@@ -205,6 +252,9 @@ def _record_pruned(ctx, action):
 
 
 def _apply_one(ctx, action):
+    if action.kind == "outputs":
+        shutil.rmtree(action.path)
+        return
     action.path.unlink(missing_ok=True)
     if action.kind == "handoff":
         _record_pruned(ctx, action)
@@ -229,11 +279,11 @@ def lock(ctx):
     return locking.try_lock(ctx.state_dir / "handoff-prune", "prune.lock")
 
 
-def prune(ctx, handoffs_dir):
+def prune(ctx, handoffs_dir, outputs_base):
     with lock(ctx) as acquired:
         if not acquired:
             return None
-        return apply(ctx, plan(ctx, handoffs_dir, ctx.state_dir).actions).deleted
+        return apply(ctx, plan(ctx, handoffs_dir, ctx.state_dir, outputs_base).actions).deleted
 
 
 def _count_of(actions, kind):
@@ -243,7 +293,9 @@ def _count_of(actions, kind):
 def report_lines(prune_plan, dry_run):
     actions = prune_plan.actions
     title = "handoff prune (dry-run)" if dry_run else "handoff prune"
-    lines = ["{}: {} handoffs, {} markers".format(title, _count_of(actions, "handoff"), _count_of(actions, "marker"))]
+    header = "{}: {} handoffs, {} markers".format(title, _count_of(actions, "handoff"), _count_of(actions, "marker"))
+    folders = _count_of(actions, "outputs")
+    lines = [header + (", {} output folders".format(folders) if folders else "")]
     delete_verb = "would delete" if dry_run else "delete"
     for action in actions:
         if action.is_delete():

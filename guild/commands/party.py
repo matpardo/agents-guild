@@ -9,6 +9,7 @@ from guild import (
     handoff_prune,
     identity,
     names,
+    outputs,
     party_status,
     paths,
     pii,
@@ -290,7 +291,7 @@ def _quests_unfinished_work(ctx, party):
 
 def _prune_lines(ctx):
     try:
-        deleted = handoff_prune.prune(ctx, paths.handoffs_dir())
+        deleted = handoff_prune.prune(ctx, paths.handoffs_dir(), outputs.base_dir())
     except (GuildError, OSError, sqlite3.Error) as error:
         return ["handoff prune failed: {}".format(error)]
     if not deleted:

@@ -347,6 +347,20 @@ updated: 2026-12-08
 - [x] A respawn whose recorded cwd is a removed worktree launches the next generation from the nearest main checkout above it.
 - [x] With no main checkout above it the respawn still fails with `cwd missing` and keeps the old session.
 
+## T29 — One folder per owner for the files sessions make
+
+**Depends on:** T28
+**Status:** [x] done
+
+**What:** Sessions wrote files meant for the human wherever they chose, several on the Desktop, and nothing listed or removed them. Decisión del dev, 2026-12-08: they live in `~/guild-outputs/<project>/<owner>/` (global key `outputs_dir`), and they go with the handoff retention.
+
+**Acceptance:**
+- [x] `guild outputs path` creates and prints the folder of the bound party or adventurer; an unbound session is refused.
+- [x] `guild outputs` lists owner folders and their files; symlinks are not listed.
+- [x] The board model, `guild board` and the web party and adventurer cards show the files.
+- [x] `guild handoff prune` deletes the folder of a closed party or a dismissed adventurer once `handoff_retention_days` has passed; without the key, and for symlinks, it keeps it.
+- [x] The agent rules send human-facing files there and temporary files to the scratchpad.
+
 ## T30 — Doctor warns when a project never prunes closed handoffs
 
 **Depends on:** T28

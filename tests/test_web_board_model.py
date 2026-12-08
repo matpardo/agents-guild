@@ -313,6 +313,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "claims",
                 "ideas",
                 "followups",
+                "outputs",
                 "remaining",
                 "drift",
                 "waits",

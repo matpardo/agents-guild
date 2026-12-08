@@ -33,6 +33,9 @@ The words guild uses, how it knows who is acting, and how work is planned before
   least one active (non-expired) member; join/leave with `guild raid
   join|leave`, post to it with `guild notice create ... --to raid:<name>`.
 - **brief** — what a fresh session reads: handoff, task, PR and asks.
+- **outputs** — the files a session makes for the human, kept in one folder
+  per party or adventurer (`guild outputs path`) and cleaned with the handoff
+  retention.
 
 ## Identity
 

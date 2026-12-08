@@ -1,5 +1,6 @@
 import fnmatch
 import json
+import os
 from pathlib import Path
 
 from guild import names, solo_players, timeutil
@@ -389,6 +390,13 @@ def _validate_resource_retention_config(data):
         )
 
 
+def _validate_outputs_dir(value):
+    if not isinstance(value, str) or not value.strip():
+        raise GuildError("global config 'outputs_dir' must be a non-empty string", 1)
+    if not os.path.isabs(os.path.expanduser(value)):
+        raise GuildError("global config 'outputs_dir' must be an absolute path or start with ~", 1)
+
+
 def _validate_global_name(name):
     if not isinstance(name, str):
         raise GuildError("global config 'name' must be a string", 1)
@@ -410,6 +418,8 @@ def load_global(config_file):
     _validate_resource_retention_config(data)
     if "name" in data:
         _validate_global_name(data["name"])
+    if "outputs_dir" in data:
+        _validate_outputs_dir(data["outputs_dir"])
     return data
 
 

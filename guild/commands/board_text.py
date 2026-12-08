@@ -7,6 +7,7 @@ from guild import (
     identity,
     localbase,
     notices,
+    outputs,
     party_progress,
     party_status,
     party_waits,
@@ -388,6 +389,7 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
         lines.append(
             painter.paint("  ideas: #{} {}".format(idea["id"], sanitize.strip_control_sequences(idea["title"])), "dim")
         )
+    lines.extend(_outputs_lines(painter, board.outputs_model(party_row["project"], party_row["name"]), "  "))
     for followup in board.followup_models(ctx.conn, party_row["name"]):
         lines.append(
             painter.paint("  left: {} — {} ({})".format(followup["slug"], followup["title"], followup["state"]), "dim")
@@ -462,6 +464,8 @@ def _adventurer_lines(ctx, repo_clones, painter):
             )
         for pr_row in board.adventurer_pr_rows(ctx.conn, row["id"]):
             lines.extend(_pr_lines(ctx, repo_clones, painter, pr_row, "    "))
+        adventurer_outputs = board.outputs_model(row["project"], outputs.adventurer_owner(row["id"]))
+        lines.extend(_outputs_lines(painter, adventurer_outputs, "    "))
     lines.append("")
     return lines
 
@@ -543,6 +547,12 @@ def _raid_next_to_merge_lines(ctx, painter, party_names):
     if not lines:
         return []
     return lines + [""]
+
+
+def _outputs_lines(painter, model, indent):
+    if not model["files"]:
+        return []
+    return [painter.paint("{}outputs: {} file(s) in {}".format(indent, len(model["files"]), model["dir"]), "dim")]
 
 
 def _ready_item_lines(painter, item):

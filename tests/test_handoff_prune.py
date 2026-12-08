@@ -5,7 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
-from guild import db, handoff_prune, locking, paths, timeutil
+from guild import db, handoff_prune, locking, outputs, paths, timeutil
 from guild.cli import _build_context
 from tests.testutil import GuildTestCase
 
@@ -39,7 +39,7 @@ class PruneFixture(GuildTestCase):
         ctx = self._ctx()
         if now is not None:
             ctx.now = now
-        return ctx, handoff_prune.plan(ctx, self.handoffs, ctx.state_dir)
+        return ctx, handoff_prune.plan(ctx, self.handoffs, ctx.state_dir, outputs.base_dir())
 
     def _sql(self, statement, params):
         conn = sqlite3.connect(str(paths.db_path()))
@@ -289,5 +289,5 @@ class HandoffPruneRobustnessTests(PruneFixture):
         ctx = self._ctx()
         with locking.try_lock(ctx.state_dir / "handoff-prune", "prune.lock") as acquired:
             self.assertTrue(acquired)
-            self.assertIsNone(handoff_prune.prune(ctx, self.handoffs))
-        self.assertEqual(handoff_prune.prune(ctx, self.handoffs), 2)
+            self.assertIsNone(handoff_prune.prune(ctx, self.handoffs, outputs.base_dir()))
+        self.assertEqual(handoff_prune.prune(ctx, self.handoffs, outputs.base_dir()), 2)
