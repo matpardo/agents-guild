@@ -6,7 +6,12 @@ import { renderRowMenu } from "./menus.js";
 import { postPartyHandoffAction, postPartyParkAction, postPartyStarAction, postReviveEntry, submitPartyGoal, submitPartyPark } from "./actions.js";
 import { renderStatusBadge, renderStatusDetail } from "./notices.js";
 import { ideaSummary } from "./ideas.js";
-import { STALE_GENERATION_TEXT, STOPPED_WITHOUT_REPORT_TEXT } from "./people.js";
+import {
+  STALE_GENERATION_TEXT,
+  STOPPED_WITHOUT_REPORT_TEXT,
+  renderAdventurerDismiss,
+  renderAdventurerRevive,
+} from "./people.js";
 import { renderPrList } from "./prs.js";
 import { renderPartyDrift, renderQuest } from "./work.js";
 import { refreshBoard } from "./refresh.js";
@@ -86,6 +91,47 @@ export function renderReviveStarred(parties) {
       return article;
     })
   );
+}
+
+function renderStoppedParty(party) {
+  var row = el("div");
+  row.className = "stopped-session";
+  row.appendChild(textEl("strong", party.name + " · g" + party.generation));
+  if (party.dates !== null) {
+    row.appendChild(classedText("span", datesAge(party.dates), "muted"));
+  }
+  row.appendChild(renderPartyReviveControls(party));
+  return row;
+}
+
+function renderStoppedAdventurer(adventurer) {
+  var row = el("div");
+  row.className = "stopped-session";
+  row.appendChild(textEl("strong", "adventurer " + adventurer.id + " " + adventurer.job));
+  row.appendChild(classedText("span", datesAge(adventurer.dates), "muted"));
+  if (adventurer.revivable) {
+    row.appendChild(renderAdventurerRevive(adventurer));
+  }
+  row.appendChild(renderAdventurerDismiss(adventurer));
+  return row;
+}
+
+export function renderStoppedSessions(parties, adventurers) {
+  var section = document.getElementById("stopped-sessions");
+  clear(section);
+  var stoppedParties = parties.filter(function (party) {
+    return party.stopped_without_report && !party.starred;
+  });
+  var stoppedAdventurers = adventurers.filter(function (adventurer) {
+    return adventurer.stopped_without_report;
+  });
+  var total = stoppedParties.length + stoppedAdventurers.length;
+  if (total === 0) {
+    return;
+  }
+  section.appendChild(textEl("h2", "stopped without report (" + total + ")"));
+  appendAll(section, stoppedParties.map(renderStoppedParty));
+  appendAll(section, stoppedAdventurers.map(renderStoppedAdventurer));
 }
 
 function renderPartyReviveControls(party) {

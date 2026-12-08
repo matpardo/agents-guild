@@ -411,6 +411,27 @@ STOPPED_WITHOUT_REPORT = "stopped without report"
 STALE_GENERATION_ACTIVE = "stale generation active: an older session of this party is still running"
 
 
+def _stopped_lines(ctx, painter, party_rows):
+    parties = [row for row in party_rows if board.party_stopped_without_report(ctx, row)]
+    live_ids = session_info.live_session_ids(ctx.sessions_dir)
+    adventurers = [row for row in board.adventurer_rows(ctx.conn) if session_info.adventurer_stopped(row, live_ids)]
+    if not parties and not adventurers:
+        return []
+    lines = [painter.paint("STOPPED WITHOUT REPORT · {}".format(len(parties) + len(adventurers)), "bold")]
+    for row in parties:
+        lines.extend(painter.wrap("party {} · guild revive --party {}".format(row["name"], row["name"]), "  "))
+    for row in adventurers:
+        actions = "guild adventurer dismiss {}".format(row["id"])
+        if session_info.adventurer_revivable(row, live_ids):
+            actions = "guild revive --adventurer {}, or {}".format(row["id"], actions)
+        label = "adventurer {} {}".format(row["id"], sanitize.strip_control_sequences(row["job"]))
+        lines.extend(
+            painter.wrap("{} · {} · {}".format(label, timeutil.dates_label(row["started_at"], None), actions), "  ")
+        )
+    lines.append("")
+    return lines
+
+
 def _adventurer_lines(ctx, repo_clones, painter):
     rows = board.adventurer_rows(ctx.conn)
     if not rows:
@@ -618,6 +639,8 @@ def render_board(ctx, party_filter, raid_filter, color, width):
     else:
         lines.extend(board_activity.guild_activity_lines(ctx, painter))
     lines.extend(board_asks.render_asks(ctx, party_names, color, width, False))
+    if party_filter is None and raid_filter is None:
+        lines.extend(_stopped_lines(ctx, painter, party_rows))
     lines.extend(_ready_for_you_lines(ctx, painter, party_filter, raid_filter))
     lines.extend(_ready_for_review_lines(ctx, painter, party_filter, raid_filter, party_names))
     lines.extend(_notices_section(ctx, painter, notice_rows))

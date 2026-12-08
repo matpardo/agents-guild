@@ -133,7 +133,7 @@ class CliSectionTests(ReadyForYouTestCase):
         self.track_two_parties()
         out = self.board([])
         self.assertLess(out.index("NEEDS YOU"), out.index("READY FOR YOU"))
-        self.assertLess(out.index("READY FOR YOU"), out.index("alpha"))
+        self.assertLess(out.index("READY FOR YOU"), out.rindex("alpha"))
 
     def test_lists_prs_in_queue_order(self):
         self.track_two_parties()

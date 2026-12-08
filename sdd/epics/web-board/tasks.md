@@ -3,7 +3,7 @@ epic: web-board
 type: tasks
 title: Web view of the guild board
 status: done
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Tasks: Web view of the guild board
@@ -515,3 +515,15 @@ updated: 2026-12-07
 - [x] With at most one owner over the open pieces the verdict is `parallel`.
 - [x] The CLI show prints `verdict: <mode> — <reason>` after the progress line and `after <quest>` on the piece.
 - [x] The expanded web card shows the verdict line and each row shows `after` and `waits on`.
+
+## T53 — Stopped sessions in the today view
+
+**Depends on:** T51
+**Status:** [x] done
+
+**What:** A session that stopped without a report was only flagged on its own card, so an adventurer sat stalled for a month unnoticed. Decisión del dev, 2026-12-08: the daily views list them with their actions.
+
+**Acceptance:**
+- [x] Today shows `stopped without report (N)` after revive starred: unstarred stopped parties with `Revive`, stopped adventurers with `Revive` when revivable and `Dismiss`.
+- [x] The section is hidden when nothing is stopped and in every other view.
+- [x] `guild board` prints `STOPPED WITHOUT REPORT · N` after `NEEDS YOU` with the revive and dismiss commands.

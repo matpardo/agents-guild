@@ -1,7 +1,7 @@
 
 
 var VIEW_SECTIONS = {
-  today: ["revive-starred", "asks", "done-adventurers", "ready-for-you", "ready-for-review", "merge-queues", "answered-asks"],
+  today: ["revive-starred", "stopped-sessions", "asks", "done-adventurers", "ready-for-you", "ready-for-review", "merge-queues", "answered-asks"],
   activity: ["guild-tasks", "activity-chart"],
   party: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],
   raid: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],
@@ -13,7 +13,7 @@ var VIEW_SECTIONS = {
   overview: ["notices", "raids", "drift", "projects", "realm"],
 };
 var ALL_SECTION_IDS = [
-  "revive-starred", "done-adventurers", "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
+  "revive-starred", "stopped-sessions", "done-adventurers", "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
   "memory", "raids", "drift", "projects", "quest-board", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
   "guild-tasks", "activity-chart",
 ];

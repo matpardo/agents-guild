@@ -11,7 +11,7 @@ import { renderQuestBoard } from "./quest_board.js";
 import { dungeonKnownRefs, renderDungeons } from "./dungeons.js";
 import { renderMergeQueues, renderReadyForReview, renderReadyForYou } from "./queues.js";
 import { renderActivityChart, renderDailyTasks, renderGuildTasks, renderProgress } from "./activity.js";
-import { renderParties, renderReviveStarred } from "./parties.js";
+import { renderParties, renderReviveStarred, renderStoppedSessions } from "./parties.js";
 import { applyPartyFilter, applyRaidFilter, rememberFocus, restoreFocus } from "./filters.js";
 import { renderRealm } from "./realm.js";
 import { renderProjects } from "./projects.js";
@@ -104,6 +104,7 @@ function render(data, onlyIfChanged) {
   renderSection("adventurers", [filtered.adventurers], renderAdventurers, onlyIfChanged);
   renderSection("done-adventurers", [filtered.adventurers], renderDoneAdventurers, onlyIfChanged);
   renderSection("revive-starred", [filtered.parties], renderReviveStarred, onlyIfChanged);
+  renderSection("stopped-sessions", [filtered.parties, filtered.adventurers], renderStoppedSessions, onlyIfChanged);
   renderSection("health-jobs", [filtered.health_jobs], renderHealthJobs, onlyIfChanged);
   renderSection(
     "solo-players",

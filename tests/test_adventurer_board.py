@@ -72,6 +72,20 @@ class AdventurerBoardTests(AdventurerTestCase):
         self.assertTrue(entry["revivable"])
         self.assertFalse(entry["live"])
 
+    def test_board_text_lists_stopped_sessions_with_their_commands(self):
+        self._start_two_adventurers()
+        self.write_session(os.getpid(), "adv-2", "adv")
+        out = self._board_text()
+        section = " ".join(out[out.index("STOPPED WITHOUT REPORT · 1") :].split("\n\n")[0].split())
+        self.assertIn("adventurer 1 older job", section)
+        self.assertIn("guild revive --adventurer 1, or guild adventurer dismiss 1", section)
+        self.assertNotIn("adventurer 2", section)
+
+    def test_board_text_has_no_stopped_section_when_all_live(self):
+        self.start("adv-1", "x", "--task", "demo-epic/T90")
+        self.write_session(os.getpid(), "adv-1", "adv")
+        self.assertNotIn("STOPPED WITHOUT REPORT", self._board_text())
+
     def test_live_session_is_not_flagged(self):
         self.start("adv-1", "x", "--task", "demo-epic/T90")
         self.write_session(os.getpid(), "adv-1", "adv")

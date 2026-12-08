@@ -20,6 +20,7 @@ class BoardLayoutTests(unittest.TestCase):
             _pane_sections(self.html),
             [
                 "revive-starred",
+                "stopped-sessions",
                 "merge-queues",
                 "asks",
                 "done-adventurers",
