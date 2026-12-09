@@ -11,6 +11,7 @@ import {
   STOPPED_WITHOUT_REPORT_TEXT,
   renderAdventurerDismiss,
   renderAdventurerRevive,
+  renderOutputs,
 } from "./people.js";
 import { renderPrList } from "./prs.js";
 import { renderPartyDrift, renderQuest } from "./work.js";
@@ -430,6 +431,11 @@ function renderParty(party) {
     details.appendChild(textEl("p", "left: " + party.followups.map(function (followup) {
       return followup.slug + " — " + followup.title + " (" + followup.state + ")";
     }).join(", ")));
+  }
+
+  var outputs = renderOutputs(party.outputs);
+  if (outputs) {
+    details.appendChild(outputs);
   }
 
   appendAll(details, party.quests.map(renderQuest));

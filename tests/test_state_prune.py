@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from unittest import mock
 
-from guild import handoff_prune, paths
+from guild import handoff_prune, outputs, paths
 from guild.cli import _build_context
 from tests.testutil import GuildTestCase
 
@@ -40,7 +40,7 @@ class StatePruneTests(GuildTestCase):
         return path
 
     def _plan(self):
-        return handoff_prune.plan(self.ctx, paths.handoffs_dir(), self.ctx.state_dir)
+        return handoff_prune.plan(self.ctx, paths.handoffs_dir(), self.ctx.state_dir, outputs.base_dir())
 
     def _marker_actions(self):
         return [action for action in self._plan().actions if action.kind == "marker"]

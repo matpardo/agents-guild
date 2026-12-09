@@ -25,6 +25,7 @@ Guild reads one optional global file and one file per project, both plain JSON w
 | `name` | slug | absent | The name of this guild. A realm hub knows the guild by it, so `guild realm join` needs it, and the web board shows it in the header. `guild doctor` warns while it is missing and suggests the host name. |
 | `handoff_margin` | integer 0-100 | absent | Replaces `handoff_threshold` once an automatic compaction has been recorded (see below). |
 | `resource_retention_days` | positive integer, at most 3650 | 90 | Age in days past which `guild compact` deletes resource samples. |
+| `outputs_dir` | absolute path, or starting with `~` | `~/guild-outputs` | Folder for the files sessions make for you, one subfolder per project and owner (see `guild outputs`). |
 
 **`handoff_margin`.** When set and an automatic compaction has been recorded, the handoff threshold of every project is the last compaction percentage minus this share of it (85% with a margin of 10 gives 76%, rounded down), instead of `handoff_threshold`.
 
@@ -109,7 +110,7 @@ The loader rejects a wrong type with a clear error for every key except `sdd`, `
 | `human_ready.ci_label` | non-empty string | absent: no label tracking | The label that makes the project run CI. See [`human_ready`](#human_ready). |
 | `human_ready.notice_comments` | list of `{"author", "text"}` | absent: every entry counts | Comments and reviews that review nothing, so `guild pr wait` ignores them. |
 | `human_ready.trace_validator` | object | absent: no trace check | A command that validates each `ready` PR's review trace. |
-| `handoff_retention_days` | positive integer, at most 3650 | absent: kept forever | Days after a party closes at which `guild handoff prune` deletes its last handoff file. |
+| `handoff_retention_days` | positive integer, at most 3650 | absent: kept forever | Days after a party closes at which `guild handoff prune` deletes its last handoff file, and its output folder (also for a dismissed adventurer, counted from when it finished). |
 | `pii_patterns` | list of regexes | absent: only the built-in email pattern | Checked against notice text, ask question and context, answer text and handoff `--in-flight` and `--learned` for the caller's project. A match rejects the command with an error that names the field, never the matched text. |
 | `notify` | object | absent: nothing is run | `{"command": [<argv>...]}`: a non-empty list of non-empty strings run once per blocking wait (see [Hooks](hooks.md#push-command)). `command` is the only allowed key. |
 | `shared_areas` | list of globs relative to the repo root | absent: no guard | E.g. `config/routes.rb`, `db/migrate/*`; matched with `fnmatch` against POSIX-style relative paths by `guild hook pre-edit`, `pre-commit` and `pre-push` (see [Hooks](hooks.md)). When present, `shared_area_claim_ttl` is required or the config fails to load. |

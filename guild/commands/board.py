@@ -14,6 +14,7 @@ from guild import (
     localbase,
     merge_queue,
     notices,
+    outputs,
     party_progress,
     party_status,
     party_waits,
@@ -512,6 +513,13 @@ def _idea_model(ctx, row):
     }
 
 
+def outputs_model(project, owner):
+    if project is None:
+        return {"dir": None, "files": []}
+    directory = outputs.owner_dir(outputs.base_dir(), project, owner)
+    return {"dir": str(directory), "files": outputs.files(directory)}
+
+
 def _adventurer_model(ctx, repo_clones, row, live_ids, projects_by_name):
     project_config = projects_by_name.get(row["project"])
     return {
@@ -533,6 +541,7 @@ def _adventurer_model(ctx, repo_clones, row, live_ids, projects_by_name):
         "prs": [
             _pr_model(ctx, repo_clones, pr_row, project_config) for pr_row in adventurer_pr_rows(ctx.conn, row["id"])
         ],
+        "outputs": outputs_model(row["project"], outputs.adventurer_owner(row["id"])),
     }
 
 
@@ -695,6 +704,7 @@ def _party_model(ctx, repo_clones, party_row, project_config):
             for row in ideas.linked_ideas(ctx, party_row["name"])
         ],
         "followups": followup_models(ctx.conn, party_row["name"]),
+        "outputs": outputs_model(party_row["project"], party_row["name"]),
         "prs": [_pr_model(ctx, repo_clones, pr_row, project_config) for pr_row in orphan_prs],
         "raids": [
             {

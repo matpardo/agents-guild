@@ -240,6 +240,30 @@ def add_handoff_parser(subparsers):
     handoff.set_defaults(handler=_handle_handoff)
 
 
+def _handle_outputs(ctx, args):
+    from guild.commands import outputs as outputs_commands
+
+    if args.action == "path":
+        if args.project is not None or args.owner is not None:
+            raise GuildError("outputs path does not take --project or --owner", 1)
+        cli_common.print_text(outputs_commands.path(ctx))
+        return 0
+    cli_common.print_text("\n".join(outputs_commands.list_lines(args.project, args.owner)))
+    return 0
+
+
+def add_outputs_parser(subparsers):
+    outputs_parser = subparsers.add_parser(
+        "outputs", help="list the files sessions made for you, or print this session's folder"
+    )
+    outputs_parser.add_argument(
+        "action", nargs="?", choices=["path"], help="path: create and print this session's folder"
+    )
+    outputs_parser.add_argument("--project", help="only this project")
+    outputs_parser.add_argument("--owner", help="only this party or adventurer-<id>")
+    outputs_parser.set_defaults(handler=_handle_outputs)
+
+
 def add_sync_parser(subparsers):
     sync = subparsers.add_parser("sync", help="refresh state from GitHub, the SDD or the tracker")
     sync.add_argument("--source", required=True, choices=["gh", "sdd", "tracker", "bases"], help="what to refresh from")

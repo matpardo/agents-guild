@@ -49,6 +49,7 @@ EXPECTED_ALLOW_RULES = (
     "Bash(guild sync:*)",
     "Bash(guild memory:*)",
     "Bash(guild loot:*)",
+    "Bash(guild outputs:*)",
 )
 
 BLANKET_ALLOW_RULES = ("Bash(guild:*)", "Bash(guild *)")

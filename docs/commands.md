@@ -54,7 +54,7 @@ guild doctor [--scan-prs]
 - It warns when a located local base is behind its `origin/<base>` ref, whatever `fast_forward_base` says. It never fetches, so it compares against the last fetched state.
 - It warns when no clipboard tool (`wl-copy`, `xclip`, `xsel`) is found for `guild revive`.
 - It shows the `session leads several parties` finding as a `warn`.
-- It warns for each project without `handoff_retention_days`, because closed-party handoffs are then never deleted (see `guild handoff prune`).
+- It warns for each project without `handoff_retention_days`, because closed-party handoffs and output folders are then never deleted (see `guild handoff prune`).
 
 ### `guild init-project`
 
@@ -164,8 +164,24 @@ GUILD_RESUME=<party> claude -n <party>-g<N+1> 'Continue the work described in th
 - A superseded handoff is deleted once consumed (superseded and unconsumed is kept). It records a local `handoff.pruned` event that clears `leaders.handoff_path`.
 - A closed party's last handoff is kept until `handoff_retention_days` after the close (project config). Without that key it is kept forever and the summary says `kept N closed-party handoff(s): no handoff_retention_days configured`.
 - State markers under `$XDG_STATE_HOME/guild/ctx`, `ctx-baseline` and `hints` of sessions that neither run (`~/.claude/sessions`) nor lead an open party are deleted once a day old. With no session registry nothing is deleted (`markers kept: no session registry`). Other files there, such as `human`, are kept.
-- Only files under guild's handoffs and state directories are deleted. Symlinks are never followed (`skip ... symlink`) and paths outside the handoffs directory are skipped.
+- Output folders (see [`guild outputs`](#guild-outputs)) of a closed party, or of a dismissed adventurer, are deleted whole once `handoff_retention_days` has passed since the close (for an adventurer, since it finished). Without that key they are kept. The summary line adds `, N output folders` when some would go. A symlinked folder is skipped.
+- Only files under guild's handoffs and state directories, and owner folders under the outputs folder, are deleted. Symlinks are never followed (`skip ... symlink`) and paths outside the handoffs directory are skipped.
 - Prune also runs at the end of every `sync --source gh` pass (so on each `SessionStart`) and on `party close`.
+
+### `guild outputs`
+
+Lists the files sessions made for the human, or prints the current session's folder for them.
+
+```
+guild outputs [--project <name>] [--owner <party|adventurer-<id>>]
+guild outputs path
+```
+
+- Files a session writes for the human (briefs, analyses, setup notes) live in `<outputs_dir>/<project>/<owner>/`, where the owner is the party name or `adventurer-<id>`. `outputs_dir` is a global config key; the default is `~/guild-outputs`.
+- `guild outputs path` creates and prints the folder of the bound party or adventurer. An unbound session gets the usual binding hint.
+- Without `path` it prints one line per owner folder (`<project>/<owner> · N file(s) · <folder>`) and an indented line per file with its size, or `no output folders in <folder>`. Symlinks are not listed.
+- `guild board` prints `outputs: N file(s) in <folder>` under a party or an adventurer that has files, and the web party and adventurer cards show a collapsed `outputs (N)` with the folder and the file names.
+- Cleanup follows the handoff retention (see `guild handoff prune`).
 
 ### `guild revive`
 

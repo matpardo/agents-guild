@@ -91,6 +91,7 @@ _COMMAND_BUILDERS = {
     "cost": cli_views.add_cost_parser,
     "next": cli_views.add_next_parser,
     "handoff": cli_views.add_handoff_parser,
+    "outputs": cli_views.add_outputs_parser,
     "sync": cli_views.add_sync_parser,
     "lifecycle": cli_views.add_lifecycle_parser,
     "resources": cli_views.add_resources_parser,

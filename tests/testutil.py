@@ -58,6 +58,7 @@ class GuildTestCase(unittest.TestCase):
         os.environ["GUILD_CLAUDE_SESSIONS_DIR"] = str(self.sessions_dir)
         os.environ["GUILD_CLAUDE_PROJECTS_DIR"] = str(self.claude_projects_dir)
         os.environ["GUILD_CLAUDE_SCRATCH_DIR"] = str(self.claude_scratch_dir)
+        os.environ["GUILD_OUTPUTS_DIR"] = str(self.root / "outputs")
         os.environ["GUILD_TEST_GH_DIR"] = str(self.gh_fixtures_dir)
         os.environ["GUILD_TEST_ACLI_DIR"] = str(self.acli_fixtures_dir)
         os.environ["GUILD_ORIGIN"] = "tester@host"

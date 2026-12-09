@@ -146,7 +146,7 @@ def _project_lines(projects_dir, state_dir, global_config):
             lines.append(
                 (
                     True,
-                    "warn    project {} has no handoff_retention_days: closed-party handoffs are never deleted"
+                    "warn    project {} has no handoff_retention_days: closed-party handoffs and output folders are never deleted"
                     " (set it, e.g. 30)".format(data["name"]),
                 )
             )

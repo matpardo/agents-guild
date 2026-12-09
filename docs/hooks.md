@@ -103,7 +103,8 @@ The rules ship with the CLI, so they change in the same commit as the commands t
       "Bash(guild handoff:*)",
       "Bash(guild sync:*)",
       "Bash(guild memory:*)",
-      "Bash(guild loot:*)"
+      "Bash(guild loot:*)",
+      "Bash(guild outputs:*)"
     ]
   }
 }

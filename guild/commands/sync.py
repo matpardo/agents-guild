@@ -12,6 +12,7 @@ from guild import (
     human_ready,
     localbase,
     notices,
+    outputs,
     paths,
     raid_members,
     sanitize,
@@ -746,7 +747,7 @@ def _sync_dependabot(ctx, projects, failures):
 
 def _prune_handoffs(ctx, failures):
     try:
-        handoff_prune.prune(ctx, paths.handoffs_dir())
+        handoff_prune.prune(ctx, paths.handoffs_dir(), outputs.base_dir())
     except (GuildError, OSError, sqlite3.Error) as error:
         failures.append("handoff prune failed: {}".format(error))
 
