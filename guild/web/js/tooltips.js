@@ -159,6 +159,8 @@ export var TOOLTIPS = deepFreeze({
     mainRed: "The main branch of this repo is failing; fix it before merging anything else.",
     mainBlocked: "CI cannot run on main because of an external cause; re-run main once it is fixed.",
     bindingReason: "Why the session chose this role when it started; recorded by the session itself.",
+    tmuxWindow: "The tmux window where the leader session of this party runs.",
+    tmuxDuplicate: "Sessions of this party run in more than one tmux window; stop the older one.",
     generation: "How many times the party's leader session was replaced.",
     ctxHigh: "The leader session is near its context limit and should run guild handoff soon.",
     ctx: "Context used by the leader session / the percentage at which it is nudged to run guild handoff.",

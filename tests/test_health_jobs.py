@@ -8,6 +8,7 @@ from unittest import mock
 
 from guild import config, paths, timeutil
 from guild.errors import GuildError
+from tests.fake_tmux import NoTmux
 from tests.test_revive import FakeTmux
 from tests.testutil import GuildTestCase
 
@@ -83,7 +84,7 @@ class HealthJobsTestCase(GuildTestCase):
         from guild.commands import board
 
         ctx = self.make_ctx()
-        return {job["name"]: job for job in board.board_model(ctx)["health_jobs"]}
+        return {job["name"]: job for job in board.board_model(ctx, NoTmux())["health_jobs"]}
 
     def make_ctx(self):
         from guild.cli import _build_context

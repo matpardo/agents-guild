@@ -43,10 +43,18 @@ def _handle_cost(ctx, args):
 
 
 def _handle_board(ctx, args):
+    from guild import tmux_windows
     from guild.commands import board_text
 
     cli_common.print_lines(
-        board_text.render_board(ctx, args.party, args.raid, cli_common.stdout_is_colored(), cli_common.terminal_width())
+        board_text.render_board(
+            ctx,
+            tmux_windows.Tmux(),
+            args.party,
+            args.raid,
+            cli_common.stdout_is_colored(),
+            cli_common.terminal_width(),
+        )
     )
     return 0
 

@@ -2,6 +2,7 @@ import json
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 _OPEN_VIEW = {"state": "OPEN", "isDraft": False, "headRefName": "feature/x", "title": "t"}
@@ -36,7 +37,7 @@ class CardPrViewsTestCase(GuildTestCase):
             paths.state_dir(),
         )
         try:
-            return board_commands.board_model(ctx)
+            return board_commands.board_model(ctx, NoTmux())
         finally:
             conn.close()
 

@@ -5,6 +5,7 @@ from unittest import mock
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 _OLDER = datetime(2026, 10, 4, 9, 15, tzinfo=timezone.utc)
@@ -79,7 +80,7 @@ class NoticeIssuedTests(GuildTestCase):
             paths.projects_config_dir(),
             None,
         )
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         conn.close()
         notices = model["notices"]
         self.assertEqual([notice["text"] for notice in notices], ["newer notice", "older notice"])

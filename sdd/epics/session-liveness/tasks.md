@@ -3,7 +3,7 @@ epic: session-liveness
 type: tasks
 title: Every party shows whether it is working or stuck
 status: done
-updated: 2026-10-04
+updated: 2026-12-09
 ---
 
 # Tasks: Every party shows whether it is working or stuck
@@ -98,3 +98,10 @@ updated: 2026-10-04
 **Status:** [x] done
 
 **What:** a leader idle or stopped on its own `guild pr wait` shows `waiting-human`, not `waiting-background`, when no checks are pending and the only waits left on its PRs are a merge, a human review or an external block; the NEEDS YOU section of the CLI and the web counts and lists those parties, and `blocked-external` joins the party waits.
+
+## T13 — tmux window of each party on the board
+
+**Depends on:** T12
+**Status:** [x] done
+
+**What:** the board and the web party card show the tmux window (`session:index`) of each live leader session of a party, read live from `/proc/<pid>/environ` (`TMUX_PANE`) and one `tmux list-panes -a`, with nothing stored; a party whose live sessions sit in more than one window is flagged red as `in N tmux windows` with the generation of each.

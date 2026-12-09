@@ -2,6 +2,7 @@ import json
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.mq_fixtures import OPEN_VIEW
 from tests.test_adventurer import AdventurerTestCase
 
@@ -201,7 +202,7 @@ class PromoteTests(AdventurerTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         self.assertEqual(model["adventurers"], [])
         party = model["parties"][0]
         self.assertEqual((party["reason"], party["from_adventurer"]), ("grew", 1))
@@ -225,7 +226,7 @@ class AdventurerBoardReasonTests(AdventurerTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        entry = board_commands.board_model(ctx)["adventurers"][0]
+        entry = board_commands.board_model(ctx, NoTmux())["adventurers"][0]
         self.assertEqual(entry["reason"], "test reason")
         self.assertRegex(entry["dates"], r"^created \d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
         code, out, err = self.cli(["board"], None)

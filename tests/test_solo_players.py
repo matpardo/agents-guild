@@ -7,6 +7,7 @@ from unittest import mock
 
 from guild import config, paths, reducers, solo_players, timeutil
 from guild.errors import GuildError
+from tests.fake_tmux import NoTmux
 from tests.test_revive import FakeTmux
 from tests.testutil import GuildTestCase
 
@@ -143,7 +144,7 @@ class SoloPlayersTestCase(GuildTestCase):
         from guild.cli import _build_context
         from guild.commands import board
 
-        board_model = board.board_model(_build_context(None, self.repo_dir))
+        board_model = board.board_model(_build_context(None, self.repo_dir), NoTmux())
         return {(row["repo"], row["job"]): row for row in board_model["solo_players"]}
 
     def red(self, reason):
@@ -1359,7 +1360,7 @@ class SoloTodoTests(SoloPlayersTestCase):
         self.prs([_READY_PR, dict(_READY_PR, number=2, mergeable="CONFLICTING")])
         self.sync()
         self.finish_job("dependabot-acme-app", "PR 2 needs a human")
-        model = board.board_model(_build_context(None, self.repo_dir))
+        model = board.board_model(_build_context(None, self.repo_dir), NoTmux())
         self.assertEqual(
             [(item["ref"], item["party"], item["from"]) for item in model["ready_for_you"]],
             [("acme/app#1", None, "dependabot")],
@@ -1458,7 +1459,7 @@ class SoloChannelTests(SoloPlayersTestCase):
         self.start_player("red-main-acme-app", "adv-1")
         for number in range(25):
             self.say("m{}".format(number), "adv-1")
-        channel = board.board_model(_build_context(None, self.repo_dir))["solo_channel"]
+        channel = board.board_model(_build_context(None, self.repo_dir), NoTmux())["solo_channel"]
         self.assertEqual(len(channel), 20)
         self.assertEqual(channel[0]["text"], "m24")
         self.assertEqual(

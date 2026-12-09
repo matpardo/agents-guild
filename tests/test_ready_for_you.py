@@ -2,6 +2,7 @@ import re
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.test_review_md import ReviewMdTestCase
 
 _BOARD_REF_RE = re.compile(r"^  (\S+#\d+) ", re.MULTILINE)
@@ -22,7 +23,7 @@ class ReadyForYouTestCase(ReviewMdTestCase):
             paths.state_dir(),
         )
         try:
-            return board_commands.board_model(ctx)
+            return board_commands.board_model(ctx, NoTmux())
         finally:
             conn.close()
 

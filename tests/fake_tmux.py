@@ -36,3 +36,11 @@ class FakeTmux:
 
     def verbs(self):
         return [call[0] for call in self.calls]
+
+
+class NoTmux:
+    def installed(self):
+        return False
+
+    def run(self, args):
+        raise AssertionError("tmux must not run")

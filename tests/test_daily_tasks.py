@@ -3,6 +3,7 @@ from unittest import mock
 
 from guild import timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.test_quest_board import QuestBoardTestCase
 
 _NOW = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)
@@ -42,7 +43,7 @@ class DailyTasksTests(QuestBoardTestCase):
 
     def party_days(self, name):
         with mock.patch("guild.timeutil.utcnow", return_value=_NOW):
-            model = board_commands.board_model(self.ctx())
+            model = board_commands.board_model(self.ctx(), NoTmux())
         return next(party for party in model["parties"] if party["name"] == name)["daily_tasks"]
 
     def test_party_model_counts_created_and_done_tasks_per_day_for_fifteen_days(self):
@@ -121,7 +122,7 @@ class DailyTasksTests(QuestBoardTestCase):
 
     def guild_activity(self):
         with mock.patch("guild.timeutil.utcnow", return_value=_NOW):
-            return board_commands.board_model(self.ctx())["guild_activity"]
+            return board_commands.board_model(self.ctx(), NoTmux())["guild_activity"]
 
     def add_partyless_quest(self):
         self.ok(

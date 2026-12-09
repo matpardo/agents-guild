@@ -2,6 +2,7 @@ from unittest import mock
 
 from guild import context, db, localbase, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.test_fast_forward_base import _CloneFixture, _git
 
 
@@ -156,7 +157,7 @@ class BaseDriftSyncAndBoardTests(_CloneFixture):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         conn.close()
         prs = [
             pr

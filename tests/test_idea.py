@@ -3,6 +3,7 @@ from unittest import mock
 
 from guild import context, db, origin, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 
@@ -189,7 +190,7 @@ class IdeaLinkTests(GuildTestCase):
 
     def test_board_model_carries_links(self):
         self.run_cli(["idea", "link", "1"], "sess-1", self.repo_dir)
-        model = board_commands.board_model(self._ctx())
+        model = board_commands.board_model(self._ctx(), NoTmux())
         self.assertEqual(model["ideas"][0]["parties"], [{"name": "alpha", "state": "active", "has_prs": False}])
         by_name = {party["name"]: party for party in model["parties"]}
         self.assertEqual(by_name["alpha"]["ideas"], [{"id": 1, "title": "Dark mode"}])
@@ -220,7 +221,7 @@ class IdeaLinkTests(GuildTestCase):
         self.assertIn("stays linked to party 'alpha': the party already tracks a PR", err)
         self.assertEqual(self.run_cli(["idea", "unlink", "1", "--party", "alpha"], None, None)[0], 1)
         self.assertEqual(self._links(), ["alpha", "beta"])
-        model = board_commands.board_model(self._ctx())
+        model = board_commands.board_model(self._ctx(), NoTmux())
         self.assertEqual(
             model["ideas"][0]["parties"],
             [

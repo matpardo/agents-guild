@@ -3,6 +3,7 @@ import os
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.mq_fixtures import OPEN_VIEW
 from tests.test_adventurer import AdventurerTestCase
 
@@ -21,7 +22,7 @@ class AdventurerBoardTests(AdventurerTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        return board_commands.board_model(ctx)
+        return board_commands.board_model(ctx, NoTmux())
 
     def _board_text(self):
         code, out, err = self.cli(["board"], None)

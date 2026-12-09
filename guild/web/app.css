@@ -1574,7 +1574,8 @@ li.finding-guard {
 }
 
 .pill.stopped-without-report,
-.pill.stale-generation {
+.pill.stale-generation,
+.pill.tmux-duplicate {
   border: 1px solid var(--danger);
   color: var(--danger);
 }

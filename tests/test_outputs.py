@@ -5,6 +5,7 @@ from datetime import timedelta
 from guild import config, handoff_prune, outputs, paths
 from guild.commands import board as board_commands
 from guild.errors import GuildError
+from tests.fake_tmux import NoTmux
 from tests.test_handoff_prune import PruneFixture
 
 
@@ -89,7 +90,7 @@ class OutputsCommandTests(OutputsFixture):
     def test_board_model_lists_party_files(self):
         self.write(self.party_dir(), "brief.md", "x")
         ctx = self._ctx()
-        party = [p for p in board_commands.board_model(ctx)["parties"] if p["name"] == "alpha"][0]
+        party = [p for p in board_commands.board_model(ctx, NoTmux())["parties"] if p["name"] == "alpha"][0]
         ctx.conn.close()
         self.assertEqual(party["outputs"], {"dir": str(self.party_dir()), "files": [{"name": "brief.md", "size": 1}]})
 
