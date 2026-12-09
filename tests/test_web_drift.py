@@ -6,6 +6,7 @@ import unittest
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
 from tests import node_harness, web_sources
+from tests.fake_tmux import NoTmux
 from tests.test_party_drift import PartyDriftTestCase
 
 _APP_JS_PATH = web_sources.WEB_DIR / "app.js"
@@ -25,7 +26,7 @@ class WebDriftModelTests(PartyDriftTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         conn.close()
         return model
 
@@ -174,6 +175,7 @@ _BOARD = {
             "outputs": {"dir": "/out/acme/" + name, "files": []},
             "daily_tasks": [],
             "blocked_groups": [],
+            "tmux_windows": [],
         }
         for name in ("a", "c")
     ],
@@ -1194,6 +1196,27 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
         parties[1]["name"] = "c"
         out = _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text")
         self.assertEqual(out.count("stale generation active"), 1)
+
+    def _tmux_text(self, windows):
+        parties = [dict(_BOARD["parties"][0], tmux_windows=windows)]
+        return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text")
+
+    def test_party_card_shows_its_tmux_window(self):
+        windows = [{"target": "guild:3", "name": "a", "generation": 2, "current": True}]
+        out = self._tmux_text(windows)
+        self.assertIn("tmux guild:3", out)
+        self.assertNotIn("tmux windows", out)
+
+    def test_party_card_flags_several_tmux_windows(self):
+        windows = [
+            {"target": "guild:3", "name": "a", "generation": 1, "current": False},
+            {"target": "guild:7", "name": "a", "generation": 2, "current": True},
+        ]
+        out = self._tmux_text(windows)
+        self.assertEqual(out.count("in 2 tmux windows: guild:3 (gen 1), guild:7 (gen 2)"), 1)
+
+    def test_party_card_without_tmux_window_shows_nothing_about_tmux(self):
+        self.assertNotIn("tmux", self._tmux_text([]))
 
 
 @unittest.skipIf(shutil.which("node") is None, "node not installed")

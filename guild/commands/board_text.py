@@ -11,11 +11,13 @@ from guild import (
     party_progress,
     party_status,
     party_waits,
+    party_windows,
     raid_members,
     sanitize,
     session_info,
     solo_players,
     timeutil,
+    tmux_windows,
 )
 from guild.commands import board, board_activity, board_asks, board_style, project_status, quest_board
 from guild.commands import merge_queue as merge_queue_commands
@@ -327,7 +329,18 @@ def _party_goal_lines(painter, party_row):
     return lines
 
 
-def _party_section(ctx, repo_clones, painter, party_row, project_config):
+def _tmux_lines(painter, party_row, windows):
+    if not windows:
+        return []
+    if len(windows) > 1:
+        placed = ", ".join("{} (gen {})".format(window["target"], window["generation"]) for window in windows)
+        return [painter.paint("  in {} tmux windows: {}".format(len(windows), placed), "red")]
+    window = windows[0]
+    suffix = "" if window["name"] == party_row["name"] else ' (window "{}")'.format(window["name"])
+    return [painter.paint("  tmux: {}{}".format(window["target"], suffix), "dim")]
+
+
+def _party_section(ctx, repo_clones, painter, party_row, project_config, panes):
     lines = [
         "{} {}  {}".format(
             painter.paint("━━", "cyan"),
@@ -352,6 +365,7 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config):
         lines.append(painter.paint("  " + STOPPED_WITHOUT_REPORT, "red"))
     if board.party_stale_generation_live(ctx, party_row):
         lines.append(painter.paint("  " + STALE_GENERATION_ACTIVE, "red"))
+    lines.extend(_tmux_lines(painter, party_row, party_windows.for_party(ctx.conn, ctx.sessions_dir, party_row, panes)))
     waits = party_waits.for_party(ctx, party_row)
     if waits:
         lines.append(painter.paint("  waits on: {}".format("; ".join(wait["label"] for wait in waits)), "yellow"))
@@ -619,8 +633,9 @@ def _ready_for_review_lines(ctx, painter, party_filter, raid_filter, party_names
     return lines
 
 
-def render_board(ctx, party_filter, raid_filter, color, width):
+def render_board(ctx, tmux, party_filter, raid_filter, color, width):
     painter = board_style.Painter(color, width)
+    panes = tmux_windows.pane_targets(tmux)
     if raid_filter is not None:
         members = raid_commands.require_active_raid(ctx.conn, ctx.now, raid_filter)
         party_names = {row["party"] for row in members}
@@ -664,5 +679,7 @@ def render_board(ctx, party_filter, raid_filter, color, width):
     lines.extend(_project_lines(ctx, painter, party_rows, projects_by_name))
     lines.extend(_quest_board_lines(ctx, painter, projects_by_name))
     for party_row in sorted(party_rows, key=lambda row: not row["starred"]):
-        lines.extend(_party_section(ctx, repo_clones, painter, party_row, projects_by_name.get(party_row["project"])))
+        lines.extend(
+            _party_section(ctx, repo_clones, painter, party_row, projects_by_name.get(party_row["project"]), panes)
+        )
     return lines

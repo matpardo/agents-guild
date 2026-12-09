@@ -3,6 +3,7 @@ from unittest import mock
 
 from guild import context, db, paths, timeutil
 from guild.commands import board_text
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 
@@ -199,7 +200,7 @@ class SeenBoardTests(NoticeSeenTestCase):
             paths.state_dir(),
         )
         try:
-            return "\n".join(board_text.render_board(ctx, None, None, True, 80))
+            return "\n".join(board_text.render_board(ctx, NoTmux(), None, None, True, 80))
         finally:
             conn.close()
 

@@ -3,6 +3,7 @@ import os
 
 from guild import context, ctx_pressure, db, paths, render, statusline_state, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 _TASKS_MD = """---
@@ -102,7 +103,7 @@ class BoardModelShapeTests(BoardModelTestCase):
             self.repo_dir,
         )
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         tasks = {task["tid"]: task for task in model["parties"][0]["quests"][0]["tasks"]}
         pr = tasks["T01"]["prs"][0]
@@ -110,7 +111,7 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def test_party_model_carries_remaining_work(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         remaining = model["parties"][0]["remaining"]
         self.assertEqual(remaining["quests"], [{"slug": "demo", "done": 0, "total": 2}])
@@ -137,7 +138,7 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def _task_pr_model(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         tasks = {task["tid"]: task for task in model["parties"][0]["quests"][0]["tasks"]}
         return tasks["T01"]["prs"][0]
@@ -189,13 +190,13 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def test_generated_at_is_iso(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         timeutil.from_iso(model["generated_at"])
 
     def test_ask_shape(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertEqual(len(model["asks"]), 1)
         ask = model["asks"][0]
@@ -234,14 +235,14 @@ class BoardModelShapeTests(BoardModelTestCase):
             "sess-1",
             self.repo_dir,
         )
-        model = board_commands.board_model(self._ctx())
+        model = board_commands.board_model(self._ctx(), NoTmux())
         ids = [ask["id"] for ask in model["asks"]]
         self.assertEqual(ids, sorted(ids))
         self.assertEqual(len(ids), 2)
 
     def test_notice_shape(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertEqual(len(model["notices"]), 1)
         notice = model["notices"][0]
@@ -269,7 +270,7 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def test_guild_activity_shape(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         activity = model["guild_activity"]
         self.assertEqual(set(activity), {"days", "contributors"})
@@ -279,7 +280,7 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def test_party_and_quest_and_task_shape(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertEqual(len(model["parties"]), 1)
         party = model["parties"][0]
@@ -307,6 +308,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "revivable",
                 "stopped_without_report",
                 "stale_generation_live",
+                "tmux_windows",
                 "quests",
                 "prs",
                 "raids",
@@ -406,7 +408,7 @@ class BoardModelShapeTests(BoardModelTestCase):
 
     def test_drift_shape_for_projects_in_scope(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertEqual(len(model["drift"]), 1)
         entry = model["drift"][0]
@@ -433,7 +435,7 @@ class BoardModelNoticeFlaggedTests(BoardModelTestCase):
             self.repo_dir,
         )
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertIs(model["notices"][0]["flagged"], True)
 
@@ -444,7 +446,7 @@ class BoardModelNoticeFlaggedTests(BoardModelTestCase):
             self.repo_dir,
         )
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         self.assertIs(model["notices"][0]["flagged"], False)
 
@@ -466,7 +468,7 @@ class BoardModelRaidsTests(BoardModelTestCase):
         self.run_cli(["raid", "join", "ci", "--ttl", "1h"], "sess-2", self.repo_dir)
 
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
 
         self.assertEqual(len(model["raids"]), 1)
@@ -484,7 +486,7 @@ class BoardModelRaidsTests(BoardModelTestCase):
         )
 
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
 
         self.assertEqual(model["raids"], [])
@@ -505,7 +507,7 @@ class BoardModelPartyWithoutProjectTests(BoardModelTestCase):
         )
 
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
 
         self.assertEqual({party["name"] for party in model["parties"]}, {"alpha", "gamma"})
@@ -521,7 +523,7 @@ class BoardModelSeenNoticeTests(BoardModelTestCase):
     def _model(self):
         ctx = self._ctx()
         try:
-            return board_commands.board_model(ctx)
+            return board_commands.board_model(ctx, NoTmux())
         finally:
             ctx.conn.close()
 
@@ -560,7 +562,7 @@ class BoardModelCtxPressureTests(BoardModelTestCase):
 
     def _party(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         return model["parties"][0]
 
@@ -618,7 +620,7 @@ class BoardModelSessionStatusTests(BoardModelTestCase):
 
     def _model(self):
         ctx = self._ctx()
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         ctx.conn.close()
         return model
 

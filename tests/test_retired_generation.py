@@ -4,6 +4,7 @@ import subprocess
 
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
 _START = ["party", "start", "alpha", "--reason", "test reason", "--goal", "test goal", "--done-when", "test done"]
@@ -34,7 +35,7 @@ class RetiredGenerationTests(GuildTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        return board_commands.board_model(ctx)["parties"][0]
+        return board_commands.board_model(ctx, NoTmux())["parties"][0]
 
     def test_state_command_refuses_retired_session(self):
         self._hand_over()

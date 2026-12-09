@@ -18,6 +18,7 @@ from guild import (
     party_progress,
     party_status,
     party_waits,
+    party_windows,
     paths,
     pii,
     pr_asks,
@@ -29,6 +30,7 @@ from guild import (
     solo_channel,
     solo_players,
     timeutil,
+    tmux_windows,
     version,
     work_queue,
 )
@@ -654,7 +656,7 @@ def _party_drift_model(ctx, party_row):
     }
 
 
-def _party_model(ctx, repo_clones, party_row, project_config):
+def _party_model(ctx, repo_clones, party_row, project_config, panes):
     pr_rows = party_pr_rows(ctx.conn, party_row["name"])
     prs_by_task = group_prs_by_task(pr_rows)
     quests = active_quests(ctx.conn, party_row["name"])
@@ -698,6 +700,7 @@ def _party_model(ctx, repo_clones, party_row, project_config):
         "revivable": party_status.revivable(ctx, party_row),
         "stopped_without_report": party_stopped_without_report(ctx, party_row),
         "stale_generation_live": party_stale_generation_live(ctx, party_row),
+        "tmux_windows": party_windows.for_party(ctx.conn, ctx.sessions_dir, party_row, panes),
         "quests": quest_models,
         "ideas": [
             {"id": row["id"], "title": sanitize.strip_control_sequences(row["title"])}
@@ -743,7 +746,8 @@ def _realm_model():
         return {"fetched_at": None, "realm": None, "guilds": [], "dropped": 0, "inbox": inbox}
 
 
-def board_model(ctx):
+def board_model(ctx, tmux):
+    panes = tmux_windows.pane_targets(tmux)
     party_rows = ctx.conn.execute("SELECT * FROM parties WHERE state != 'closed' ORDER BY name ASC").fetchall()
     projects_by_name = {project["name"]: project for project in config.load_all_projects(ctx.projects_dir)}
     dungeon_models = dungeon_tree.cached_models(ctx.conn, projects_by_name)
@@ -775,7 +779,7 @@ def board_model(ctx):
         ],
         "guild_activity": board_activity.guild_activity(ctx),
         "parties": [
-            _party_model(ctx, repo_clones, party_row, projects_by_name.get(party_row["project"]))
+            _party_model(ctx, repo_clones, party_row, projects_by_name.get(party_row["project"]), panes)
             for party_row in party_rows
         ],
         "blocked": [_blocked_model(ctx, row) for row in session_status.blocked_rows(ctx.conn, None)],

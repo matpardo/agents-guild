@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 _START_TIME_INDEX = 19
+_PROC = Path("/proc")
 _REPLACEABLE_NAME_SOURCES = ("derived", "auto", "hook")
 
 
@@ -89,10 +90,10 @@ def running_session_ids(sessions_dir):
     return ids
 
 
-def live_session_ids(sessions_dir):
+def live_session_pids(sessions_dir):
     if not sessions_dir.is_dir():
-        return set()
-    ids = set()
+        return {}
+    pids = {}
     for entry in sessions_dir.glob("*.json"):
         try:
             data = json.loads(entry.read_text())
@@ -100,8 +101,23 @@ def live_session_ids(sessions_dir):
             continue
         session_id = data.get("sessionId")
         if session_id is not None and pid_alive(data.get("pid")) and _same_process(data["pid"], data.get("procStart")):
-            ids.add(session_id)
-    return ids
+            pids[session_id] = data["pid"]
+    return pids
+
+
+def live_session_ids(sessions_dir):
+    return set(live_session_pids(sessions_dir))
+
+
+def tmux_pane_of(pid):
+    try:
+        entries = (_PROC / str(pid) / "environ").read_bytes().split(b"\0")
+    except OSError:
+        return None
+    for entry in entries:
+        if entry.startswith(b"TMUX_PANE="):
+            return entry[len(b"TMUX_PANE=") :].decode(errors="replace") or None
+    return None
 
 
 def resolve_session_id(sessions_dir, session_name):

@@ -4,6 +4,7 @@ from unittest import mock
 
 from guild import paths, timeutil
 from guild.commands import board as board_commands
+from tests.fake_tmux import NoTmux
 from tests.test_quest_board import QuestBoardTestCase
 
 _T0 = datetime(2026, 10, 24, 9, 0, tzinfo=timezone.utc)
@@ -82,7 +83,7 @@ class ItemDatesTests(QuestBoardTestCase):
         before = (self.pr_row(), self.claim_row("area:x"), self.party_updated("alpha"))
         self.ok(["rebuild"], None)
         self.assertEqual((self.pr_row(), self.claim_row("area:x"), self.party_updated("alpha")), before)
-        party = board_commands.board_model(self.ctx())["parties"][0]
+        party = board_commands.board_model(self.ctx(), NoTmux())["parties"][0]
         self.assertTrue(party["dates"].startswith("created 2026"))
         self.assertIn("· updated", party["claims"][0]["dates"])
         self.assertIn("created 2026", self.at(30, ["claims"], "sess-1"))
@@ -102,7 +103,7 @@ class ItemDatesTests(QuestBoardTestCase):
 
 class AskAdventurerDatesTests(ItemDatesTests):
     def ask_models(self):
-        return board_commands.board_model(self.ctx())["asks"]
+        return board_commands.board_model(self.ctx(), NoTmux())["asks"]
 
     def test_open_ask_shows_created_and_answered_adds_updated(self):
         self.at(
@@ -125,9 +126,11 @@ class AskAdventurerDatesTests(ItemDatesTests):
         )
         self.at(0, ["adventurer", "start", "fix typo", "--task", "chore/T01", "--reason", "r"], "sess-1")
         started = timeutil.issued_label(_iso(0))
-        self.assertEqual(board_commands.board_model(self.ctx())["adventurers"][0]["dates"], "created " + started)
+        self.assertEqual(
+            board_commands.board_model(self.ctx(), NoTmux())["adventurers"][0]["dates"], "created " + started
+        )
         self.at(40, ["adventurer", "done", "--pending", "none"], "sess-1")
         expected = "created {} · updated {}".format(started, timeutil.issued_label(_iso(40)))
-        self.assertEqual(board_commands.board_model(self.ctx())["adventurers"][0]["dates"], expected)
+        self.assertEqual(board_commands.board_model(self.ctx(), NoTmux())["adventurers"][0]["dates"], expected)
         self.assertIn(expected, self.at(41, ["board"], None))
         self.assertIn("done: " + timeutil.issued_label(_iso(40)), self.at(41, ["adventurers", "1"], None))

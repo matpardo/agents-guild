@@ -107,6 +107,22 @@ def window_id_of_pane(tmux, pane):
     return output.strip() or None
 
 
+def pane_targets(tmux):
+    if not tmux.installed():
+        return {}
+    returncode, output = tmux.run(
+        ["list-panes", "-a", "-F", "#{pane_id}\t#{session_name}:#{window_index}\t#{window_name}"]
+    )
+    if returncode != 0:
+        return {}
+    targets = {}
+    for line in output.splitlines():
+        fields = line.split("\t")
+        if len(fields) == 3:
+            targets[fields[0]] = (fields[1], fields[2])
+    return targets
+
+
 def window_in_session(tmux, window_id):
     returncode, output = tmux.run(["list-windows", "-t", SESSION, "-F", "#{window_id}"])
     if returncode != 0:

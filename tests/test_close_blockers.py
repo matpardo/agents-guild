@@ -1,6 +1,7 @@
 from guild import context, db, paths, timeutil
 from guild.commands import board as board_commands
 from guild.commands import drift as drift_commands
+from tests.fake_tmux import NoTmux
 from tests.test_drift import DriftTestCase
 
 _EPIC = (
@@ -60,7 +61,7 @@ class CloseBlockersTestCase(DriftTestCase):
             paths.projects_config_dir(),
             paths.state_dir(),
         )
-        model = board_commands.board_model(ctx)
+        model = board_commands.board_model(ctx, NoTmux())
         conn.close()
         quests = [quest for party in model["parties"] for quest in party["quests"]]
         return [quest for quest in quests if quest["slug"] == slug][0]

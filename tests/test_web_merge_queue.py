@@ -9,6 +9,7 @@ from pathlib import Path
 from guild import context, db, paths, timeutil, webserver
 from guild.commands import board as board_commands
 from tests import web_sources
+from tests.fake_tmux import NoTmux
 from tests.lifecycle_fixtures import init_clone
 from tests.mq_fixtures import OPEN_VIEW, TASKS_MD, MergeQueueTestCase, diff_fixture
 
@@ -52,7 +53,7 @@ class MergeQueueModelTestCase(MergeQueueTestCase):
             paths.state_dir(),
         )
         try:
-            return board_commands.board_model(ctx)
+            return board_commands.board_model(ctx, NoTmux())
         finally:
             conn.close()
 

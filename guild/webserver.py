@@ -11,7 +11,7 @@ from http import server as http_server
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from guild import ask_detail, due_jobs, web_process
+from guild import ask_detail, due_jobs, tmux_windows, web_process
 from guild.commands import board as board_commands
 from guild.commands import web_actions
 from guild.errors import GuildError
@@ -501,7 +501,7 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if (path in _API_GET_PATHS or ask_match is not None) and not self._token_valid():
             return self._write_json(403, {"error": "invalid session token"})
         if path == "/api/board":
-            return self._serve_model(board_commands.board_model)
+            return self._serve_model(lambda ctx: board_commands.board_model(ctx, tmux_windows.Tmux()))
         if path == _ANSWERED_ASKS_PATH:
             return self._serve_model(web_actions.answered_asks_model(parts.query))
         if ask_match is not None:

@@ -332,9 +332,16 @@ function partyOrigin(party) {
   return parts.join(" · ");
 }
 
+function tmuxDuplicateText(windows) {
+  return "in " + windows.length + " tmux windows: " + windows.map(function (window) {
+    return window.target + " (gen " + window.generation + ")";
+  }).join(", ");
+}
+
 function renderParty(party) {
   var details = el("details");
-  details.className = party.stopped_without_report || party.stale_generation_live ? "party is-blocked" : "party";
+  details.className = party.stopped_without_report || party.stale_generation_live || party.tmux_windows.length > 1
+      ? "party is-blocked" : "party";
   details.open = partyOpen(party.name);
   details.addEventListener("toggle", function () {
     state.openParties[party.name] = details.open;
@@ -349,7 +356,15 @@ function renderParty(party) {
   if (party.stale_generation_live) {
     summary.appendChild(classedText("span", STALE_GENERATION_TEXT, "pill stale-generation"));
   }
+  if (party.tmux_windows.length > 1) {
+    summary.appendChild(
+      explain(classedText("span", tmuxDuplicateText(party.tmux_windows), "pill tmux-duplicate"), "ui", "tmuxDuplicate"),
+    );
+  }
   var facts = [renderRoleBadge(party.raids), renderRemainingBadge(party.remaining)];
+  if (party.tmux_windows.length === 1) {
+    facts.push(explain(textEl("span", "tmux " + party.tmux_windows[0].target), "ui", "tmuxWindow"));
+  }
   if (party.ctx !== null) {
     var ctxSource = party.ctx.source === "configured" ? "" : " (" + party.ctx.source + ")";
     var ctxText = textEl("span", "context " + party.ctx.pct + "% / " + party.ctx.threshold + "%" + ctxSource);
