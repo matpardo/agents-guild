@@ -80,6 +80,7 @@ _VIEWS_BOARD = dict(
 
 _PANE_IDS = {
     "revive-starred",
+    "stopped-sessions",
     "done-adventurers",
     "asks",
     "ready-for-you",
@@ -344,6 +345,31 @@ class WebViewBehaviorTests(unittest.TestCase):
         self.assertNotIn("s2", text)
         self.assertNotIn("s3", text)
 
+    def test_today_lists_stopped_sessions_with_their_actions(self):
+        parties = [
+            dict(_VIEWS_BOARD["parties"][0], name="p1", stopped_without_report=True, starred=False, generation=2),
+            dict(_VIEWS_BOARD["parties"][0], name="p2", stopped_without_report=True, starred=True),
+            dict(_VIEWS_BOARD["parties"][0], name="p3", stopped_without_report=False, starred=False),
+        ]
+        adventurers = [
+            _adventurer(id=7, stopped_without_report=True, revivable=True),
+            _adventurer(id=8, stopped_without_report=True, revivable=False),
+            _adventurer(id=9, stopped_without_report=False),
+        ]
+        board = dict(_VIEWS_BOARD, parties=parties, adventurers=adventurers)
+        text = _render(board, "#today", "stopped-sessions", "text")
+        self.assertIn("stopped without report (3)", text)
+        for expected in ("p1 · g2", "adventurer 7", "adventurer 8"):
+            self.assertIn(expected, text)
+        for hidden in ("p2", "p3", "adventurer 9"):
+            self.assertNotIn(hidden, text)
+        self.assertEqual(text.count("Revive"), 2)
+        self.assertEqual(text.count("Dismiss"), 2)
+
+    def test_today_hides_stopped_sessions_when_none(self):
+        board = dict(_VIEWS_BOARD, adventurers=[_adventurer(stopped_without_report=False)])
+        self.assertNotIn("stopped without report", _render(board, "#today", "stopped-sessions", "text"))
+
     def test_today_lists_only_done_adventurers_with_dismiss(self):
         board = dict(
             _VIEWS_BOARD,
@@ -468,6 +494,7 @@ class WebViewBehaviorTests(unittest.TestCase):
     def test_today_is_the_default_for_empty_and_unknown_hashes(self):
         expected = _PANE_IDS - {
             "revive-starred",
+            "stopped-sessions",
             "asks",
             "done-adventurers",
             "ready-for-you",

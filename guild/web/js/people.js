@@ -19,7 +19,7 @@ function adventurerMeta(adventurer) {
   return parts.join(" · ");
 }
 
-function renderAdventurerDismiss(adventurer) {
+export function renderAdventurerDismiss(adventurer) {
   var actions = el("div");
   actions.className = "notice-actions";
   var button = textEl("button", "Dismiss");
@@ -33,7 +33,7 @@ function renderAdventurerDismiss(adventurer) {
   return actions;
 }
 
-function renderAdventurerRevive(adventurer) {
+export function renderAdventurerRevive(adventurer) {
   var actions = el("div");
   actions.className = "notice-actions";
   var button = explain(textEl("button", "Revive"), "ui", "reviveAdventurer");
