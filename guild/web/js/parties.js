@@ -3,7 +3,7 @@ import { appendAll, classedText, clear, datesAge, el, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { partyReviveUrl } from "./api.js";
 import { renderRowMenu } from "./menus.js";
-import { postPartyHandoffAction, postPartyParkAction, postPartyStarAction, postReviveEntry, submitPartyGoal, submitPartyPark } from "./actions.js";
+import { postPartyGoto, postPartyHandoffAction, postPartyParkAction, postPartyStarAction, postReviveEntry, submitPartyGoal, submitPartyPark } from "./actions.js";
 import { renderStatusBadge, renderStatusDetail } from "./notices.js";
 import { ideaSummary } from "./ideas.js";
 import {
@@ -338,6 +338,21 @@ function tmuxDuplicateText(windows) {
   }).join(", ");
 }
 
+function renderTmuxWindow(party, window, withGeneration) {
+  var key = party.name + " " + window.target;
+  var text = "tmux " + window.target + (withGeneration ? " (gen " + window.generation + ")" : "");
+  var line = explain(textEl("span", text), "ui", "tmuxWindow");
+  var button = explain(textEl("button", "go"), "ui", "tmuxGoto");
+  button.type = "button";
+  button.disabled = state.partyGotoBusy[key] === true;
+  button.addEventListener("click", function () {
+    postPartyGoto(party.name, window.target);
+  });
+  line.appendChild(button);
+  line.appendChild(classedText("span", state.partyGotoStatuses[key] || "", "ask-status"));
+  return line;
+}
+
 function renderParty(party) {
   var details = el("details");
   details.className = party.stopped_without_report || party.stale_generation_live || party.tmux_windows.length > 1
@@ -362,9 +377,9 @@ function renderParty(party) {
     );
   }
   var facts = [renderRoleBadge(party.raids), renderRemainingBadge(party.remaining)];
-  if (party.tmux_windows.length === 1) {
-    facts.push(explain(textEl("span", "tmux " + party.tmux_windows[0].target), "ui", "tmuxWindow"));
-  }
+  party.tmux_windows.forEach(function (window) {
+    facts.push(renderTmuxWindow(party, window, party.tmux_windows.length > 1));
+  });
   if (party.ctx !== null) {
     var ctxSource = party.ctx.source === "configured" ? "" : " (" + party.ctx.source + ")";
     var ctxText = textEl("span", "context " + party.ctx.pct + "% / " + party.ctx.threshold + "%" + ctxSource);

@@ -29,6 +29,10 @@ export function partyReviveUrl(party) {
   return "/api/parties/" + party + "/revive";
 }
 
+export function partyGotoUrl(party) {
+  return "/api/parties/" + party + "/goto";
+}
+
 export function adventurerReviveUrl(adventurerId) {
   return "/api/adventurers/" + adventurerId + "/revive";
 }

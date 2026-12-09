@@ -1207,6 +1207,30 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
         self.assertIn("tmux guild:3", out)
         self.assertNotIn("tmux windows", out)
 
+    def _goto_posts(self, windows):
+        parties = [dict(_BOARD["parties"][0], tmux_windows=windows)]
+        out = _render_at(
+            dict(_BOARD, parties=parties),
+            _view_hash("all", "all"),
+            "parties",
+            "posts",
+            actions=[{"click": "go"}],
+        )
+        return json.loads(out)
+
+    def test_go_button_posts_the_window_of_the_party(self):
+        windows = [{"target": "guild:3", "name": "a", "generation": 2, "current": True}]
+        posts = [post for post in self._goto_posts(windows) if post[0].endswith("/goto")]
+        self.assertEqual(posts, [["/api/parties/a/goto", {"window": "guild:3"}]])
+
+    def test_go_button_per_window_when_duplicated(self):
+        windows = [
+            {"target": "guild:3", "name": "a", "generation": 1, "current": False},
+            {"target": "guild:7", "name": "a", "generation": 2, "current": True},
+        ]
+        posts = [post for post in self._goto_posts(windows) if post[0].endswith("/goto")]
+        self.assertEqual([post[1]["window"] for post in posts], ["guild:3", "guild:7"])
+
     def test_party_card_flags_several_tmux_windows(self):
         windows = [
             {"target": "guild:3", "name": "a", "generation": 1, "current": False},

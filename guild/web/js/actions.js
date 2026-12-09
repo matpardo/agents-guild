@@ -1,6 +1,6 @@
 import { sessionToken } from "./session.js";
 import { state } from "./state.js";
-import { NO_SESSION_MESSAGE, adventurerDismissUrl, errorMessage, memoryUrl, partyHandoffUrl, prUrl, sendPost, taskMoveUrl } from "./api.js";
+import { NO_SESSION_MESSAGE, adventurerDismissUrl, errorMessage, memoryUrl, partyGotoUrl, partyHandoffUrl, prUrl, sendPost, taskMoveUrl } from "./api.js";
 import { EMPTY_REASON_MESSAGE } from "./menus.js";
 import { refreshBoard } from "./refresh.js";
 
@@ -118,6 +118,23 @@ export function postPartyParkAction(partyName, action, payload) {
     } else {
       state.partyParkStatuses[partyName] = errorMessage(result.body);
     }
+    refreshBoard();
+  });
+}
+
+export function postPartyGoto(partyName, target) {
+  var key = partyName + " " + target;
+  if (sessionToken() === null) {
+    state.partyGotoStatuses[key] = NO_SESSION_MESSAGE;
+    refreshBoard();
+    return;
+  }
+  state.partyGotoBusy[key] = true;
+  state.partyGotoStatuses[key] = "sending...";
+  refreshBoard();
+  sendPost(partyGotoUrl(partyName), { window: target }).then(function (result) {
+    delete state.partyGotoBusy[key];
+    state.partyGotoStatuses[key] = result.ok ? result.body.message : errorMessage(result.body);
     refreshBoard();
   });
 }
