@@ -32,10 +32,14 @@ def _lower_priority():
     os.nice(_LOW_PRIORITY_NICE)
 
 
+def launcher_argv(argv):
+    return [sys.executable, "-I", "-c", _ISOLATED_LAUNCHER, str(_REPO_ROOT)] + list(argv)
+
+
 def spawn_detached(argv, cwd, low_priority):
     try:
         subprocess.Popen(
-            [sys.executable, "-I", "-c", _ISOLATED_LAUNCHER, str(_REPO_ROOT)] + list(argv),
+            launcher_argv(argv),
             cwd=str(cwd),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,

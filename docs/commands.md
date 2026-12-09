@@ -894,7 +894,7 @@ guild idea confirm-export <receipt.md>
 
 ## Background jobs
 
-Guild has no daemon and installs no systemd timers. Seven jobs keep the stored state fresh. Each starts, detached, when it is due and one of these runs: a session hook (`session-start`, `prompt-submit`, `stop`), a `pr wait` that sees no sync for 30 minutes, or `guild web`, which checks every minute while it runs, with or without a browser open. Leave `guild web` running (tmux, a login autostart) for a schedule like timers. An idle machine, with no session and no `guild web`, runs nothing.
+Guild has no daemon and installs no systemd timers. Seven jobs keep the stored state fresh. Each starts, detached, when it is due and one of these runs: a session hook (`session-start`, `prompt-submit`, `stop`), a `pr wait` that sees no sync for 30 minutes, or `guild web`, which checks every minute while it runs, with or without a browser open. Leave `guild web` running (`guild web start`, or a login autostart) for a schedule like timers. An idle machine, with no session and no `guild web`, runs nothing.
 
 | job | command | every |
 |---|---|---|
@@ -1010,6 +1010,10 @@ Serves the same board in a browser, with more room for filtering, collapsing and
 
 ```
 guild web [--port <n>]
+guild web start [--port <n>]
+guild web url
+guild web restart
+guild web stop
 ```
 
 ```
@@ -1017,7 +1021,14 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 ```
 
 - `--port` defaults to 8765. `--port 0` lets the OS pick a free port. It always prints the real resolved URL before serving, with the session token in the fragment (never sent to the server). Open that exact URL. Without the token, or with an old one, the board shows one message asking for the session link instead of the board; pasting the URL with `#t=<token>` into the same tab loads it without a reload.
-- The server serves the page files it loaded at start, so restart `guild web` after updating guild.
+- Without an action it serves in the foreground until `Ctrl-C` or `SIGTERM`.
+- `start` runs the same server detached from the terminal, waits for it and prints `guild web: <url>`; its output goes to `web.log` in the guild state directory. With a server already running it prints `guild web: already running: <url>` and starts nothing. When it does not come up within 5 seconds it fails with the last lines of `web.log`.
+- `url` prints the URL of the running server, or fails with `web: not running`.
+- `stop` sends `SIGTERM` and waits 5 seconds, then `SIGKILL`. With no server it prints `guild web: not running` and succeeds.
+- `restart` stops the running server and starts it again on the same port; with none running it starts one on `--port`.
+- A running server, foreground or detached, records its pid, port and URL in `web.json` (mode 0600) in the guild state directory and removes it on exit. A record whose pid is gone or whose port does not answer counts as not running and is removed. `start`, `url`, `stop` and `restart` read it.
+- The server serves the page files it loaded at start, so restart it after updating guild: `./update.sh` runs `guild web restart` when a server is running.
+- The web board has no start or stop control: a server cannot restart itself from its own page.
 - Every feature works in both the CLI and the web. A web write runs the same `guild/commands` function as the CLI, as the human actor.
 - While it runs, it is also the ticker of the [background jobs](#background-jobs).
 

@@ -26,7 +26,10 @@ class UpdateScriptTests(unittest.TestCase):
         (self.dev / "install.sh").write_text("#!/usr/bin/env bash\necho installed\n")
         (self.dev / "bin").mkdir()
         (self.dev / "bin" / "guild").write_text(
-            '#!/usr/bin/env bash\necho "doctor says ${DOCTOR_EXIT:-0}"\nexit ${DOCTOR_EXIT:-0}\n'
+            "#!/usr/bin/env bash\n"
+            'if [ "$1" = web ] && [ "$2" = url ]; then exit "$WEB_URL_EXIT"; fi\n'
+            'if [ "$1" = web ]; then echo "web $2 ran"; exit "$WEB_RESTART_EXIT"; fi\n'
+            'echo "doctor says ${DOCTOR_EXIT:-0}"\nexit ${DOCTOR_EXIT:-0}\n'
         )
         (self.dev / "update.sh").write_text(_SOURCE_SCRIPT.read_text())
         os.chmod(self.dev / "update.sh", 0o755)
@@ -46,7 +49,16 @@ class UpdateScriptTests(unittest.TestCase):
         _git(self.dev, "push", "-q", "origin", "main")
 
     def _run(self, args, doctor_exit):
-        env = dict(os.environ, HOME=str(self.home), DOCTOR_EXIT=str(doctor_exit))
+        return self._run_with_web(args, doctor_exit, 1, 0)
+
+    def _run_with_web(self, args, doctor_exit, web_url_exit, web_restart_exit):
+        env = dict(
+            os.environ,
+            HOME=str(self.home),
+            DOCTOR_EXIT=str(doctor_exit),
+            WEB_URL_EXIT=str(web_url_exit),
+            WEB_RESTART_EXIT=str(web_restart_exit),
+        )
         return subprocess.run(["bash", str(self.base / "update.sh"), *args], capture_output=True, text=True, env=env)
 
     def test_fast_forwards_the_base_clone_to_origin_main_and_lists_changes(self):
@@ -96,6 +108,23 @@ class UpdateScriptTests(unittest.TestCase):
         result = self._run([], 1)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("need attention", result.stdout)
+
+    def test_restarts_a_running_web_board(self):
+        result = self._run_with_web([], 0, 0, 0)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("web restart ran", result.stdout)
+        self.assertIn("doctor says 0", result.stdout)
+
+    def test_leaves_a_stopped_web_board_alone(self):
+        result = self._run([], 0)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("web restart ran", result.stdout)
+
+    def test_failed_web_restart_still_runs_the_checks(self):
+        result = self._run_with_web([], 0, 0, 1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("did not restart", result.stdout)
+        self.assertIn("doctor says 0", result.stdout)
 
     def test_rejects_any_argument(self):
         result = self._run([str(self.base)], 0)
