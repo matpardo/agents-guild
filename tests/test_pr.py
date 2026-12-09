@@ -477,3 +477,55 @@ class PrRelinkTests(GuildTestCase):
         code, out, err = self.run_cli(["rebuild"], None, None)
         self.assertEqual(code, 0, err)
         self.assertEqual(self._rows(), [])
+
+
+class PrSetActorTests(PrSetTests):
+    def setUp(self):
+        super().setUp()
+        self.run_cli(
+            ["quest", "add", "loose", "--open", "--no-epic", "--title", "L", "--tasks", "T01", "--titles", "x"],
+            None,
+            self.repo_dir,
+        )
+        self.run_cli(["adventurer", "start", "job", "--task", "loose/T01", "--reason", "r"], "adv-1", self.repo_dir)
+        self.write_gh_fixture("view_acme-app_5", {"state": "OPEN", "isDraft": False, "headRefName": "b", "title": "t"})
+        self.run_cli(
+            ["pr", "track", "acme/app#5", "--task", "loose/T01", "--what", "x", "--waits", "CI"],
+            "adv-1",
+            self.repo_dir,
+        )
+
+    def pr_row(self, number):
+        conn = sqlite3.connect(str(self.data_home / "guild" / "guild.db"))
+        conn.row_factory = sqlite3.Row
+        row = conn.execute("SELECT waits, blocked_external FROM prs WHERE number = ?", (number,)).fetchone()
+        conn.close()
+        return row
+
+    def test_adventurer_sets_its_own_pr(self):
+        code, _, err = self.run_cli(["pr", "set", "acme/app#5", "--waits", "review"], "adv-1", self.repo_dir)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.pr_row(5)["waits"], "review")
+
+    def test_adventurer_cannot_set_a_party_pr(self):
+        code, _, err = self.run_cli(["pr", "set", "acme/app#1", "--waits", "review"], "adv-1", self.repo_dir)
+        self.assertEqual(code, 1)
+        self.assertIn("belongs to another session", err)
+
+    def test_party_cannot_set_an_adventurer_pr(self):
+        code, _, err = self.run_cli(["pr", "set", "acme/app#5", "--waits", "review"], "sess-1", self.repo_dir)
+        self.assertEqual(code, 1)
+        self.assertIn("belongs to another session", err)
+
+    def test_human_terminal_sets_any_pr_from_any_folder(self):
+        code, _, err = self.run_cli(["pr", "set", "acme/app#5", "--blocked-external", "parked"], None, self.root)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.pr_row(5)["blocked_external"], "parked")
+        code, _, err = self.run_cli(["pr", "set", "acme/app#1", "--waits", "human"], None, self.repo_dir)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.pr_row(1)["waits"], "human")
+
+    def test_unbound_session_is_refused(self):
+        code, _, err = self.run_cli(["pr", "set", "acme/app#5", "--waits", "x"], "stranger", self.repo_dir)
+        self.assertEqual(code, 1)
+        self.assertIn("session not bound", err)

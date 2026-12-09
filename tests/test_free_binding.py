@@ -105,7 +105,7 @@ class PromoteTests(AdventurerTestCase):
     def test_active_adventurer_pr_refuses_a_task_link(self):
         code, out, err = self.cli(["pr", "set", "acme/app#2", "--task", "demo-epic/T02"], "adv-1")
         self.assertEqual(code, 1)
-        self.assertIn("adventurers do one job", err)
+        self.assertIn("an adventurer's PR is linked with --card only", err)
 
     def test_promoted_pr_links_to_a_party_task(self):
         self.cli(

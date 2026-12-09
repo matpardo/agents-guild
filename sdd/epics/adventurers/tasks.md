@@ -3,7 +3,7 @@ epic: adventurers
 type: tasks
 title: Adventurers do one job and report what is pending
 status: done
-updated: 2026-11-09
+updated: 2026-12-08
 ---
 
 # Tasks: Adventurers do one job and report what is pending
@@ -202,3 +202,15 @@ updated: 2026-11-09
 **Acceptance:**
 - [x] The board text and the web model list adventurers from newest to oldest.
 - [x] `guild adventurers` lists active adventurers from newest to oldest, then the recent finished ones.
+
+## T19 — pr set follows the PR owner, and the human can run it from a terminal
+
+**Depends on:** —
+**Status:** [x] done
+
+**What:** `guild pr set` required a party session before checking who owned the PR, so an adventurer could not update its own PR and the human could not run it from a terminal. Decisión del dev, 2026-12-08: it now checks the owner, and a plain terminal may set any tracked PR.
+
+**Acceptance:**
+- [x] An adventurer sets its own PR; setting a party's PR is refused, and a party setting an adventurer's PR is refused.
+- [x] A plain terminal sets any tracked PR from any folder.
+- [x] An unbound session is still refused.
