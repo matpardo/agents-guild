@@ -115,7 +115,7 @@ Then remove by hand the `@~/.claude/GUILD.md` line from `~/.claude/CLAUDE.md`.
 3. Open Claude Code inside a checkout that matches the project paths. The hook tells the session it is not bound and suggests how. For several PRs it starts a party: `guild party start <name> --reason "<why>" --goal "<what for>" --done-when "<end condition>"`. For one PR it starts an adventurer: `guild adventurer start "<job>" --task <quest>/<tid> --reason "<why>"`. Ask the session to follow it.
 4. See the board: `guild board`. It shows each party, its tasks, its PRs and what it waits on.
 5. See what needs you: `guild asks`. Answer with `guild answer <id> "<text>"`, or dismiss with `guild dismiss <id>`, from your own terminal.
-6. Open the web board: `guild web`. It serves the same data in your browser and lets you act on it.
+6. Open the web board: `guild web start`. It runs in the background, prints the URL and serves the same data in your browser, where you can act on it. `guild web url` prints the URL again, `guild web stop` stops it.
 7. Ask what to do next: `guild next` prints the next action for your party.
 
 ## Core concepts
@@ -133,7 +133,7 @@ More in [Concepts](docs/concepts.md).
 
 A normal day takes two commands, from any folder:
 
-1. `guild web` opens the board in your browser. Asks, PRs and the merge order are all there.
+1. `guild web start` starts the board in the background (`guild web url` prints its URL). Asks, PRs and the merge order are all there. `./update.sh` restarts it when it runs.
 2. `guild revive --all` relaunches every active party and every stopped adventurer. Each one runs in its own window of a tmux session named `guild`, in the folder it was working in. The web board does the same with its `Revive all` button (it asks for a second click), a `Revive starred` button (and `guild revive --starred`) relaunches only the parties you starred, and each party or stopped adventurer has its own `Revive` button. To see the relaunched sessions, run `tmux attach -t guild` in a terminal; the buttons remind you. A session that is still running is never relaunched.
 
 The sessions run in the background: closing the terminal does not stop them. To watch them, run `tmux attach -t guild` (`tmux switch-client -t guild` when you are already in tmux). There, `Ctrl-b w` picks a window and `Ctrl-b d` leaves them running.

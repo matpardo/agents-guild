@@ -72,7 +72,7 @@ def _handle_export(ctx, args):
 def _handle_web(ctx, args):
     from guild.commands import web as web_commands
 
-    return web_commands.run(args.port)
+    return web_commands.run(args.action, args.port)
 
 
 def add_whoami_parser(subparsers):
@@ -135,5 +135,11 @@ def add_export_parser(subparsers):
 
 def add_web_parser(subparsers):
     web = subparsers.add_parser("web", help="serve the local board in a browser")
+    web.add_argument(
+        "action",
+        nargs="?",
+        choices=("start", "stop", "restart", "url"),
+        help="start in the background, stop it, restart it, or print its URL (none: serve in the foreground)",
+    )
     web.add_argument("--port", type=int, default=8765, help="port to listen on")
     web.set_defaults(handler=_handle_web)

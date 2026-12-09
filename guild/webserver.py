@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import sqlite3
 import sys
 import threading
@@ -10,7 +11,7 @@ from http import server as http_server
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from guild import ask_detail, due_jobs
+from guild import ask_detail, due_jobs, web_process
 from guild.commands import board as board_commands
 from guild.commands import web_actions
 from guild.errors import GuildError
@@ -592,12 +593,17 @@ def serve_forever(port, state_dir):
     server = start(port, state_dir)
     ticker_stop, ticker_thread = _start_due_jobs_ticker(state_dir)
     actual_port = server.server_address[1]
-    print("guild web: http://127.0.0.1:{}/#t={}".format(actual_port, server.session_token), flush=True)
+    server_url = web_process.url(actual_port, server.session_token)
+    previous_sigterm = signal.signal(signal.SIGTERM, signal.default_int_handler)
+    web_process.record(state_dir, os.getpid(), actual_port, server_url)
+    print("guild web: {}".format(server_url), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        web_process.forget(state_dir, os.getpid())
+        signal.signal(signal.SIGTERM, previous_sigterm)
         ticker_stop.set()
         ticker_thread.join()
         server.server_close()

@@ -527,3 +527,16 @@ updated: 2026-12-08
 - [x] Today shows `stopped without report (N)` after revive starred: unstarred stopped parties with `Revive`, stopped adventurers with `Revive` when revivable and `Dismiss`.
 - [x] The section is hidden when nothing is stopped and in every other view.
 - [x] `guild board` prints `STOPPED WITHOUT REPORT · N` after `NEEDS YOU` with the revive and dismiss commands.
+
+## T54 — Run the web board in the background
+
+**Depends on:** T01
+**Status:** [x] done
+
+**What:** `guild web` held a terminal while the board and its background-job ticker had to stay running, and had to be restarted by hand after every update. Decisión del dev, 2026-12-08: the board runs detached and gives its URL back on demand.
+
+**Acceptance:**
+- [x] `guild web start` serves detached, prints the URL, and prints the running server's URL instead of starting a second one.
+- [x] `guild web url`, `stop` and `restart` act on the running server through a pid, port and URL record that the server writes and removes; a record with a dead pid or a closed port counts as not running.
+- [x] The server stops cleanly on `SIGTERM`; `stop` falls back to `SIGKILL` after 5 seconds.
+- [x] `./update.sh` restarts a running board.

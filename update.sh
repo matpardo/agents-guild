@@ -33,6 +33,10 @@ fi
 
 "$BASE/install.sh"
 
+if "$BASE/bin/guild" web url >/dev/null 2>&1; then
+  "$BASE/bin/guild" web restart || echo "update: guild web did not restart; run guild web start"
+fi
+
 echo
 echo "checks:"
 if ! "$BASE/bin/guild" doctor; then
