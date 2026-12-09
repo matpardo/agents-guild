@@ -250,6 +250,15 @@ def unblock_external(ctx, ref):
     return _set_blocked_external_as_human(ctx, ref, None)
 
 
+def _set_actor(ctx, repo):
+    if ctx.session_id is None:
+        return None, merge_queue_commands._project_for_repo(ctx, repo)
+    if identity.resolve_adventurer(ctx.conn, ctx.session_id) is not None:
+        return None, config.require_project(ctx.cwd, ctx.projects_dir)
+    binding = identity.require_binding(ctx.conn, ctx.session_id)
+    return binding["party"], config.require_project(ctx.cwd, ctx.projects_dir)
+
+
 def set_(
     ctx,
     ref,
@@ -284,10 +293,11 @@ def set_(
             1,
         )
     repo, number = refs.parse_pr_ref(ref)
-    binding = identity.require_binding(ctx.conn, ctx.session_id)
-    project = config.require_project(ctx.cwd, ctx.projects_dir)
+    actor, project = _set_actor(ctx, repo)
     with db.writing(ctx.conn):
         row = _load_pr(ctx.conn, repo, number)
+        if ctx.session_id is not None:
+            _require_owner(ctx, row)
         fields = _current_fields(row)
         fields["lifecycle"] = lifecycle if lifecycle is not None else row["lifecycle"]
         fields["waits"] = waits if waits is not None else row["waits"]
@@ -299,9 +309,8 @@ def set_(
             blocked_external, no_blocked_external, row["blocked_external"]
         )
         if task_ref is not None or card is not None:
-            _require_owner(ctx, row)
             fields.update(_link_fields(ctx, row, task_ref, card))
-        _append_pr_set(ctx, binding["party"], project, repo, number, fields)
+        _append_pr_set(ctx, actor, project, repo, number, fields)
     new_lifecycle = fields["lifecycle"]
     message = "PR '{}#{}' updated".format(repo, number)
     if new_lifecycle == "ready" and row["gh_draft"]:
