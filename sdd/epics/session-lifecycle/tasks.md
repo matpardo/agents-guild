@@ -3,7 +3,7 @@ epic: session-lifecycle
 type: tasks
 title: Handoffs that clean up and sessions that respawn
 status: done
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Tasks: Handoffs that clean up and sessions that respawn
@@ -346,3 +346,14 @@ updated: 2026-12-07
 **Acceptance:**
 - [x] A respawn whose recorded cwd is a removed worktree launches the next generation from the nearest main checkout above it.
 - [x] With no main checkout above it the respawn still fails with `cwd missing` and keeps the old session.
+
+## T30 — Doctor warns when a project never prunes closed handoffs
+
+**Depends on:** T28
+**Status:** [x] done
+
+**What:** No project set `handoff_retention_days`, so closed-party handoffs were never deleted and nobody noticed. Decisión del dev, 2026-12-08: `guild doctor` warns per project until the key is set.
+
+**Acceptance:**
+- [x] A project without `handoff_retention_days` gets one `warn` line naming it and suggesting a value.
+- [x] A project with the key gets none.

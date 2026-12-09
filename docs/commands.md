@@ -54,6 +54,7 @@ guild doctor [--scan-prs]
 - It warns when a located local base is behind its `origin/<base>` ref, whatever `fast_forward_base` says. It never fetches, so it compares against the last fetched state.
 - It warns when no clipboard tool (`wl-copy`, `xclip`, `xsel`) is found for `guild revive`.
 - It shows the `session leads several parties` finding as a `warn`.
+- It warns for each project without `handoff_retention_days`, because closed-party handoffs are then never deleted (see `guild handoff prune`).
 
 ### `guild init-project`
 

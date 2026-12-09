@@ -215,6 +215,23 @@ class DoctorTests(GuildTestCase):
         self.assertIn("ok      project acme", out)
         self.assertIn("warn    project acme still has a 'dispatcher' key", out)
 
+    def test_warns_when_a_project_keeps_closed_handoffs_forever(self):
+        self.register_project("acme", ["acme/app"])
+        out = self._doctor_out_for_clean_setup()
+        self.assertIn(
+            "warn    project acme has no handoff_retention_days: closed-party handoffs are never deleted"
+            " (set it, e.g. 30)",
+            out,
+        )
+
+    def test_no_retention_warning_when_set(self):
+        self.register_project("acme", ["acme/app"])
+        path = self.config_home / "guild" / "projects" / "acme.json"
+        data = json.loads(path.read_text())
+        data["handoff_retention_days"] = 30
+        path.write_text(json.dumps(data))
+        self.assertNotIn("handoff_retention_days", self._doctor_out_for_clean_setup())
+
     def _write_global(self, data):
         (self.config_home / "guild").mkdir(parents=True, exist_ok=True)
         (self.config_home / "guild" / "guild.json").write_text(json.dumps(data))

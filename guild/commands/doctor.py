@@ -142,6 +142,14 @@ def _project_lines(projects_dir, state_dir, global_config):
                     ),
                 )
             )
+        if "handoff_retention_days" not in data:
+            lines.append(
+                (
+                    True,
+                    "warn    project {} has no handoff_retention_days: closed-party handoffs are never deleted"
+                    " (set it, e.g. 30)".format(data["name"]),
+                )
+            )
         lines.extend(_compaction_lines(state_dir, global_config, data))
         for warning in localbase.behind_warning_lines(data):
             lines.append((True, "warn    {}".format(warning)))
