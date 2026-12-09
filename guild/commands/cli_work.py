@@ -54,6 +54,15 @@ def _handle_party_unpark(ctx, args):
     return 0
 
 
+def _handle_party_goto(ctx, args):
+    from guild import tmux_windows
+    from guild.commands import party_goto
+
+    inside_tmux = bool(os.environ.get("TMUX"))
+    cli_common.print_text(party_goto.goto_from_terminal(ctx, args.party, args.window, tmux_windows.Tmux(), inside_tmux))
+    return 0
+
+
 def _handle_party_close(ctx, args):
     from guild import lifecycle
     from guild.commands import party as party_commands
@@ -366,6 +375,11 @@ def add_party_parser(subparsers):
     unstar = actions.add_parser("unstar", help="clear the starred mark of a party")
     unstar.add_argument("name")
     unstar.set_defaults(handler=_handle_party_unstar)
+
+    goto = actions.add_parser("goto", help="jump to the tmux window of a party (human terminal only)")
+    goto.add_argument("party")
+    goto.add_argument("--window", default=None, help="tmux target such as guild:3; default is the current generation")
+    goto.set_defaults(handler=_handle_party_goto)
 
     close = actions.add_parser(
         "close", help="close a party; refuses while quests are unfinished or asks or PRs are open unless --force"

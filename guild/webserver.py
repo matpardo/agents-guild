@@ -51,6 +51,7 @@ _TASK_MOVE_RE = re.compile(r"^/api/quests/([^/]+)/tasks/([^/]+)/move$")
 _TASK_DISCARD_RE = re.compile(r"^/api/quests/([^/]+)/tasks/([^/]+)/(discard|restore)$")
 _PARTY_HANDOFF_RE = re.compile(r"^/api/parties/([^/]+)/hand-off$")
 _PARTY_REVIVE_RE = re.compile(r"^/api/parties/([^/]+)/revive$")
+_PARTY_GOTO_RE = re.compile(r"^/api/parties/([^/]+)/goto$")
 _PARTY_GOAL_RE = re.compile(r"^/api/parties/([^/]+)/goal$")
 _PARTY_PARK_RE = re.compile(r"^/api/parties/([^/]+)/(park|unpark)$")
 _PARTY_STAR_RE = re.compile(r"^/api/parties/([^/]+)/(star|unstar)$")
@@ -269,6 +270,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             raise _RequestRejected(400, "party must be a string")
         if action == "order-quest" and not ("after" in payload and isinstance(payload["after"], (str, type(None)))):
             raise _RequestRejected(400, "after must be a string or null")
+        if action == "goto-party" and not isinstance(payload.get("window"), str):
+            raise _RequestRejected(400, "window must be a string")
         if action == "move" and not isinstance(payload.get("to"), str):
             raise _RequestRejected(400, "to must be a string")
         if action == "discard" and not (
@@ -396,6 +399,10 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if party_revive_match is not None:
             party = party_revive_match.group(1)
             return self._post_action("revive-party", lambda payload: web_actions.run_revive([party], [], False, False))
+        party_goto_match = _PARTY_GOTO_RE.match(path)
+        if party_goto_match is not None:
+            party = party_goto_match.group(1)
+            return self._post_action("goto-party", lambda payload: web_actions.run_party_goto(party, payload["window"]))
         if path == _COMPACT_PATH:
             return self._post_action("compact", lambda payload: web_actions.run_compact())
         if path == _RESOURCES_COLLECT_PATH:

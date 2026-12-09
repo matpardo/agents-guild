@@ -105,3 +105,10 @@ updated: 2026-12-09
 **Status:** [x] done
 
 **What:** the board and the web party card show the tmux window (`session:index`) of each live leader session of a party, read live from `/proc/<pid>/environ` (`TMUX_PANE`) and one `tmux list-panes -a`, with nothing stored; a party whose live sessions sit in more than one window is flagged red as `in N tmux windows` with the generation of each.
+
+## T14 — jump to a party's tmux window
+
+**Depends on:** T13
+**Status:** [x] done
+
+**What:** `guild party goto <party> [--window <target>]` (human terminal only) switches the current tmux client to the party's live window, or prints `tmux attach -t <target>` outside tmux; the web party card has a `go` button per tmux window that switches the most recently active tmux client, and both re-derive the party's live windows before touching tmux.

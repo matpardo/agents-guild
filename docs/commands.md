@@ -89,6 +89,7 @@ guild party park <party> --reason "<what it waits on>"
 guild party unpark <party>
 guild party star <party>
 guild party unstar <party>
+guild party goto <party> [--window <target>]
 guild party close [<party>] --pending "<text>" [--force]
 ```
 
@@ -102,6 +103,7 @@ guild party close [<party>] --pending "<text>" [--force]
 - Plain `resume <party>` prints the previous generation's handoff plus one read-only, non-acknowledging `guild next` line. The next `SessionStart` (for example after `/clear`) shows them once more, then goes back to the normal brief.
 - `park` and `unpark` are for a human terminal or the web (Park and Unpark buttons). The mark clears when a session resumes the party.
 - `star` and `unstar` are the human's mark for the parties they are working on (Star and Unstar buttons in the web party view). The board text prints `★ ` before a starred party and lists it first; the board JSON carries `starred`. Both are refused on a closed party, and when the party already has (or lacks) the mark.
+- `goto` jumps to the tmux window of a party, for a human terminal only (refused inside a Claude Code session). Inside tmux it switches the current client to the window of the current generation, or to `--window <target>` (`guild:3`). Outside tmux it only prints `tmux attach -t <target>`. It fails with `party <x> has no live tmux window` when none is live and with `party <x> is not in window <t>; refresh` when `--window` is not one of the party's live windows. The web party card has a `go` button beside each tmux window: `POST /api/parties/<name>/goto` (body `{"window": "guild:3"}`) switches the most recently active tmux client, and fails with `no tmux client attached: run tmux attach -t guild` when none is attached.
 - A party with no live session whose only work left is blocked tasks shows `blocked`, with the blocked count per reason.
 
 **Closing a party.** `party close` closes your own party. From a terminal, `party close <party>` closes any party.

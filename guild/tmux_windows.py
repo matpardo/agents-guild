@@ -123,6 +123,27 @@ def pane_targets(tmux):
     return targets
 
 
+def latest_client(tmux):
+    returncode, output = tmux.run(["list-clients", "-F", "#{client_activity}\t#{client_name}"])
+    if returncode != 0:
+        return None
+    clients = []
+    for line in output.splitlines():
+        activity, _, name = line.partition("\t")
+        if activity.isdigit() and name:
+            clients.append((int(activity), name))
+    if not clients:
+        return None
+    return max(clients)[1]
+
+
+def switch_client(tmux, client, target):
+    args = ["switch-client", "-t", target]
+    if client is not None:
+        args = ["switch-client", "-c", client, "-t", target]
+    return _ok(tmux, args)
+
+
 def window_in_session(tmux, window_id):
     returncode, output = tmux.run(["list-windows", "-t", SESSION, "-F", "#{window_id}"])
     if returncode != 0:

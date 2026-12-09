@@ -16,6 +16,7 @@ from guild.commands import loot as loot_commands
 from guild.commands import memory as memory_commands
 from guild.commands import notice as notice_commands
 from guild.commands import party as party_commands
+from guild.commands import party_goto as party_goto_commands
 from guild.commands import pr as pr_commands
 from guild.commands import quest as quest_commands
 from guild.commands import raid_pause as raid_pause_commands
@@ -307,6 +308,14 @@ def run_revive(party_names, adventurer_ids, select_all, starred_only):
             tmux_windows.Tmux(),
             None,
         )
+    finally:
+        ctx.conn.close()
+
+
+def run_party_goto(party, window):
+    ctx = _action_context()
+    try:
+        return party_goto_commands.goto_from_board(ctx, party, window, tmux_windows.Tmux())
     finally:
         ctx.conn.close()
 
