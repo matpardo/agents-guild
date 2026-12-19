@@ -74,7 +74,7 @@ Results on Linux, outside a sandbox:
 | guild with the session id unset | closed |
 | guild with a forged session id | OPEN |
 
-The Claude Code Bash sandbox closes the other three. The probe starts `guild` from Python, so under the sandbox its two session-id probes are `skipped`: to measure those, run the forms as single Bash calls in a nested session, `claude -p --settings '<json>' --allowedTools Bash -- '<prompt>'`, which leaves your own settings alone. The setup and its results are in [Sandbox agent sessions](install.md#sandbox-agent-sessions).
+The Claude Code Bash sandbox closes the other three, but it is not recommended for everyday work: see [Sandbox agent sessions](install.md#sandbox-agent-sessions). Under it the two session-id probes are `skipped`, because the probe starts `guild` from Python.
 
 ## Status
 

@@ -1,7 +1,7 @@
 # ADR: Agent sessions are isolated by the Bash sandbox plus an ancestor check
 
 - **Date:** 2026-12-10
-- **Status:** accepted
+- **Status:** accepted, amended 2026-12-19
 
 ## Context
 
@@ -25,3 +25,7 @@ Rejected: a separate Unix user that owns the database behind a local service. It
 - The check reads `/proc`, so it does nothing on macOS.
 
 Revisit the separate user if the residual matters, or if a Claude Code release changes how `excludedCommands` matches.
+
+## Amendment, 2026-12-19
+
+Decisión del dev: the sandbox is no longer the recommended setup. It breaks `git fetch`, `git push`, signed commits, `gh`, worktrees and `docker`, and excluding those leaves too little protection for the daily cost. It stays an option for sessions that run untrusted code or work unattended. The ancestor check stays.

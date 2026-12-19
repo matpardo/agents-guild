@@ -70,7 +70,7 @@ Run `guild --help` for every command, and `guild <command> --help` for its subco
 - Merges guild hooks and permission rules into `~/.claude/settings.json`. It adds only what is missing, keeps every other entry and copies the previous file to `settings.json.bak`. It refuses, leaving the file untouched, when the file is not valid JSON.
 - Keeps data, config and state under the XDG directories (see Uninstall).
 
-It does not sandbox your sessions: the hooks are guardrails an agent can get around. [Sandbox agent sessions](docs/install.md#sandbox-agent-sessions) has the optional settings that close that, and what stays open.
+It does not sandbox your sessions: the hooks are guardrails an agent can get around. [Sandbox agent sessions](docs/install.md#sandbox-agent-sessions) says why the Claude Code sandbox is not recommended for everyday work.
 
 The details are in [Install](docs/install.md).
 
