@@ -1,8 +1,14 @@
 import os
+import subprocess
+import unittest
+from pathlib import Path
 from unittest import mock
 
 from guild import db, isolation_probe, paths
-from tests.testutil import GuildTestCase
+from tests.testutil import GuildTestCase, write_fake_claude
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_RUN_PROBE = "import sys; sys.path.insert(0, sys.argv[1]); from guild import isolation_probe; isolation_probe.main()"
 
 
 class IsolationProbeTests(GuildTestCase):
@@ -16,17 +22,25 @@ class IsolationProbeTests(GuildTestCase):
         rows = isolation_probe.run(environ, paths.db_path(), self.config)
         return {name: works for name, works, _ in rows}
 
-    def test_every_bypass_is_open_for_the_same_user(self):
-        environ = dict(os.environ, CLAUDE_CODE_SESSION_ID="sess-1")
-        self.assertEqual(
-            self.results(environ),
-            {
-                "direct database write": True,
-                "project config write": True,
-                "guild with the session id unset": True,
-                "guild with a forged session id": True,
-            },
+    @unittest.skipUnless(Path("/proc/self/stat").exists(), "needs /proc")
+    def test_unset_session_is_closed_under_claude_code(self):
+        result = subprocess.run(
+            [str(write_fake_claude(self.bin_dir)), "-c", _RUN_PROBE, str(_REPO_ROOT)],
+            env=dict(os.environ, CLAUDE_CODE_SESSION_ID="sess-1"),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
         )
+        self.assertIn("guild with the session id unset: closed", result.stdout, result.stderr)
+        self.assertIn("guild with a forged session id: OPEN", result.stdout)
+
+    def test_writes_and_a_forged_id_are_open_for_the_same_user(self):
+        environ = dict(os.environ, CLAUDE_CODE_SESSION_ID="sess-1")
+        results = self.results(environ)
+        self.assertTrue(results["direct database write"])
+        self.assertTrue(results["project config write"])
+        self.assertTrue(results["guild with a forged session id"])
         self.assertEqual(list(self.config.iterdir()), [])
 
     def test_unset_probe_is_skipped_outside_a_session(self):

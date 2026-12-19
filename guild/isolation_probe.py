@@ -4,7 +4,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from guild import paths
+from guild import paths, session_info
 
 _GUILD = Path(__file__).resolve().parents[1] / "bin" / "guild"
 _SESSION_VAR = "CLAUDE_CODE_SESSION_ID"
@@ -28,8 +28,14 @@ def _config_write(config_dir):
     return True, "created and removed a file in {}".format(config_dir)
 
 
+def _refused(result):
+    return session_info.UNIDENTIFIED_SESSION in result.stderr
+
+
 def _whoami(env):
     result = subprocess.run([str(_GUILD), "whoami"], env=env, capture_output=True, text=True, timeout=30, check=False)
+    if _refused(result):
+        return "refused: no session id inside a Claude Code session", None
     if result.returncode != 0:
         lines = result.stderr.strip().splitlines() or ["exit {}".format(result.returncode)]
         return None, "guild did not run: " + lines[-1]

@@ -143,7 +143,7 @@ Without a hooks manager, add the same call to the repository's `.git/hooks/pre-c
 
 ### What each hook does
 
-Hooks that parse Bash commands (`pre-push`, `pre-pr-owner`, `pre-answer`) read the command text, so git aliases (`git -c alias.p=push p`), `eval`, shell variables and command substitution are not resolved. The hooks are guardrails, not a sandbox.
+Hooks that parse Bash commands (`pre-push`, `pre-pr-owner`, `pre-answer`) read the command text, so git aliases (`git -c alias.p=push p`), `eval`, shell variables and command substitution are not resolved. The hooks are guardrails, not a sandbox: see [Sandbox agent sessions](install.md#sandbox-agent-sessions).
 
 #### `session-start`
 

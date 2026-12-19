@@ -44,11 +44,14 @@ Guild finds out who is acting from the session, not from a login.
 **Actor resolution.** `CLAUDE_CODE_SESSION_ID` (or, for hooks, the `session_id` field on stdin) → `leaders` table → party.
 
 - An unbound session cannot write. It is refused with a hint to run `guild party start <name> --reason "<why>" --goal "<goal>" --done-when "<condition>"`, `guild adventurer start "<job>" --task <epic>/<tid> --reason "<why>"` or `guild party resume <party>`. Reads always work.
-- No session id at all (a plain terminal) resolves to the actor `human`. It is allowed for `answer`, `dismiss`, `notice create|close|seen|unseen`, `merge-queue pin|unpin`, `main red|green`, `finding record`, `pr set`, the PR block and unblock buttons of `guild web`, and all reads. Commands that write a party's own work (`task`, `pr track`, `claim`, `raid`, `ask`, `handoff`, `quest`) refuse it.
+- No session id at all (a plain terminal) resolves to the actor `human`, unless the command runs under a Claude Code process (see the trust model below). It is allowed for `answer`, `dismiss`, `notice create|close|seen|unseen`, `merge-queue pin|unpin`, `main red|green`, `finding record`, `pr set`, the PR block and unblock buttons of `guild web`, and all reads. Commands that write a party's own work (`task`, `pr track`, `claim`, `raid`, `ask`, `handoff`, `quest`) refuse it.
 
 **Project resolution.** A project is resolved from the current working directory against every project config's `paths` globs (first match wins, configs read in filename order). Commands that need a project fail clearly when none matches.
 
-**Trust model.** Guild is single-user, same-OS-user software. Hook stdin (the `session_id`, `cwd` and `tool_input` JSON Claude Code writes) and the `CLAUDE_CODE_SESSION_ID` environment variable are trusted at face value, by design. Anything that can set that env var or write to that stdin already runs as the same local user as guild itself, so there is no privilege boundary to enforce between local processes. Guild is not a sandbox and does not attempt to be one.
+**Trust model.** Guild is single-user, same-OS-user software. Hook stdin (the `session_id`, `cwd` and `tool_input` JSON Claude Code writes) and the `CLAUDE_CODE_SESSION_ID` environment variable are trusted at face value, by design. Anything that can set that env var or write to that stdin already runs as the same local user as guild itself, so guild alone enforces no privilege boundary between local processes.
+
+- One exception, on Linux: a command without a session id is refused when a Claude Code process is among its parents, so a session cannot act as the human by unsetting the variable.
+- Guild is not a sandbox. The boundary comes from the Claude Code Bash sandbox, which you turn on yourself: [Sandbox agent sessions](install.md#sandbox-agent-sessions) has the settings, what they close and what stays open.
 
 **Names.** Party, quest and project names are validated against a slug rule (`^[A-Za-z0-9][A-Za-z0-9._-]*$`, no `..` anywhere) before they can become a filesystem path (handoff files, project config files). This is defense against path traversal, not an identity boundary. A party name is never reused: `party start` and `adventurer promote` refuse a name that any party ever had, closed parties included, so a name always means one party and its history (tasks per day, leaders, events).
 

@@ -19,6 +19,12 @@ _FAKE_ACLI_SCRIPT = _REPO_ROOT / "tests" / "fake_acli.py"
 _cached_parser = functools.lru_cache(maxsize=None)(cli.build_parser)
 
 
+def write_fake_claude(directory):
+    fake = directory / "claude"
+    fake.symlink_to(sys.executable)
+    return fake
+
+
 class GuildTestCase(unittest.TestCase):
     def setUp(self):
         self._tempdir = tempfile.TemporaryDirectory()
@@ -67,6 +73,7 @@ class GuildTestCase(unittest.TestCase):
         for name in ("CLAUDE_CODE_SESSION_ID", "TMUX", "TMUX_PANE", "GUILD_RESUME"):
             os.environ.pop(name, None)
         self._patch_runner("guild.cli.build_parser", _cached_parser)
+        self._patch_runner("guild.session_info.runs_under_claude_code", lambda pid, session_pids: False)
         self.spawned_jobs = []
         self._patch_runner("guild.due_jobs.spawn_detached", self._record_spawn)
         self._patch_runner("guild.adapters.github._run", self._fake_gh_run)
