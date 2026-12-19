@@ -38,3 +38,14 @@ updated: 2026-12-19
 **Acceptance:**
 - [x] The full suite passes inside the sandbox.
 - [x] The docs say what the sandbox costs and when it pays off.
+
+## T04 — Trim the sandbox setup docs
+
+**Depends on:** T03
+**Status:** [x] done
+
+**What:** `docs/install.md` keeps a short note on why the sandbox is not recommended and when to consider it, instead of the full recipe and tables; the README, the other docs and `GUILD.md` match it, and the decision record carries the amendment (decisión del dev, 2026-12-19).
+
+**Acceptance:**
+- [x] No doc recommends the sandbox for everyday work.
+- [x] The docs still say that the hooks are guardrails, not a boundary.

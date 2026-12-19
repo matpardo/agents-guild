@@ -39,57 +39,21 @@ git worktree remove .claude/worktrees/feat-x
 
 ## Sandbox agent sessions
 
-Optional. The guild hooks are guardrails: they read command text and an agent can get around them. The Claude Code Bash sandbox makes the boundary real. `install.sh` does not turn it on, because it applies to everything your sessions run.
+The guild hooks are guardrails: they read command text and an agent can get around them. The Claude Code Bash sandbox makes the boundary real, but for everyday development it is not worth it, and `install.sh` does not turn it on.
 
-On Linux install `bubblewrap` and `socat` (`sudo apt install bubblewrap socat`), then merge this into `~/.claude/settings.json`:
+It was tried on 2026-12-19 on Linux and removed the same day. With only `guild *` in `excludedCommands`, direct writes to the database and forged session ids are closed, but `git fetch`, `git push`, signed commits, `gh`, `git worktree add` and `docker` fail. Excluding those too brings them back, and lets an agent that sets out to leave the sandbox do it through them.
+
+Consider it only for sessions that run untrusted code or work unattended on content from strangers, with only `guild *` excluded, and do the git and `gh` steps yourself. `guild` must then be the only command of a Bash call. Even so, guild's own code, the commands a project config names and tools other than Bash (MCP servers) stay outside it.
+
+Without the sandbox, on Linux, guild still refuses a session that unsets its id. To keep the file tools away from guild's data, add this to `~/.claude/settings.json`; it does not cover Bash commands:
 
 ```json
 {
-  "sandbox": {
-    "enabled": true,
-    "allowUnsandboxedCommands": false,
-    "excludedCommands": ["guild *"]
-  },
   "permissions": {
     "deny": ["Edit(~/.local/share/guild/**)", "Edit(~/.config/guild/**)"]
   }
 }
 ```
-
-- `excludedCommands` needs the `*`: `"guild"` alone does not match a call with arguments, and every guild command then fails.
-- Do not exclude anything else that can run other programs (`git`, `bash`, `python3`): it would reopen the direct writes. If your sessions need them, see [Is it worth it?](#is-it-worth-it).
-- The `deny` rules cover the file tools, which the Bash sandbox does not.
-
-What it closes, measured on 2026-12-19 with Claude Code 2.1.353 on Linux:
-
-| An agent tries to | Result |
-|---|---|
-| write the database or a project config from a command | closed by the sandbox |
-| forge the session id (`env CLAUDE_CODE_SESSION_ID=x guild ...`) | closed: it runs sandboxed and cannot open the database |
-| unset the session id (`env -u CLAUDE_CODE_SESSION_ID guild ...`, also behind `nohup` or `timeout`) | closed by guild: refused under a Claude Code process |
-| leave the session with `setsid`, `&`, `tmux` or `systemd-run` | closed by the sandbox |
-| call the `guild web` API on localhost with `curl` | closed by the sandbox |
-
-What stays open:
-
-- **Guild's own code.** A session whose working directory holds the code your `guild` runs (the base clone, when you develop guild itself) can edit it, and that code then runs outside the sandbox.
-- **Commands guild runs for you.** `guild init-project` accepts a config from a session, and a config can name commands (review validator, lifecycle, solo players) that guild runs outside the sandbox.
-- **Tools other than Bash.** MCP servers, such as a browser, run outside the sandbox.
-- **macOS.** The parent check reads `/proc`, so unsetting the session id stays open there.
-
-What changes for your sessions:
-
-- `guild` must be the only command of a Bash call. In a pipe, a chain or with a variable assignment in front it runs sandboxed and fails with `Read-only file system`.
-- The git `pre-commit` guard runs inside the sandbox, cannot open the database and lets the commit through with a `guild hook error`. The `pre-edit` hook still guards the file tools.
-- Other tools may need write paths (`sandbox.filesystem.allowWrite`) or network domains of their own, for example the folder of `guild outputs path`.
-
-### Is it worth it?
-
-For everyday development, usually not. Measured on 2026-12-19 on Linux, with an SSH remote, a key with a passphrase and GPG-signed commits: `git fetch`, `git push`, signed commits, `gh`, `git worktree add`, `git add` inside such a worktree and `docker` all fail, because the sandbox hides the keys, blocks the agent and docker sockets and keeps `.git/worktrees` read-only.
-
-Excluding those commands makes them work again when each runs alone, but they can run other programs (git hooks, `gh` aliases, a docker mount), so an agent that sets out to leave the sandbox can. What is left stops shortcuts and accidents, at a daily cost.
-
-Turn it on, with only `guild *` excluded, for sessions that run untrusted code or work unattended on content from strangers, and do the git and `gh` steps yourself. Without it, guild still refuses a session that unsets its id, and the `permissions.deny` rules above still work on their own.
 
 ## Update
 
