@@ -2,6 +2,13 @@ import json
 import os
 from pathlib import Path
 
+from guild.errors import GuildError
+
+UNIDENTIFIED_SESSION = (
+    "this runs inside a Claude Code session but CLAUDE_CODE_SESSION_ID is not set, so it cannot act as the human; "
+    "run guild without changing that variable, or run it from your own terminal"
+)
+_CLAUDE_PROCESS_NAME = "claude"
 _START_TIME_INDEX = 19
 _PROC = Path("/proc")
 _REPLACEABLE_NAME_SOURCES = ("derived", "auto", "hook")
@@ -40,6 +47,35 @@ def _same_process(pid, proc_start):
 
 def current_session_id():
     return os.environ.get("CLAUDE_CODE_SESSION_ID")
+
+
+def _parent_and_name(stat):
+    head, separator, tail = stat.rpartition(")")
+    fields = tail.split()
+    if not separator or len(fields) < 2:
+        return None
+    return int(fields[1]), head.partition("(")[2]
+
+
+def runs_under_claude_code(pid, session_pids):
+    while pid > 0:
+        try:
+            entry = _parent_and_name((_PROC / str(pid) / "stat").read_text(errors="replace"))
+        except OSError:
+            return False
+        if entry is None:
+            return False
+        pid, name = entry
+        if name == _CLAUDE_PROCESS_NAME or pid in session_pids:
+            return True
+    return False
+
+
+def refuse_unidentified_session(sessions_dir):
+    if current_session_id() is not None:
+        return
+    if runs_under_claude_code(os.getpid(), set(live_session_pids(sessions_dir).values())):
+        raise GuildError(UNIDENTIFIED_SESSION, 1)
 
 
 def _session_entry(sessions_dir, session_id):

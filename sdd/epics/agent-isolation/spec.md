@@ -2,10 +2,10 @@
 epic: agent-isolation
 type: spec
 title: OS-level isolation for agent sessions
-status: draft
+status: done
 owner: matpardo
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-12-19
 ---
 
 # Spec: OS-level isolation for agent sessions
@@ -31,8 +31,8 @@ The hooks read command text, so they are guardrails, not a boundary. An agent ru
 
 ## Success criteria
 
-- [ ] With the chosen setup, a direct database write from an agent session fails and every `guild` command an agent may run still works.
-- [ ] The README trust model names what the setup closes and what stays open.
+- [x] With the chosen setup, a direct database write from an agent session fails and every `guild` command an agent may run still works.
+- [x] The README trust model names what the setup closes and what stays open.
 
 ## Security and data
 

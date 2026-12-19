@@ -37,6 +37,7 @@ HOOK_NAMES = (
     "subagent-stop",
     "pre-compact",
 )
+_COMMANDS_NAMING_THEIR_SESSION = ("statusline",)
 _HOOK_HELP = "internal: Claude Code and git hook entry points"
 
 
@@ -329,6 +330,8 @@ def main(argv):
     if args.command == "hook":
         return _dispatch_hook(args)
     try:
+        if args.command not in _COMMANDS_NAMING_THEIR_SESSION:
+            session_info.refuse_unidentified_session(paths.claude_sessions_dir())
         ctx = _build_context(session_info.current_session_id(), _current_dir())
         return args.handler(ctx, args)
     except GuildError as error:

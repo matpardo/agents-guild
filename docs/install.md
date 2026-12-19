@@ -5,6 +5,7 @@ Back to the [README](../README.md).
 Install, update and uninstall guild, and check that it is wired.
 
 - [Install](#install)
+- [Sandbox agent sessions](#sandbox-agent-sessions)
 - [Update](#update)
 - [`guild doctor`](#guild-doctor)
 - [Uninstall](#uninstall)
@@ -35,6 +36,52 @@ If you develop guild, do it in a temporary worktree per feature branch, inside t
 git worktree add .claude/worktrees/feat-x -b feat/x origin/main
 git worktree remove .claude/worktrees/feat-x
 ```
+
+## Sandbox agent sessions
+
+Optional. The guild hooks are guardrails: they read command text and an agent can get around them. The Claude Code Bash sandbox makes the boundary real. `install.sh` does not turn it on, because it applies to everything your sessions run.
+
+On Linux install `bubblewrap` and `socat` (`sudo apt install bubblewrap socat`), then merge this into `~/.claude/settings.json`:
+
+```json
+{
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": ["guild *"]
+  },
+  "permissions": {
+    "deny": ["Edit(~/.local/share/guild/**)", "Edit(~/.config/guild/**)"]
+  }
+}
+```
+
+- `excludedCommands` needs the `*`: `"guild"` alone does not match a call with arguments, and every guild command then fails.
+- Do not exclude anything else that can run other programs (`git`, `bash`, `python3`): it would reopen the direct writes.
+- The `deny` rules cover the file tools, which the Bash sandbox does not.
+
+What it closes, measured on 2026-12-19 with Claude Code 2.1.353 on Linux:
+
+| An agent tries to | Result |
+|---|---|
+| write the database or a project config from a command | closed by the sandbox |
+| forge the session id (`env CLAUDE_CODE_SESSION_ID=x guild ...`) | closed: it runs sandboxed and cannot open the database |
+| unset the session id (`env -u CLAUDE_CODE_SESSION_ID guild ...`, also behind `nohup` or `timeout`) | closed by guild: refused under a Claude Code process |
+| leave the session with `setsid`, `&`, `tmux` or `systemd-run` | closed by the sandbox |
+| call the `guild web` API on localhost with `curl` | closed by the sandbox |
+
+What stays open:
+
+- **Guild's own code.** A session whose working directory holds the code your `guild` runs (the base clone, when you develop guild itself) can edit it, and that code then runs outside the sandbox.
+- **Commands guild runs for you.** `guild init-project` accepts a config from a session, and a config can name commands (review validator, lifecycle, solo players) that guild runs outside the sandbox.
+- **Tools other than Bash.** MCP servers, such as a browser, run outside the sandbox.
+- **macOS.** The parent check reads `/proc`, so unsetting the session id stays open there.
+
+What changes for your sessions:
+
+- `guild` must be the only command of a Bash call. In a pipe, a chain or with a variable assignment in front it runs sandboxed and fails with `Read-only file system`.
+- The git `pre-commit` guard runs inside the sandbox, cannot open the database and lets the commit through with a `guild hook error`. The `pre-edit` hook still guards the file tools.
+- Other tools may need write paths (`sandbox.filesystem.allowWrite`) or network domains of their own, for example the folder of `guild outputs path`.
 
 ## Update
 

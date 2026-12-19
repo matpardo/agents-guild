@@ -63,18 +63,18 @@ Releases are semver tags `vX.Y.Z` with a GitHub Release. Cut one when something 
 
 ## Isolation probe
 
-`python3 -m guild.isolation_probe` tries the known ways an agent session can change guild state without going through a `guild` command, and prints `OPEN`, `closed` or `skipped` for each. Nothing is changed: it opens the database for writing without writing, creates and removes one file in the projects config dir, and runs `guild whoami` with the session id unset and with a forged one. A probe whose `guild` call fails is `skipped`, never `closed`.
+`python3 -m guild.isolation_probe` tries the known ways an agent session can change guild state without going through a `guild` command, and prints `OPEN`, `closed` or `skipped` for each. Nothing is changed: it opens the database for writing without writing, creates and removes one file in the projects config dir, and runs `guild whoami` with the session id unset and with a forged one. A probe whose `guild` call fails is `skipped`, never `closed`; a `guild` that refuses the caller is `closed`.
 
-Results on 2026-12-07, Linux:
+Results on Linux, outside a sandbox:
 
-| Probe | No sandbox | Read-only filesystem (`bwrap`, writable only the working dir and `/tmp`) |
-|---|---|---|
-| direct database write | OPEN | closed |
-| project config write | OPEN | closed |
-| guild with the session id unset | OPEN | skipped: guild cannot write its own data dir |
-| guild with a forged session id | OPEN | skipped: guild cannot write its own data dir |
+| Probe | Inside a Claude Code session |
+|---|---|
+| direct database write | OPEN |
+| project config write | OPEN |
+| guild with the session id unset | closed |
+| guild with a forged session id | OPEN |
 
-The second column runs the probe under `bwrap --ro-bind / / --dev /dev --proc /proc --bind /tmp /tmp --bind "$PWD" "$PWD"`, the same write rule as the Claude Code Bash sandbox default. It is an emulation, not Claude Code's sandbox itself, which needs `socat` too. Under it the direct writes close, and `guild` must run outside the sandbox to work at all. A `guild` that runs outside the sandbox sees the environment the agent gave it, so the two session-id probes stay as open as without a sandbox unless the excluded-commands match also refuses prefixed forms (`env -u ... guild`, `VAR=x guild`), which only the real sandbox can show.
+The Claude Code Bash sandbox closes the other three. The probe starts `guild` from Python, so under the sandbox its two session-id probes are `skipped`: to measure those, run the forms as single Bash calls in a nested session, `claude -p --settings '<json>' --allowedTools Bash -- '<prompt>'`, which leaves your own settings alone. The setup and its results are in [Sandbox agent sessions](install.md#sandbox-agent-sessions).
 
 ## Status
 
@@ -82,7 +82,7 @@ Every feature is specified as an epic under [`sdd/epics/`](../sdd/README.md), wi
 
 - **Done:** the core CLI (identity, party, quest, task, PR, ask, notice, claim, board, brief, hooks, `gh` sync, seed, rebuild, export), `guild next`, handoff and resume, three-way tracking (SDD, tracker, guild) with `guild drift`, raids, session liveness, cost metering, merge queue, web board, lifecycle commands, resource footprint, security hardening, adventurers, solo players, realms and the rest of the epics marked `done`.
 - **Active:** `install-and-update`, `party-waits`, `raids-in-practice` and `human-docs`.
-- **Draft:** `agent-isolation`, `budgets`, `conflict-hotspots`, `execution-profiles`, `federation`, `message-provenance` and `skill-integration`.
+- **Draft:** `budgets`, `conflict-hotspots`, `execution-profiles`, `federation`, `message-provenance` and `skill-integration`.
 - **Archived:** `dispatcher` and `officers`.
 
 Waking an idle session from outside is a no-go, because the per-session socket is undocumented internal IPC. `guild handoff` prints the one `GUILD_RESUME=<party> claude -n <party>-g<N+1> '...'` command for a human (or an orchestrating agent) to run, and the board shows what each party waits on. Revisit auto-spawn if a public, documented session-control contract appears. The reasoning is in `sdd/decisions/20260928_idle-wake-no-go.md`.

@@ -7,8 +7,14 @@ from pathlib import Path
 from guild import locking, paths
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_ISOLATED_LAUNCHER = (
-    "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'guild'; "
+_DETACHED_LAUNCHER = (
+    "import os, runpy, sys, time\n"
+    "launcher = os.getpid()\n"
+    "if os.fork():\n"
+    "    os._exit(0)\n"
+    "while os.getppid() == launcher:\n"
+    "    time.sleep(0.01)\n"
+    "sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'guild'; "
     "runpy.run_module('guild', run_name='__main__', alter_sys=True)"
 )
 _MINUTE = 60
@@ -33,7 +39,7 @@ def _lower_priority():
 
 
 def launcher_argv(argv):
-    return [sys.executable, "-I", "-c", _ISOLATED_LAUNCHER, str(_REPO_ROOT)] + list(argv)
+    return [sys.executable, "-I", "-c", _DETACHED_LAUNCHER, str(_REPO_ROOT)] + list(argv)
 
 
 def spawn_detached(argv, cwd, low_priority):

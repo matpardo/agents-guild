@@ -2,8 +2,8 @@
 epic: agent-isolation
 type: tasks
 title: OS-level isolation for agent sessions
-status: draft
-updated: 2026-12-07
+status: done
+updated: 2026-12-19
 ---
 
 # Tasks: OS-level isolation for agent sessions
@@ -21,9 +21,9 @@ updated: 2026-12-07
 ## T02 — Decide and document the isolation setup
 
 **Depends on:** T01
-**Status:** [ ] pending
+**Status:** [x] done
 
-**What:** pick the sandbox setup (or the separate-user design if the sandbox leaves a high-severity bypass open), record the decision, and update the README trust model and the install docs.
+**What:** pick the sandbox setup (or the separate-user design if the sandbox leaves a high-severity bypass open), record the decision, and update the README trust model and the install docs. Shipped with the check it needs: guild refuses a command without a session id under a Claude Code process. The decision is `sdd/decisions/20261210_sandbox-plus-ancestor-check.md`.
 
 **Acceptance:**
-- [ ] A decision record exists and the README trust model matches it.
+- [x] A decision record exists and the README trust model matches it.
