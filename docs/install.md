@@ -57,7 +57,7 @@ On Linux install `bubblewrap` and `socat` (`sudo apt install bubblewrap socat`),
 ```
 
 - `excludedCommands` needs the `*`: `"guild"` alone does not match a call with arguments, and every guild command then fails.
-- Do not exclude anything else that can run other programs (`git`, `bash`, `python3`): it would reopen the direct writes.
+- Do not exclude anything else that can run other programs (`git`, `bash`, `python3`): it would reopen the direct writes. If your sessions need them, see [Is it worth it?](#is-it-worth-it).
 - The `deny` rules cover the file tools, which the Bash sandbox does not.
 
 What it closes, measured on 2026-12-19 with Claude Code 2.1.353 on Linux:
@@ -82,6 +82,14 @@ What changes for your sessions:
 - `guild` must be the only command of a Bash call. In a pipe, a chain or with a variable assignment in front it runs sandboxed and fails with `Read-only file system`.
 - The git `pre-commit` guard runs inside the sandbox, cannot open the database and lets the commit through with a `guild hook error`. The `pre-edit` hook still guards the file tools.
 - Other tools may need write paths (`sandbox.filesystem.allowWrite`) or network domains of their own, for example the folder of `guild outputs path`.
+
+### Is it worth it?
+
+For everyday development, usually not. Measured on 2026-12-19 on Linux, with an SSH remote, a key with a passphrase and GPG-signed commits: `git fetch`, `git push`, signed commits, `gh`, `git worktree add`, `git add` inside such a worktree and `docker` all fail, because the sandbox hides the keys, blocks the agent and docker sockets and keeps `.git/worktrees` read-only.
+
+Excluding those commands makes them work again when each runs alone, but they can run other programs (git hooks, `gh` aliases, a docker mount), so an agent that sets out to leave the sandbox can. What is left stops shortcuts and accidents, at a daily cost.
+
+Turn it on, with only `guild *` excluded, for sessions that run untrusted code or work unattended on content from strangers, and do the git and `gh` steps yourself. Without it, guild still refuses a session that unsets its id, and the `permissions.deny` rules above still work on their own.
 
 ## Update
 
