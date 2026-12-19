@@ -27,3 +27,14 @@ updated: 2026-12-19
 
 **Acceptance:**
 - [x] A decision record exists and the README trust model matches it.
+
+## T03 — Run the suite under the sandbox and document when the sandbox is worth it
+
+**Depends on:** T02
+**Status:** [x] done
+
+**What:** the test cleanups run before the test environment is restored (one of them stopped the developer's real `guild web`), tag signing is off in test repos, and `docs/install.md` says what the sandbox breaks in everyday work and when to turn it on (decisión del dev, 2026-12-19: it stays off for this project).
+
+**Acceptance:**
+- [x] The full suite passes inside the sandbox.
+- [x] The docs say what the sandbox costs and when it pays off.

@@ -28,6 +28,7 @@ def write_fake_claude(directory):
 class GuildTestCase(unittest.TestCase):
     def setUp(self):
         self._tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tempdir.cleanup)
         self.root = Path(self._tempdir.name)
         self.data_home = self.root / "data"
         self.config_home = self.root / "config"
@@ -57,7 +58,7 @@ class GuildTestCase(unittest.TestCase):
         acli_wrapper.write_text('#!/usr/bin/env bash\nexec python3 {} "$@"\n'.format(_FAKE_ACLI_SCRIPT))
         acli_wrapper.chmod(0o755)
 
-        self._original_environ = dict(os.environ)
+        self.addCleanup(self._restore_environ, dict(os.environ))
         os.environ["XDG_DATA_HOME"] = str(self.data_home)
         os.environ["XDG_CONFIG_HOME"] = str(self.config_home)
         os.environ["XDG_STATE_HOME"] = str(self.state_home)
@@ -93,10 +94,9 @@ class GuildTestCase(unittest.TestCase):
     def _fake_acli_run(self, args, capture_output, text):
         return fake_acli.respond(str(self.acli_fixtures_dir), args[1:])
 
-    def tearDown(self):
+    def _restore_environ(self, original):
         os.environ.clear()
-        os.environ.update(self._original_environ)
-        self._tempdir.cleanup()
+        os.environ.update(original)
 
     def write_gh_fixture(self, name, payload):
         (self.gh_fixtures_dir / (name + ".json")).write_text(json.dumps(payload))
