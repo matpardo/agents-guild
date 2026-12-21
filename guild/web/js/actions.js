@@ -221,6 +221,22 @@ export function postAdventurerDismiss(adventurerId) {
   });
 }
 
+export function postDismissDone(adventurerIds) {
+  if (sessionToken() === null) {
+    state.dismissDoneStatus = NO_SESSION_MESSAGE;
+    refreshBoard();
+    return;
+  }
+  state.dismissDoneBusy = true;
+  state.dismissDoneStatus = "sending...";
+  refreshBoard();
+  sendPost("/api/adventurers/dismiss-done", { ids: adventurerIds }).then(function (result) {
+    state.dismissDoneBusy = false;
+    state.dismissDoneStatus = result.ok ? "" : errorMessage(result.body);
+    refreshBoard();
+  });
+}
+
 export function postTaskMove(quest, tid, target) {
   var key = quest + "/" + tid;
   if (sessionToken() === null) {

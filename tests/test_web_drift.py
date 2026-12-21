@@ -1178,6 +1178,28 @@ class WebAdventurerBehaviorTests(unittest.TestCase):
     def test_adventurers_survive_the_party_filter(self):
         self.assertIn("fix typo", self._text([_adventurer()], "a"))
 
+    def _dismiss_all(self, actions, mode):
+        board = dict(
+            _BOARD,
+            adventurers=[
+                _adventurer(id=7, state="done", pending="ping the owner"),
+                _adventurer(id=8, state="active"),
+                _adventurer(id=9, state="done", pending="none"),
+            ],
+        )
+        return _render_at(board, "#today", "done-adventurers", mode, actions=actions, token="t")
+
+    def test_dismiss_all_asks_first_and_counts_pending(self):
+        actions = [{"click": "Dismiss all"}]
+        self.assertEqual(json.loads(self._dismiss_all(actions, "posts")), [])
+        dialogs = self._dismiss_all(actions, "dialogs")
+        self.assertIn("Dismiss 2 done adventurers", dialogs)
+        self.assertIn("1 of them left something pending", dialogs)
+
+    def test_confirming_dismiss_all_posts_the_listed_done_ids(self):
+        posts = self._dismiss_all([{"click": "Dismiss all"}, {"clickDialog": "Dismiss all"}], "posts")
+        self.assertEqual(json.loads(posts), [["/api/adventurers/dismiss-done", {"ids": [7, 9]}]])
+
     def test_dismiss_posts_through_send_post(self):
         self.assertIn('"/api/adventurers/" + adventurerId + "/dismiss"', _APP_JS)
         self.assertIn("sendPost(adventurerDismissUrl(adventurerId), {})", _APP_JS)

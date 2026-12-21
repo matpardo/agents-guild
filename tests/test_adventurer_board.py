@@ -119,6 +119,15 @@ class AdventurerBoardTests(AdventurerTestCase):
         self.cli(["adventurer", "dismiss", "1"], None)
         self.assertEqual(self.cli(["adventurer", "dismiss", "1"], None)[0], 1)
 
+    def test_dismiss_done_clears_only_done_and_keeps_the_report_readable(self):
+        self._start_two_adventurers()
+        self.cli(["adventurer", "done", "--pending", "left the tests"], "adv-1")
+        code, out, err = self.cli(["adventurer", "dismiss", "--done"], None)
+        self.assertEqual(code, 0, err)
+        self.assertIn("1 done adventurers dismissed", out)
+        self.assertEqual([entry["id"] for entry in self._model()["adventurers"]], [2])
+        self.assertIn("pending: left the tests", self.cli(["adventurers", "1"], None)[1])
+
     def test_dismiss_survives_rebuild(self):
         self.start("adv-1", "x", "--task", "demo-epic/T90")
         self.cli(["adventurer", "done", "--pending", "none"], "adv-1")

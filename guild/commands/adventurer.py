@@ -275,6 +275,19 @@ def dismiss(ctx, adventurer_id):
     return "adventurer {} dismissed".format(adventurer_id)
 
 
+def done_ids(ctx):
+    return [row["id"] for row in ctx.conn.execute("SELECT id FROM adventurers WHERE state = 'done' ORDER BY id")]
+
+
+def dismiss_done(ctx, adventurer_ids):
+    with db.writing(ctx.conn):
+        done = ctx.conn.execute("SELECT id, project FROM adventurers WHERE state = 'done' ORDER BY id").fetchall()
+        chosen = [row for row in done if row["id"] in adventurer_ids]
+        for row in chosen:
+            dismiss_stopped(ctx, row["project"], row["id"])
+    return "{} done adventurers dismissed".format(len(chosen))
+
+
 def _list_line(row):
     parts = [row["project"], row["state"], row["task"] and "task " + row["task"]]
     line = "{} {} ({})".format(row["id"], row["job"], ", ".join(part for part in parts if part))
@@ -305,7 +318,7 @@ def show(ctx, adventurer_id):
     lines.append("started: {}".format(timeutil.issued_label(row["started_at"])))
     if row["reason"] is not None:
         lines.append("reason: {}".format(row["reason"]))
-    if row["state"] == "done":
+    if row["done_at"] is not None:
         lines.append("done: {}".format(timeutil.issued_label(row["done_at"])))
         lines.append("pending: {}".format(row["pending"]))
     return lines

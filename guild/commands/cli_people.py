@@ -104,6 +104,9 @@ def _handle_adventurer_done(ctx, args):
 def _handle_adventurer_dismiss(ctx, args):
     from guild.commands import adventurer as adventurer_commands
 
+    if args.done:
+        cli_common.print_text(adventurer_commands.dismiss_done(ctx, adventurer_commands.done_ids(ctx)))
+        return 0
     cli_common.print_text(adventurer_commands.dismiss(ctx, args.id))
     return 0
 
@@ -315,8 +318,10 @@ def add_adventurer_parser(subparsers):
     done.add_argument("--pending", required=True, help="what is left to do, or none")
     done.set_defaults(handler=_handle_adventurer_done)
 
-    dismiss = actions.add_parser("dismiss", help="remove a done adventurer from the board")
-    dismiss.add_argument("id", type=int)
+    dismiss = actions.add_parser("dismiss", help="remove done adventurers from the board")
+    target = dismiss.add_mutually_exclusive_group(required=True)
+    target.add_argument("id", type=int, nargs="?")
+    target.add_argument("--done", action="store_true", help="dismiss every done adventurer")
     dismiss.set_defaults(handler=_handle_adventurer_dismiss)
 
 

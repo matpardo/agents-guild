@@ -3,7 +3,7 @@ epic: web-board
 type: tasks
 title: Web view of the guild board
 status: done
-updated: 2026-12-08
+updated: 2026-12-21
 ---
 
 # Tasks: Web view of the guild board
@@ -540,3 +540,16 @@ updated: 2026-12-08
 - [x] `guild web url`, `stop` and `restart` act on the running server through a pid, port and URL record that the server writes and removes; a record with a dead pid or a closed port counts as not running.
 - [x] The server stops cleanly on `SIGTERM`; `stop` falls back to `SIGKILL` after 5 seconds.
 - [x] `./update.sh` restarts a running board.
+
+## T55 — Done adventurers last in today, with a bulk dismiss
+
+**Depends on:** T51
+**Status:** [x] done
+
+**What:** Done adventurers pile up by the hundreds, sat above the merge queue and could only be dismissed one by one. Decisión del dev, 2026-12-21: the merge queue matters more, and done adventurers are dismissed together.
+
+**Acceptance:**
+- [x] Today shows done adventurers last, after the merge queue and answered asks.
+- [x] `Dismiss all` asks for confirmation, says how many left something pending and dismisses only the done adventurers it lists.
+- [x] `guild adventurer dismiss --done` dismisses every done adventurer.
+- [x] `guild adventurers <id>` still shows the report of a dismissed adventurer.

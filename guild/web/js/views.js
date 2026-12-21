@@ -1,7 +1,7 @@
 
 
 var VIEW_SECTIONS = {
-  today: ["revive-starred", "stopped-sessions", "asks", "done-adventurers", "ready-for-you", "ready-for-review", "merge-queues", "answered-asks"],
+  today: ["revive-starred", "stopped-sessions", "asks", "ready-for-you", "ready-for-review", "merge-queues", "answered-asks", "done-adventurers"],
   activity: ["guild-tasks", "activity-chart"],
   party: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],
   raid: ["merge-queues", "asks", "parties", "progress", "daily-tasks", "memory"],

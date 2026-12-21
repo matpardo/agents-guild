@@ -45,3 +45,24 @@ class WebAdventurerDismissTests(WebWriteTestCase):
         del headers["X-Guild-Token"]
         response, payload = self._post_json("/api/adventurers/1/dismiss", headers, {})
         self.assertEqual(response.status, 403)
+
+    def _dismiss_done(self, payload):
+        return self._post_json("/api/adventurers/dismiss-done", self._good_headers(), payload)
+
+    def test_dismiss_done_dismisses_only_the_listed_done_adventurers(self):
+        self.run_cli(["adventurer", "done", "--pending", "none"], "adv-1", self.repo_dir)
+        response, payload = self._dismiss_done({"ids": [9]})
+        self.assertEqual(response.status, 200, payload)
+        self.assertEqual(len(self._adventurers()), 1)
+        response, payload = self._dismiss_done({"ids": [1]})
+        self.assertEqual(response.status, 200, payload)
+        self.assertEqual(self._adventurers(), [])
+
+    def test_dismiss_done_keeps_an_active_adventurer(self):
+        self.assertEqual(self._dismiss_done({"ids": [1]})[0].status, 200)
+        self.assertEqual(self._adventurers()[0]["state"], "active")
+
+    def test_dismiss_done_rejects_bad_ids(self):
+        for payload in ({}, {"ids": "1"}, {"ids": ["1"]}, {"ids": [True]}):
+            with self.subTest(payload=payload):
+                self.assertEqual(self._dismiss_done(payload)[0].status, 400)
