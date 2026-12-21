@@ -17,6 +17,8 @@ export var state = {
   resourcesPanelOpen: false,
   soloMenuOpen: false,
   doneAdventurersIdleOpen: false,
+  dismissDoneBusy: false,
+  dismissDoneStatus: "",
   renderedHash: "",
   resourcesModel: null,
   realmModel: null,

@@ -294,6 +294,14 @@ def run_adventurer_dismiss(adventurer_id):
         ctx.conn.close()
 
 
+def run_adventurers_dismiss_done(payload):
+    ctx = _action_context()
+    try:
+        return adventurer_commands.dismiss_done(ctx, payload["ids"])
+    finally:
+        ctx.conn.close()
+
+
 def run_revive(party_names, adventurer_ids, select_all, starred_only):
     ctx = _action_context()
     try:

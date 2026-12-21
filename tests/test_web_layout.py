@@ -47,6 +47,10 @@ class BoardLayoutTests(unittest.TestCase):
             ],
         )
 
+    def test_today_puts_done_adventurers_after_the_merge_queue(self):
+        order = dict(re.findall(r"\.view-today #([a-z-]+) \{\s*order: (\d+);", self.css))
+        self.assertEqual(sorted(order, key=order.get), ["merge-queues", "answered-asks", "done-adventurers"])
+
     def test_sidebar_sits_beside_the_pane(self):
         main = re.search(r'<main id="board-main" hidden>(.*?)</main>', self.html, re.DOTALL).group(1)
         self.assertLess(main.index('<nav id="sidebar"'), main.index('<div class="pane">'))

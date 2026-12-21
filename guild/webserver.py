@@ -69,6 +69,7 @@ _DUNGEON_ACTION_RE = re.compile(r"^/api/dungeons/([^/]+)/(link|unlink|set-item|c
 _LOOT_CREATE_PATH = "/api/loot/add"
 _LOOT_ACTION_RE = re.compile(r"^/api/loot/([1-9][0-9]{0,17})/(set|discard)$")
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
+_ADVENTURERS_DISMISS_DONE_PATH = "/api/adventurers/dismiss-done"
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
 _REVIVE_ALL_PATH = "/api/revive"
 _REVIVE_STARRED_PATH = "/api/revive/starred"
@@ -266,6 +267,10 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_loot_payload(action, payload)
         if action in ("link-idea", "unlink-idea"):
             self._check_idea_holder(payload)
+        if action == "dismiss-done-adventurers" and not (
+            isinstance(payload.get("ids"), list) and all(type(item) is int for item in payload["ids"])
+        ):
+            raise _RequestRejected(400, "ids must be a list of integers")
         if action == "take-quest" and not isinstance(payload.get("party"), str):
             raise _RequestRejected(400, "party must be a string")
         if action == "order-quest" and not ("after" in payload and isinstance(payload["after"], (str, type(None)))):
@@ -383,6 +388,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             return self._post_action(
                 "dismiss-adventurer", lambda payload: web_actions.run_adventurer_dismiss(int(adventurer_id))
             )
+        if path == _ADVENTURERS_DISMISS_DONE_PATH:
+            return self._post_action("dismiss-done-adventurers", web_actions.run_adventurers_dismiss_done)
         if path == _REVIVE_ALL_PATH:
             return self._post_action("revive-all", lambda payload: web_actions.run_revive([], [], True, False))
         if path == _REVIVE_STARRED_PATH:

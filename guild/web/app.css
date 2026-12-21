@@ -502,6 +502,10 @@ main {
   order: 2;
 }
 
+.view-today #done-adventurers {
+  order: 3;
+}
+
 .pane > section:empty {
   display: none;
 }

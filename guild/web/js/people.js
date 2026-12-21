@@ -2,7 +2,8 @@ import { state } from "./state.js";
 import { appendAll, classedText, clear, datesAge, el, link, shortLocalDate, textEl } from "./dom.js";
 import { explain } from "./tooltips.js";
 import { adventurerReviveUrl } from "./api.js";
-import { postAdventurerDismiss, postReviveEntry } from "./actions.js";
+import { postAdventurerDismiss, postDismissDone, postReviveEntry } from "./actions.js";
+import { confirmDialog } from "./menus.js";
 import { ideaSummary } from "./ideas.js";
 import { renderPrList } from "./prs.js";
 
@@ -114,6 +115,37 @@ function renderAdventurer(adventurer) {
 
 var NOTHING_PENDING = /^none\b/i;
 
+function renderDoneAdventurersHead(done, pendingCount) {
+  var head = el("div");
+  head.className = "section-head";
+  head.appendChild(textEl("h2", "done adventurers (" + done.length + ")"));
+  var actions = el("div");
+  actions.className = "notice-actions";
+  var button = textEl("button", "Dismiss all");
+  button.type = "button";
+  button.disabled = state.dismissDoneBusy;
+  button.addEventListener("click", function () {
+    confirmDialog({
+      title: "Dismiss " + done.length + " done adventurers",
+      message: pendingCount + " of them left something pending. Their reports stay in guild adventurers <id>.",
+      askReason: false,
+      askForce: false,
+      confirmLabel: "Dismiss all",
+      onConfirm: function () {
+        postDismissDone(
+          done.map(function (adventurer) {
+            return adventurer.id;
+          })
+        );
+      },
+    });
+  });
+  actions.appendChild(button);
+  actions.appendChild(classedText("span", state.dismissDoneStatus, "ask-status"));
+  head.appendChild(actions);
+  return head;
+}
+
 export function renderDoneAdventurers(adventurers) {
   var section = document.getElementById("done-adventurers");
   clear(section);
@@ -123,10 +155,10 @@ export function renderDoneAdventurers(adventurers) {
   if (done.length === 0) {
     return;
   }
-  section.appendChild(textEl("h2", "done adventurers (" + done.length + ")"));
   var withPending = done.filter(function (adventurer) {
     return !NOTHING_PENDING.test(adventurer.pending);
   });
+  section.appendChild(renderDoneAdventurersHead(done, withPending.length));
   var idle = done.filter(function (adventurer) {
     return NOTHING_PENDING.test(adventurer.pending);
   });

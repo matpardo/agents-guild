@@ -326,7 +326,7 @@ guild adventurer start --job <name> --reason "<why>"
 guild adventurer promote <party> --reason "<why>" --goal "<text>" --done-when "<text>"
 guild adventurer launch <name>
 guild adventurer done --pending "<text>"
-guild adventurer dismiss <id>
+guild adventurer dismiss <id> | --done
 guild adventurers [<id>]
 ```
 
@@ -337,7 +337,7 @@ guild adventurers [<id>]
 - `promote` makes the same session the leader of a new party when the work outgrows one job. The adventurer ends as `promoted`, its PRs move to the party and the party records where it came from. Its task does not move: the leader adds it to a quest with `guild quest add ... --tasks`. Promote is the only way a session changes identity.
 - `launch` is for the human terminal only. See [Health jobs](#health-jobs).
 - `done --pending "<text>"` ends it. `--pending` is required; `none` is the explicit empty report. It prints a final report block: job, task, the PRs it tracked (`<repo>#<n> | what | state`, refreshed from GitHub first), what it generated (asks, ideas, open quests, notices, in the same lines as the party report), a `warning: left open: <n> asks, <n> PRs` line when an ask is open or a PR is not merged or closed (a warning, not a refusal), and the pending text.
-- `dismiss` removes a done adventurer, or an active one whose session is gone, from the board. The web Dismiss button (one click, no dialog) calls the same function. It refuses any other adventurer.
+- `dismiss` removes a done adventurer, or an active one whose session is gone, from the board. The web Dismiss button (one click, no dialog) calls the same function. It refuses any other adventurer. `dismiss --done` removes every done adventurer at once; in the web, `Dismiss all` on the today view asks for confirmation and removes the ones it lists. The report stays readable with `guild adventurers <id>`.
 - `adventurers` lists active adventurers newest first, then the ten most recent finished ones with job, task, project, state and pending report. `<id>` shows one.
 - An adventurer can track its PRs (`guild pr track ... --task` equal to its own `<epic>/<tid>`, `--card <KEY>` optional; a health-job adventurer passes no `--task`; the PR records the adventurer and an empty party), post notices, add ideas and open asks (labelled `adventurer <id>`). The `Stop` hook records `session.stopped` for it like for a leader.
 - Any command that needs a party (quests, tasks, handoff, claims, `next`) refuses with `adventurers do one job; quests and tasks belong to parties`. An adventurer's task is done when the SDD says so.
@@ -1039,7 +1039,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 
 | Hash | View |
 |---|---|
-| `#today` (default) | the daily flow, top to bottom: starred parties to revive, sessions stopped without report, open asks, done adventurers, ready for you, ready for review, the merge queue, answered asks |
+| `#today` (default) | the daily flow, top to bottom: starred parties to revive, sessions stopped without report, open asks, ready for you, ready for review, the merge queue, answered asks, done adventurers |
 | `#party/<name>` | one party |
 | `#raid/<name>` | asks, merge queue, tasks per day, parties, memory |
 | `#adventurers` | adventurers and health jobs |
@@ -1050,7 +1050,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 | `#activity` | guild tasks per day and a chart of tasks done per day |
 | `#overview` | notices, raids, drift, projects |
 
-- A section whose list is empty renders nothing: `revive starred (N)` lists only starred parties with no live leader, each with its own one-click `Revive`; `stopped without report (N)` lists unstarred active parties whose leader session is gone and active adventurers whose session is gone, with `Revive` where it can relaunch and `Dismiss` for adventurers; `done adventurers (N)` lists only done adventurers, one line each with its pending text and a one-click `Dismiss`; those whose pending starts with `none` fold into a closed `N with nothing pending` group. An old `#needs-you` link opens today. The today view shows one `all clear — nothing needs you` line when asks, ready for you and ready for review are all empty, and answered asks appear only when some exist. A party or raid view lists the merge queue first, then pending (the asks of the party), then the party cards, progress, tasks per day and memory; memory shows its newest three items clamped to two lines and a `show all N` toggle that the 10-second refresh keeps.
+- A section whose list is empty renders nothing: `revive starred (N)` lists only starred parties with no live leader, each with its own one-click `Revive`; `stopped without report (N)` lists unstarred active parties whose leader session is gone and active adventurers whose session is gone, with `Revive` where it can relaunch and `Dismiss` for adventurers; `done adventurers (N)` lists only done adventurers, one line each with its pending text and a one-click `Dismiss`, plus `Dismiss all` in the header; those whose pending starts with `none` fold into a closed `N with nothing pending` group. An old `#needs-you` link opens today. The today view shows one `all clear — nothing needs you` line when asks, ready for you and ready for review are all empty, and answered asks appear only when some exist. A party or raid view lists the merge queue first, then pending (the asks of the party), then the party cards, progress, tasks per day and memory; memory shows its newest three items clamped to two lines and a `show all N` toggle that the 10-second refresh keeps.
 - The menu lists today, dungeons, adventurers, solo players, ideas, quest board, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
