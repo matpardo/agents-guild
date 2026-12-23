@@ -9,12 +9,13 @@ var VIEW_SECTIONS = {
   "solo-players": ["solo-players"],
   ideas: ["ideas"],
   quests: ["quest-board"],
+  triage: ["triage"],
   dungeons: ["dungeons"],
   overview: ["notices", "raids", "drift", "projects", "realm"],
 };
 var ALL_SECTION_IDS = [
   "revive-starred", "stopped-sessions", "done-adventurers", "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
-  "memory", "raids", "drift", "projects", "quest-board", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
+  "memory", "raids", "drift", "projects", "quest-board", "triage", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
   "guild-tasks", "activity-chart",
 ];
 var PR_FILTER_VIEWS = ["party", "raid", "adventurers", "quests"];

@@ -140,6 +140,7 @@ _BOARD = {
     "ready_for_review": [],
     "projects": [],
     "quest_boards": [],
+    "triage": {"days": 14, "parties": [], "quests": [], "ideas": [], "adventurers": [], "asks": []},
     "dungeons": [],
     "dungeon_suggestions": [],
     "realm": None,

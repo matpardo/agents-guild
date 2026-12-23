@@ -281,7 +281,7 @@ function exportIdea(idea) {
   });
 }
 
-function ideaDeleteItem(idea, busy) {
+export function ideaDeleteItem(idea, busy) {
   return {
     label: "Delete",
     danger: true,

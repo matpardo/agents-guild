@@ -2,9 +2,16 @@ import os
 import sys
 import time
 
-from guild import db, paths
+from guild import db, paths, triage
 from guild.commands import cli_common
 from guild.errors import GuildError
+
+
+def _handle_triage(ctx, args):
+    from guild.commands import triage as triage_commands
+
+    cli_common.print_text(triage_commands.run(ctx, args.days))
+    return 0
 
 
 def _handle_revive(ctx, args):
@@ -318,6 +325,16 @@ def add_drift_parser(subparsers):
     drift_scope.add_argument("--epic", help="check this epic")
     drift_scope.add_argument("--all", action="store_true", help="check every epic")
     drift.set_defaults(handler=_handle_drift)
+
+
+def add_triage_parser(subparsers):
+    triage_parser = subparsers.add_parser(
+        "triage", help="list work idle for a while: parties, quests, ideas, adventurers, asks"
+    )
+    triage_parser.add_argument(
+        "--days", type=int, default=triage.TRIAGE_DAYS, help="idle at least this many days (default 14)"
+    )
+    triage_parser.set_defaults(handler=_handle_triage)
 
 
 def add_revive_parser(subparsers):
