@@ -98,17 +98,29 @@ def _validate_note(ctx, kind, note, project):
         _validate_text(ctx, "note", note, project)
 
 
+def link_in_writing(ctx, row, kind, ref, note):
+    slug = row["slug"]
+    _require_open_dungeon(ctx, slug)
+    _require_existing_piece(ctx, row["project"], kind, ref)
+    if _is_linked(ctx, slug, kind, ref):
+        raise GuildError("{} '{}' is already linked to dungeon '{}'".format(kind, ref, slug), 1)
+    payload = {"dungeon": slug, "kind": kind, "ref": ref, "note": note, "added_by": _actor_label(ctx)}
+    _record(ctx, row["project"], "dungeon.linked", payload)
+
+
+def require_linkable(ctx, slug, project):
+    row = _require_open_dungeon(ctx, slug)
+    if row["project"] != project:
+        raise GuildError("dungeon '{}' belongs to project '{}'".format(slug, row["project"]), 1)
+    return row
+
+
 def link(ctx, slug, dungeon_ref, note):
     kind, ref = refs.parse_dungeon_ref(dungeon_ref)
     row = _require_open_dungeon(ctx, slug)
     _validate_note(ctx, kind, note, row["project"])
     with db.writing(ctx.conn):
-        _require_open_dungeon(ctx, slug)
-        _require_existing_piece(ctx, row["project"], kind, ref)
-        if _is_linked(ctx, slug, kind, ref):
-            raise GuildError("{} '{}' is already linked to dungeon '{}'".format(kind, ref, slug), 1)
-        payload = {"dungeon": slug, "kind": kind, "ref": ref, "note": note, "added_by": _actor_label(ctx)}
-        _record(ctx, row["project"], "dungeon.linked", payload)
+        link_in_writing(ctx, row, kind, ref, note)
     return "{} '{}' linked to dungeon '{}'".format(kind, ref, slug)
 
 

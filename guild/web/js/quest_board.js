@@ -90,7 +90,7 @@ function renderOpenQuest(quest, parties) {
 
 function questForm(formKey) {
   if (state.questForms[formKey] === undefined) {
-    state.questForms[formKey] = { slug: "", title: "", tids: {} };
+    state.questForms[formKey] = { slug: "", title: "", tids: {}, dungeon: "" };
   }
   return state.questForms[formKey];
 }
@@ -107,6 +107,25 @@ export function questFormInput(form, formKey, field, placeholder, disabled) {
     form[field] = input.value;
   });
   return input;
+}
+
+function questDungeonSelect(form, formKey, dungeons, disabled) {
+  var select = el("select");
+  select.dataset.focusKey = "quest-" + formKey + "-dungeon";
+  var none = option("");
+  none.textContent = "no dungeon";
+  select.appendChild(none);
+  dungeons.forEach(function (dungeon) {
+    var choice = option(dungeon.slug);
+    choice.textContent = dungeon.slug + " \u2014 " + dungeon.title;
+    select.appendChild(choice);
+  });
+  select.value = form.dungeon;
+  select.disabled = disabled;
+  select.addEventListener("change", function () {
+    form.dungeon = select.value;
+  });
+  return select;
 }
 
 function renderFreeTask(form, formKey, task, disabled) {
@@ -142,6 +161,7 @@ function renderFreeEpic(project, entry) {
   actions.className = "notice-actions";
   actions.appendChild(questFormInput(form, formKey, "slug", "quest slug", busy));
   actions.appendChild(questFormInput(form, formKey, "title", "title", busy));
+  actions.appendChild(questDungeonSelect(form, formKey, project.dungeons, busy));
   actions.appendChild(
     ideaActionButton("Create open quest", "btn-primary", busy, function () {
       var tids = entry.tasks
@@ -151,7 +171,14 @@ function renderFreeEpic(project, entry) {
         .filter(function (tid) {
           return form.tids[tid] === true;
         });
-      var payload = { project: project.name, slug: form.slug, title: form.title, epic: entry.epic, tasks: tids };
+      var payload = {
+        project: project.name,
+        slug: form.slug,
+        title: form.title,
+        epic: entry.epic,
+        tasks: tids,
+        dungeon: form.dungeon || null,
+      };
       postQuest("/api/quests/create-open", payload, formKey, function () {
         delete state.questForms[formKey];
       });

@@ -125,7 +125,7 @@ def _auto_adventurer_lines(ctx, health_job, source):
     try:
         return [
             adventurer_commands.start(
-                ctx, None, None, health_job, "health job {} launched by the human".format(health_job)
+                ctx, None, None, health_job, "health job {} launched by the human".format(health_job), None
             )
         ]
     except GuildError as error:

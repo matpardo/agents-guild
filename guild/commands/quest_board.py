@@ -116,6 +116,7 @@ def data(ctx, project):
         "open_quests": _open_quest_models(ctx.conn, project),
         "free_tasks": _free_task_models(ctx, project),
         "parties": _active_party_names(ctx.conn, project),
+        "dungeons": [dict(row) for row in dungeon_tree.open_for_project(ctx.conn, project)],
     }
 
 

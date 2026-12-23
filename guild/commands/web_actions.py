@@ -220,7 +220,13 @@ def run_quest_create(payload):
     ctx = _action_context()
     try:
         return quest_commands.add_open(
-            ctx, payload["project"], payload["slug"], payload["title"], payload["epic"], payload["tasks"]
+            ctx,
+            payload["project"],
+            payload["slug"],
+            payload["title"],
+            payload["epic"],
+            payload["tasks"],
+            payload["dungeon"],
         )
     finally:
         ctx.conn.close()

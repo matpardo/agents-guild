@@ -1,3 +1,6 @@
+import sqlite3
+
+from guild import paths
 from tests.mq_fixtures import TASKS_MD
 from tests.testutil import GuildTestCase
 
@@ -52,6 +55,53 @@ class QuestHintTests(DungeonHintTestCase):
         self.cli(["dungeon", "link", "d", "epic:demo-epic"])
         out = self.cli(["quest", "add", "x", "--title", "X", "--epic", "demo-epic", "--tasks", "T01"])
         self.assertEqual(out, ["quest 'x' added", "covered by dungeon d through epic demo-epic"])
+
+
+class QuestDungeonFlagTests(DungeonHintTestCase):
+    def fail(self, argv):
+        code, out, err = self.run_cli(argv, "sess-1", self.repo_dir)
+        self.assertEqual(code, 1)
+        return err
+
+    def conn_rows(self, sql):
+        conn = sqlite3.connect(str(paths.db_path()))
+        conn.row_factory = sqlite3.Row
+        self.addCleanup(conn.close)
+        return conn.execute(sql).fetchall()
+
+    def test_no_epic_quest_links_and_reports_coverage(self):
+        self.dungeon("d", "D")
+        out = self.cli(["quest", "add", "x", "--title", "X", "--no-epic", "--dungeon", "d"])
+        self.assertEqual(out, ["quest 'x' added", "covered by dungeon d through quest x"])
+
+    def test_epic_quest_links_only_the_quest(self):
+        self.dungeon("d", "D")
+        self.cli(["quest", "add", "x", "--title", "X", "--epic", "demo-epic", "--tasks", "T01", "--dungeon", "d"])
+        items = self.conn_rows("SELECT kind, ref FROM dungeon_items")
+        self.assertEqual([(row["kind"], row["ref"]) for row in items], [("quest", "x")])
+
+    def test_open_quest_links_without_a_party(self):
+        self.dungeon("d", "D")
+        self.cli(["party", "close", "--pending", "none", "--force"])
+        code, out, err = self.run_cli(
+            ["quest", "add", "x", "--title", "X", "--no-epic", "--open", "--dungeon", "d"], None, self.repo_dir
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("covered by dungeon d through quest x", out)
+
+    def test_bad_dungeons_create_no_quest(self):
+        self.dungeon("cleared", "C")
+        self.cli(["dungeon", "clear", "cleared"])
+        self.register_project("beta", ["acme/beta"])
+        self.cli(["dungeon", "add", "other", "--title", "O", "--goal", "g", "--done-when", "w", "--project", "beta"])
+        for slug, expected in (
+            ("ghost", "unknown dungeon"),
+            ("cleared", "is cleared"),
+            ("other", "belongs to project"),
+        ):
+            err = self.fail(["quest", "add", "x", "--title", "X", "--no-epic", "--dungeon", slug])
+            self.assertIn(expected, err)
+        self.assertEqual(self.conn_rows("SELECT slug FROM quests"), [])
 
 
 class TaskHintTests(DungeonHintTestCase):

@@ -101,3 +101,19 @@ updated: 2026-12-23
 - [x] The loot comes from the quest with an active task, and is omitted without a promised loot.
 - [x] An adventurer resolves its dungeon through its task; an unbound session is unchanged.
 - [x] The web party card shows the dungeon and the next loot, or `dungeon: none`.
+
+## T08 — Link new work to a dungeon in one step
+
+**Depends on:** T07
+**Status:** [x] done
+
+**What:** Linking new work to a dungeon took a second command, and an adventurer's task stayed outside it. `guild quest add` (`--open` included) and `guild adventurer start` take `--dungeon <slug>`: the dungeon is checked first, then the quest or the task is linked in the same step. The web `Create open quest` form has a dungeon select.
+
+**Acceptance:**
+- [x] `quest add --dungeon` links the new quest, an epic quest included.
+- [x] `quest add --open --dungeon` links it with no session.
+- [x] `adventurer start --task --dungeon` links the task, and the statusline then shows `▣ <slug>`.
+- [x] An unknown, cleared or other-project dungeon creates no quest and no adventurer.
+- [x] `adventurer start --dungeon` without `--task` is refused.
+- [x] `adventurer start` prints the dungeon hint.
+- [x] The web form links the new open quest to the chosen dungeon.

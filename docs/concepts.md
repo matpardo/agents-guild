@@ -162,12 +162,12 @@ The web model carries it as `dates` in the PR, claim, party, ask and adventurer 
 The web board has a `quest board` section for every registered project with synced epics or open quests, even with no party (`quest_boards` in `/api/board`: `name`, `open_quests`, `free_tasks` per epic and the active `parties` of the project).
 
 - Each open quest lists its tasks (an adventurer-held task is marked) with a party select and `Assign`.
-- Each epic with free tasks has a checkbox per task, a slug, a title and `Create open quest`.
+- Each epic with free tasks has a checkbox per task, a slug, a title, a dungeon select (`no dungeon` or an open dungeon of the project, from `dungeons` in the quest board model) and `Create open quest`.
 - A party card shows `Release` on a quest whose tasks are all queued with no open PR or claim (`releasable` in the quest model).
 
 The routes call the same functions as the CLI:
 
-- `POST /api/quests/create-open` (body `{"project", "slug", "title", "epic", "tasks": ["T01", ...]}`)
+- `POST /api/quests/create-open` (body `{"project", "slug", "title", "epic", "tasks": ["T01", ...], "dungeon": "<slug>" | null}`)
 - `POST /api/quests/<slug>/take` (body `{"party"}`)
 - `POST /api/quests/<slug>/release` (body `{}`)
 

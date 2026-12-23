@@ -2248,6 +2248,7 @@ _QUEST_BOARD = {
     ],
     "free_tasks": [{"epic": "demo", "tasks": [{"tid": "T03", "title": "Third"}, {"tid": "T04", "title": "Fourth"}]}],
     "parties": ["a", "c"],
+    "dungeons": [{"slug": "d", "title": "<b>D</b> title"}],
     "name": "acme",
 }
 
@@ -2305,6 +2306,38 @@ class WebQuestBoardBehaviorTests(unittest.TestCase):
 
         walk(tree)
         self.assertEqual([option["text"] for option in selects[0]["children"]], ["a", "c"])
+
+    def test_create_form_offers_the_open_dungeons_literally(self):
+        board = dict(_BOARD, quest_boards=[_QUEST_BOARD])
+        tree = json.loads(_render(board, "all", "all", "quest-board", "tree"))
+        selects = []
+
+        def walk(node):
+            if node["tag"] == "select":
+                selects.append(node)
+            for child in node["children"]:
+                walk(child)
+
+        walk(tree)
+        self.assertEqual(
+            [[option["text"] for option in select["children"]] for select in selects][-1],
+            ["no dungeon", "d \u2014 <b>D</b> title"],
+        )
+
+    def _create_posts(self, actions):
+        board = dict(_BOARD, quest_boards=[_QUEST_BOARD])
+        posts = _render_at(board, _view_hash("all", "all"), "quest-board", "posts", token="t", actions=actions)
+        return json.loads(posts)
+
+    def test_create_posts_null_dungeon_by_default(self):
+        posts = self._create_posts([{"click": "Create open quest"}])
+        self.assertEqual(posts[0][1]["dungeon"], None)
+
+    def test_create_posts_the_chosen_dungeon(self):
+        posts = self._create_posts(
+            [{"change": {"key": "quest-acme/demo-dungeon", "value": "d"}}, {"click": "Create open quest"}]
+        )
+        self.assertEqual(posts[0][1]["dungeon"], "d")
 
     def test_free_tasks_get_checkboxes_and_a_create_button(self):
         out = self._text(_QUEST_BOARD)

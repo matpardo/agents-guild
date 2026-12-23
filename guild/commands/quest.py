@@ -2,6 +2,7 @@ import json
 
 from guild import config, db, dungeon_tree, events, identity, loot, names, pii, task_holders, timeutil
 from guild.commands import achievement, drift, sync
+from guild.commands import dungeon as dungeon_commands
 from guild.commands import loot as loot_commands
 from guild.errors import GuildError
 
@@ -189,7 +190,12 @@ def _require_new_slug(ctx, slug):
         raise GuildError("quest '{}' already exists".format(slug), 1)
 
 
-def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs):
+def _require_linkable_dungeon(ctx, dungeon, project):
+    if dungeon is not None:
+        dungeon_commands.require_linkable(ctx, dungeon, project)
+
+
+def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs, dungeon):
     payload = {
         "slug": slug,
         "project": project,
@@ -221,21 +227,25 @@ def _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, l
         )
         for kind, text in loot_pairs:
             loot_commands.record_added(ctx, project, "quest", slug, kind, text)
+        if dungeon is not None:
+            row = dungeon_commands.require_linkable(ctx, dungeon, project)
+            dungeon_commands.link_in_writing(ctx, row, "quest", slug, None)
     hints = dungeon_tree.hint_lines(ctx.conn, project, "quest:" + slug, dungeon_tree.quest_pairs(slug, epic))
     return "\n".join(["quest '{}' added".format(slug)] + hints)
 
 
-def add_open(ctx, project, slug, title, epic, tids):
+def add_open(ctx, project, slug, title, epic, tids, dungeon):
     names.validate_name(slug, "quest slug")
     _require_new_slug(ctx, slug)
     config.load_project(ctx.projects_dir, project)
+    _require_linkable_dungeon(ctx, dungeon, project)
     if not tids:
         raise GuildError("select at least one task", 1)
     tasks = _resolve_epic_tasks(ctx.conn, project, epic, ",".join(tids))
-    return _record_added(ctx, None, project, slug, title, epic, tasks, None, None, None, [])
+    return _record_added(ctx, None, project, slug, title, epic, tasks, None, None, None, [], dungeon)
 
 
-def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, open_quest, reason, loot_specs):
+def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, open_quest, reason, loot_specs, dungeon):
     names.validate_name(slug, "quest slug")
     if open_quest and followups_of is not None:
         raise GuildError("--followups-of cannot be combined with --open", 1)
@@ -253,6 +263,7 @@ def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, op
     party = None if open_quest else binding["party"]
     left_by = identity.resolve_actor(ctx.conn, ctx.session_id)[0] if open_quest else None
     project = config.require_project(ctx.cwd, ctx.projects_dir)
+    _require_linkable_dungeon(ctx, dungeon, project)
     if followups_of is not None:
         _require_followup_source(ctx, binding, followups_of)
     tasks = []
@@ -261,7 +272,9 @@ def add(ctx, slug, title, epic, tasks_csv, titles_csv, no_epic, followups_of, op
     if not free:
         tasks = _resolve_epic_tasks(ctx.conn, project, epic, tasks_csv or "")
     loot_pairs = loot_commands.validate_specs(ctx, project, loot_specs)
-    return _record_added(ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs)
+    return _record_added(
+        ctx, party, project, slug, title, epic, tasks, followups_of, left_by, reason, loot_pairs, dungeon
+    )
 
 
 def _load_quest(conn, slug):
