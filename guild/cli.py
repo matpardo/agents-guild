@@ -99,6 +99,7 @@ _COMMAND_BUILDERS = {
     "compact": cli_views.add_compact_parser,
     "drift": cli_views.add_drift_parser,
     "revive": cli_views.add_revive_parser,
+    "triage": cli_views.add_triage_parser,
     "brief": cli_views.add_brief_parser,
     "inbox": cli_views.add_inbox_parser,
     "statusline": cli_setup.add_statusline_parser,

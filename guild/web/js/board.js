@@ -8,6 +8,7 @@ import { renderIdeas } from "./ideas.js";
 import { renderAdventurers, renderDoneAdventurers, renderHealthJobs, renderSoloPlayers } from "./people.js";
 import { renderDrift, renderMemory } from "./work.js";
 import { renderQuestBoard } from "./quest_board.js";
+import { renderTriage } from "./triage.js";
 import { dungeonKnownRefs, renderDungeons } from "./dungeons.js";
 import { renderMergeQueues, renderReadyForReview, renderReadyForYou } from "./queues.js";
 import { renderActivityChart, renderDailyTasks, renderGuildTasks, renderProgress } from "./activity.js";
@@ -127,6 +128,12 @@ function render(data, onlyIfChanged) {
   renderSection("drift", [filtered.drift], renderDrift, onlyIfChanged);
   renderSection("projects", [filtered.projects], renderProjects, onlyIfChanged);
   renderSection("quest-board", [data.quest_boards], renderQuestBoard, onlyIfChanged);
+  renderSection(
+    "triage",
+    [data.triage, activePartyNames(data.parties)],
+    renderTriage,
+    onlyIfChanged
+  );
   renderSection(
     "dungeons",
     [data.dungeons, data.project_names, data.dungeon_suggestions, dungeonKnownRefs(data)],

@@ -276,6 +276,13 @@ class BoardModelShapeTests(BoardModelTestCase):
         self.assertEqual(ids, sorted(ids))
         self.assertEqual(len(ids), 2)
 
+    def test_triage_model_carries_days_and_every_kind(self):
+        ctx = self._ctx()
+        model = board_commands.board_model(ctx, NoTmux())
+        ctx.conn.close()
+        self.assertEqual(set(model["triage"]), {"days", "parties", "quests", "ideas", "adventurers", "asks"})
+        self.assertEqual(model["triage"]["days"], 14)
+
     def test_notice_shape(self):
         ctx = self._ctx()
         model = board_commands.board_model(ctx, NoTmux())

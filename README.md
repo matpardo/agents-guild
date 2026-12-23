@@ -142,6 +142,8 @@ The sessions run in the background: closing the terminal does not stop them. To 
 
 Without tmux, `guild revive --list` prints one command per party to paste in your own terminal.
 
+To find work left idle, `guild triage [--days N]` and the web `triage` view list parties no session runs, open quests untouched, ideas linked to nobody, done adventurers not dismissed and open asks, each with the command or button that settles it (a party close has no web button).
+
 A few commands help from the terminal too:
 
 ```

@@ -149,7 +149,7 @@ export function renderStoppedSessions(parties, adventurers) {
   appendAll(section, stoppedAdventurers.map(renderStoppedAdventurer));
 }
 
-function renderPartyReviveControls(party) {
+export function renderPartyReviveControls(party) {
   var controls = el("span");
   controls.className = "pr-block-controls";
   var button = explain(textEl("button", "Revive"), "ui", "reviveParty");

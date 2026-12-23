@@ -102,6 +102,9 @@ export function sidebarModel(data) {
     openQuests: data.quest_boards.reduce(function (total, project) {
       return total + project.open_quests.length;
     }, 0),
+    triage: ["parties", "quests", "ideas", "adventurers", "asks"].reduce(function (total, kind) {
+      return total + data.triage[kind].length;
+    }, 0),
     dungeons: data.dungeons.filter(function (dungeon) {
       return dungeon.state === "open";
     }).length,
@@ -253,6 +256,7 @@ export function renderSidebar(model, currentHash) {
   top.appendChild(sidebarSoloMenu(model, currentHash));
   top.appendChild(sidebarItem(sidebarLink("ideas", "ideas (" + model.ideas + ")", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("quests", "quest board (" + model.openQuests + ")", currentHash)));
+  top.appendChild(sidebarItem(sidebarLink("triage", "triage (" + model.triage + ")", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("activity", "activity", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
   if (model.starred.length > 0) {

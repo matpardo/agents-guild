@@ -30,7 +30,7 @@ function questTaskText(task) {
   return task.adventurer === null ? text : text + " (held by adventurer " + task.adventurer + ")";
 }
 
-function renderQuestAssign(quest, parties) {
+export function renderQuestAssign(quest, parties) {
   var busy = state.questBusy[quest.slug] === true;
   var actions = el("div");
   actions.className = "notice-actions";

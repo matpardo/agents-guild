@@ -31,6 +31,7 @@ from guild import (
     solo_players,
     timeutil,
     tmux_windows,
+    triage,
     version,
     work_dungeon,
     work_queue,
@@ -48,6 +49,7 @@ from guild.commands import party_recap as party_recap_commands
 from guild.commands import quest as quest_commands
 from guild.commands import raid as raid_commands
 from guild.commands import realm as realm_commands
+from guild.commands import triage as triage_commands
 from guild.errors import GuildError
 from guild.realm import clientconfig
 
@@ -788,6 +790,7 @@ def board_model(ctx, tmux):
         "bases": bases_model(ctx, [projects_by_name[name] for name in sorted(projects_by_name)]),
         "project_names": sorted(projects_by_name),
         "quest_boards": quest_board.models(ctx, projects_by_name),
+        "triage": triage_commands.model(ctx, triage.TRIAGE_DAYS),
         "dungeons": dungeon_models["dungeons"],
         "dungeon_suggestions": dungeon_models["suggestions"],
         "realm": _realm_model(),

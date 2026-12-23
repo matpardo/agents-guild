@@ -84,3 +84,12 @@ updated: 2026-11-30
 **Status:** [x] done
 
 **What:** `guild/commands/board.py`: the tasks of quests with no party count under the contributor `(adventurers)`, a label the party name rule never allows, so a party named `adventurers` keeps its own row and chart segment.
+
+## T12 — Triage view for stale work
+
+**Depends on:** T11
+**Status:** [x] done
+
+**What:** `guild triage [--days N]` and a web `triage` view list what has been idle for N days (default 14): parties no session runs, open quests untouched, ideas linked to nobody, done adventurers not dismissed and open asks. Each row shows the existing command or web action for it: revive, assign, delete, dismiss.
+
+**Acceptance:** (all [x]) CLI and web read the same model from `guild/triage.py`; rows with an unknown date are never listed; a party close and a quest drop have no web action, their rows show the command or nothing.
