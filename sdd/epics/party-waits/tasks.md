@@ -111,3 +111,15 @@ updated: 2026-10-25
 - [x] An untracked file does not block the fast-forward and a tracked modification still does.
 - [x] An untracked file clashing with an incoming commit leaves the base unchanged and posts the fast-forward failure.
 - [x] A nested `epics_dir` syncs in `root` and `git_repo` modes, and the README documents it.
+
+## T10 — Recap what changed while a party was away
+
+**Depends on:** T08
+**Status:** [x] done
+
+**What:** A party with no live leader shows, on the board party card, `guild party recap` and `guild revive --list`, the changes since its last session activity (tracked PRs merged, closed or ready, its asks answered or dismissed, notices that target it, main turning red or green) capped at eight lines, plus the resume cost of its open PRs (local commits behind base, conflicts, failing checks) from state already synced.
+
+**Acceptance:**
+- [x] Only for a party with no live leader, no network.
+- [x] Capped at eight with +N more, cost lists only PRs with something to fix.
+- [x] CLI and web card read the same model.

@@ -324,6 +324,33 @@ function renderPartyWaits(waits) {
   return line;
 }
 
+function renderPartyRecap(recap) {
+  if (recap === null) {
+    return null;
+  }
+  var block = el("div");
+  block.className = "party-recap";
+  block.appendChild(classedText("p", "since you left · " + recap.since_label, "muted"));
+  var list = el("ul");
+  recap.lines.forEach(function (line) {
+    list.appendChild(textEl("li", line));
+  });
+  if (recap.lines.length === 0) {
+    list.appendChild(textEl("li", "nothing changed"));
+  }
+  block.appendChild(list);
+  if (recap.more > 0) {
+    block.appendChild(classedText("p", "+" + recap.more + " more", "muted"));
+  }
+  if (recap.cost.length > 0) {
+    var cost = recap.cost.map(function (entry) {
+      return entry.ref + ": " + entry.parts.join(", ");
+    });
+    block.appendChild(classedText("p", "resume cost: " + cost.join("; "), "muted"));
+  }
+  return block;
+}
+
 function partyOrigin(party) {
   var parts = [];
   if (party.dates !== null) {
@@ -446,6 +473,11 @@ function renderParty(party) {
   var partyWaits = renderPartyWaits(party.waits);
   if (partyWaits) {
     details.appendChild(partyWaits);
+  }
+
+  var partyRecap = renderPartyRecap(party.recap);
+  if (partyRecap) {
+    details.appendChild(partyRecap);
   }
 
   if (party.resume_command !== null) {

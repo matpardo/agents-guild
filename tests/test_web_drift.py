@@ -171,6 +171,7 @@ _BOARD = {
             "leader_session_name": None,
             "leader_session_id": None,
             "waits": [],
+            "recap": None,
             "ideas": [],
             "followups": [],
             "outputs": {"dir": "/out/acme/" + name, "files": []},
@@ -1791,6 +1792,44 @@ class WebPartyWaitsBehaviorTests(unittest.TestCase):
 
     def test_party_without_waits_has_no_waits_line(self):
         self.assertNotIn("waits on:", self._rendered([]))
+
+
+@unittest.skipIf(shutil.which("node") is None, "node not installed")
+class WebPartyRecapBehaviorTests(unittest.TestCase):
+    def _rendered(self, recap):
+        parties = [dict(_BOARD["parties"][0], name="a", recap=recap)]
+        return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
+
+    def _recap(self, lines, more, cost):
+        return {
+            "since": "2026-01-01T00:00:00+00:00",
+            "since_label": "3d ago",
+            "lines": lines,
+            "more": more,
+            "cost": cost,
+        }
+
+    def test_recap_shows_lines_more_and_cost(self):
+        cost = [{"ref": "acme/api#13", "parts": ["4 behind main", "merge conflict"]}]
+        out = self._rendered(self._recap(["pr acme/api#12 merged", "ask #4 answered"], 3, cost))
+        self.assertIn("since you left · 3d ago", out)
+        self.assertIn("pr acme/api#12 merged", out)
+        self.assertIn("ask #4 answered", out)
+        self.assertIn("+3 more", out)
+        self.assertIn("resume cost: acme/api#13: 4 behind main, merge conflict", out)
+
+    def test_recap_without_lines_says_nothing_changed(self):
+        out = self._rendered(self._recap([], 0, []))
+        self.assertIn("nothing changed", out)
+        self.assertNotIn("more", out)
+        self.assertNotIn("resume cost", out)
+
+    def test_null_recap_renders_no_block(self):
+        self.assertNotIn("since you left", self._rendered(None))
+
+    def test_markup_in_a_line_is_not_parsed(self):
+        out = self._rendered(self._recap(["notice #1 guild: <b>x</b>"], 0, []))
+        self.assertIn("<b>x</b>", out)
 
 
 _OPEN_MOVE = [{"click": "Move to..."}]

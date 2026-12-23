@@ -99,7 +99,7 @@ def _pr_lines(ctx, repo_clones, painter, pr_row, indent):
     if branch is not None:
         branch_lines = painter.wrap("branch: {}".format(branch), indent + "  ")
         head_lines = head_lines + [painter.paint(line, "dim") for line in branch_lines]
-    behind = board.behind_label(repo_clones, pr_row)
+    behind = localbase.behind_label(repo_clones, pr_row)
     if behind is not None:
         head_lines = head_lines + [painter.paint(line, "dim") for line in painter.wrap(behind, indent + "  ")]
     waits = board.visible_waits(pr_row)
