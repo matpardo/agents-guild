@@ -1,8 +1,10 @@
 import json
 import os
+from unittest import mock
 
 from guild import context, ctx_pressure, db, paths, render, statusline_state, timeutil
 from guild.commands import board as board_commands
+from guild.commands import party_recap as party_recap_commands
 from tests.fake_tmux import NoTmux
 from tests.testutil import GuildTestCase
 
@@ -108,6 +110,39 @@ class BoardModelShapeTests(BoardModelTestCase):
         tasks = {task["tid"]: task for task in model["parties"][0]["quests"][0]["tasks"]}
         pr = tasks["T01"]["prs"][0]
         self.assertEqual((pr["needs_ask_answer"], pr["needs_human_pr_review"]), (True, True))
+
+    def _recap_party(self):
+        ctx = self._ctx()
+        model = board_commands.board_model(ctx, NoTmux())
+        ctx.conn.close()
+        return model["parties"][0]["recap"]
+
+    def test_recap_is_none_for_a_live_party(self):
+        self.write_session(os.getpid(), "sess-1", "alpha")
+        self.assertIsNone(self._recap_party())
+
+    def test_recap_is_present_for_a_parked_party(self):
+        self.run_cli(["party", "park", "alpha", "--reason", "legal"], "sess-1", self.repo_dir)
+        recap = self._recap_party()
+        self.assertEqual(recap["state"], "parked")
+        self.assertEqual(recap["cost"], [])
+
+    def test_recap_notice_text_is_sanitized(self):
+        self.run_cli(["party", "park", "alpha", "--reason", "legal"], "sess-1", self.repo_dir)
+        self.run_cli(["notice", "create", "\x1b[31mhi\x1b[0m there", "--to", "guild", "--ttl", "2h"], None, None)
+        lines = self._recap_party()["lines"]
+        self.assertTrue(any(line.endswith("guild: hi there") for line in lines), lines)
+
+    def test_recap_cost_uses_the_local_behind_label(self):
+        self.run_cli(["party", "park", "alpha", "--reason", "legal"], "sess-1", self.repo_dir)
+        ctx = self._ctx()
+        party_row = ctx.conn.execute("SELECT * FROM parties WHERE name = 'alpha'").fetchone()
+        ctx.conn.execute("UPDATE prs SET merge_state = 'BEHIND', checks_failing = 2")
+        repo_clones = {"acme/app": {"path": "/nowhere", "base": "main"}}
+        with mock.patch("guild.localbase.branch_behind", return_value=3):
+            recap = party_recap_commands.model(ctx, repo_clones, party_row)
+        ctx.conn.close()
+        self.assertEqual(recap["cost"], [{"ref": "acme/app#1", "parts": ["3 behind main", "checks failing (2)"]}])
 
     def test_party_model_carries_remaining_work(self):
         ctx = self._ctx()
@@ -332,6 +367,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "remaining",
                 "drift",
                 "waits",
+                "recap",
                 "daily_tasks",
                 "blocked_groups",
             },

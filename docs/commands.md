@@ -87,6 +87,7 @@ guild party resume <party> [--session <name>]
 guild party set <party> [--goal "<text>"] [--done-when "<text>"]
 guild party park <party> --reason "<what it waits on>"
 guild party unpark <party>
+guild party recap <party>
 guild party star <party>
 guild party unstar <party>
 guild party goto <party> [--window <target>]
@@ -102,6 +103,7 @@ guild party close [<party>] --pending "<text>" [--force]
 - `resume --session <name>` lets a human resume a party for an existing, never-bound session, found through `~/.claude/sessions` by its `/rename` name. It is refused inside a Claude Code session and fails clearly when the name is not found.
 - Plain `resume <party>` prints the previous generation's handoff plus one read-only, non-acknowledging `guild next` line. The next `SessionStart` (for example after `/clear`) shows them once more, then goes back to the normal brief.
 - `park` and `unpark` are for a human terminal or the web (Park and Unpark buttons). The mark clears when a session resumes the party.
+- `recap` is read-only and needs no network: for a party with no live session it prints what changed since its last session activity (its tracked PRs merged, closed or ready, its asks answered or dismissed, notices that target it, main turning red or green), the newest eight lines with `+N more`, and the resume cost of its open PRs (commits behind base from the local clone, merge conflict, changes requested, unresolved threads, failing checks). The web party card shows the same block (model key `recap`, `null` while a session is live). `guild revive --list` adds a `since:` line per party without a live session. It is refused for an unknown or closed party and for a party with a live session.
 - `star` and `unstar` are the human's mark for the parties they are working on (Star and Unstar buttons in the web party view). The board text prints `★ ` before a starred party and lists it first; the board JSON carries `starred`. Both are refused on a closed party, and when the party already has (or lacks) the mark.
 - `goto` jumps to the tmux window of a party, for a human terminal only (refused inside a Claude Code session). Inside tmux it switches the current client to the window of the current generation, or to `--window <target>` (`guild:3`). Outside tmux it only prints `tmux attach -t <target>`. It fails with `party <x> has no live tmux window` when none is live and with `party <x> is not in window <t>; refresh` when `--window` is not one of the party's live windows. The web party card has a `go` button beside each tmux window: `POST /api/parties/<name>/goto` (body `{"window": "guild:3"}`) switches the most recently active tmux client, and fails with `no tmux client attached: run tmux attach -t guild` when none is attached.
 - A party with no live session whose only work left is blocked tasks shows `blocked`, with the blocked count per reason.

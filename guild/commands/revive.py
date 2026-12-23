@@ -1,7 +1,8 @@
 import json
 import os
 
-from guild import db, events, localbase, party_status, resume, sanitize, session_info, tmux_windows, transcripts
+from guild import config, db, events, localbase, party_status, resume, sanitize, session_info, tmux_windows, transcripts
+from guild.commands import party_recap as party_recap_commands
 from guild.errors import GuildError
 
 TRANSCRIPT_LINE_LIMIT = 200
@@ -31,6 +32,7 @@ class _PartyEntry:
         goal,
         live,
         starred,
+        recap_summary,
     ):
         self.party = party
         self.window = party
@@ -47,6 +49,7 @@ class _PartyEntry:
         self.transcript = transcript
         self.goal = goal
         self.starred = starred
+        self.recap_summary = recap_summary
 
     def resumable(self):
         return self.transcript is not None
@@ -83,6 +86,8 @@ class _PartyEntry:
             "   session: {} | mode: {}".format(self.session_name or "-", self.mode_label()),
             "   cwd: {}".format(self.cwd or "unknown"),
         ]
+        if self.recap_summary is not None:
+            lines.append("   since: {}".format(self.recap_summary))
         if with_commands:
             lines.append("   tab: {}".format(_tab_line(self)))
         return lines
@@ -195,7 +200,14 @@ def _status_label(ctx, party):
     return "{} | parked: {}".format(label, reason)
 
 
-def _entry(ctx, transcripts_dir, party):
+def _recap_summary(ctx, repo_clones, party):
+    recap = party_recap_commands.model(ctx, repo_clones, party)
+    if recap is None:
+        return None
+    return party_recap_commands.summary_line(recap)
+
+
+def _entry(ctx, transcripts_dir, repo_clones, party):
     leader = ctx.conn.execute(
         "SELECT * FROM leaders WHERE party = ? AND generation = ?",
         (party["name"], party["generation"]),
@@ -230,6 +242,7 @@ def _entry(ctx, transcripts_dir, party):
         party["goal"],
         party_status.has_live_leader(ctx, party),
         bool(party["starred"]),
+        _recap_summary(ctx, repo_clones, party),
     )
 
 
@@ -247,8 +260,9 @@ def _entries(ctx, transcripts_dir):
         "SELECT * FROM adventurers WHERE state = 'active' AND health_job IS NULL ORDER BY id ASC"
     ).fetchall()
     live_ids = session_info.live_session_ids(ctx.sessions_dir)
+    repo_clones = localbase.repo_clones(config.load_all_projects(ctx.projects_dir))
     return [
-        *[_entry(ctx, transcripts_dir, party) for party in parties],
+        *[_entry(ctx, transcripts_dir, repo_clones, party) for party in parties],
         *[_adventurer_entry(ctx, transcripts_dir, live_ids, row) for row in adventurers],
     ]
 

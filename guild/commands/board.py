@@ -44,6 +44,7 @@ from guild.commands import idea as idea_commands
 from guild.commands import memory as memory_commands
 from guild.commands import merge_queue as merge_queue_commands
 from guild.commands import notice as notice_commands
+from guild.commands import party_recap as party_recap_commands
 from guild.commands import quest as quest_commands
 from guild.commands import raid as raid_commands
 from guild.commands import realm as realm_commands
@@ -57,20 +58,6 @@ def visible_waits(pr_row):
     if pr_row["lifecycle"] in ("merged", "closed"):
         return None
     return pr_row["waits"]
-
-
-def behind_label(repo_clones, pr_row):
-    clone = repo_clones.get(pr_row["repo"])
-    branch = optional_text(pr_row["branch"])
-    if clone is None or branch is None or pr_row["lifecycle"] in ("merged", "closed"):
-        return None
-    base = optional_text(pr_row["base_branch"]) or clone["base"]
-    if base is None:
-        return None
-    behind = localbase.branch_behind(clone["path"], branch, base)
-    if not behind:
-        return None
-    return "{} behind {}".format(behind, base)
 
 
 def _pr_ref_blocked(conn, ref):
@@ -430,7 +417,7 @@ def _pr_model(ctx, repo_clones, pr_row, project_config):
         "waits": optional_text(visible_waits(pr_row)),
         "branch": optional_text(pr_row["branch"]),
         "base_branch": optional_text(pr_row["base_branch"]),
-        "behind": behind_label(repo_clones, pr_row),
+        "behind": localbase.behind_label(repo_clones, pr_row),
         "review_reasons": merge_queue.review_reasons(
             pr_row["mergeable"], pr_row["review_decision"], pr_row["unresolved_threads"], pr_row["merge_state"]
         ),
@@ -692,6 +679,7 @@ def _party_model(ctx, repo_clones, party_row, project_config, panes):
         "quest_order": party_progress.quest_order(ctx.conn, party_row["name"]),
         "work": work_dungeon.for_party(ctx.conn, party_row["name"]),
         "waits": party_waits.for_party(ctx, party_row),
+        "recap": party_recap_commands.model(ctx, repo_clones, party_row),
         "drift": _party_drift_model(ctx, party_row),
         "ctx": ctx_model(ctx, party_row, project_config),
         "caps": party_caps(ctx, party_row, project_config),

@@ -5,7 +5,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from guild import timeutil
+from guild import sanitize, timeutil
 
 _ORIGIN = "origin"
 _URL_SEPARATOR = re.compile(r"[/:]")
@@ -127,6 +127,26 @@ def repo_clones(projects):
 
 def branch_behind(clone_path, branch, base):
     return _count(clone_path, "{}/{}..{}/{}".format(_ORIGIN, branch, _ORIGIN, base))
+
+
+def behind_label(repo_clones, pr_row):
+    clone = repo_clones.get(pr_row["repo"])
+    branch = _clean(pr_row["branch"])
+    if clone is None or branch is None or pr_row["lifecycle"] in ("merged", "closed"):
+        return None
+    base = _clean(pr_row["base_branch"]) or clone["base"]
+    if base is None:
+        return None
+    behind = branch_behind(clone["path"], branch, base)
+    if not behind:
+        return None
+    return "{} behind {}".format(behind, base)
+
+
+def _clean(value):
+    if not value:
+        return None
+    return sanitize.strip_control_sequences(value)
 
 
 def _commits_behind(clone_path, base):
