@@ -57,7 +57,7 @@ class LeaderWindowsProjectionTests(LeaderWindowsBase):
     def test_resume_removes_records_of_older_generations(self):
         self._launched(1, "@1")
         self._launched(2, "@2")
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-2", self.repo_dir)
         self.assertEqual(self._windows(), [(2, "@2")])
 

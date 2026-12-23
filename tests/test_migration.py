@@ -81,6 +81,7 @@ class MigrationTests(GuildTestCase):
 
         leaders_columns = conn.execute("PRAGMA table_info(leaders)").fetchall()
         self.assertIn("handoff_path", {row["name"] for row in leaders_columns})
+        self.assertIn("handoff_next", {row["name"] for row in leaders_columns})
 
         prs_columns = {row["name"] for row in conn.execute("PRAGMA table_info(prs)").fetchall()}
         for column in (
@@ -95,6 +96,7 @@ class MigrationTests(GuildTestCase):
         leader_row = conn.execute("SELECT * FROM leaders WHERE party = 'alpha'").fetchone()
         self.assertEqual(leader_row["session_name"], "old-session")
         self.assertIsNone(leader_row["handoff_path"])
+        self.assertIsNone(leader_row["handoff_next"])
 
         pr_row = conn.execute("SELECT * FROM prs WHERE repo = 'acme/app' AND number = 1").fetchone()
         self.assertEqual(pr_row["what"], "x")

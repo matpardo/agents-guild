@@ -162,6 +162,9 @@ def _handoff_lines(ctx, party, generation):
         return ["handoff: none recorded"]
     raw_lines = sanitize.strip_control_sequences(content).splitlines()
     lines = ["handoff (generation {}):".format(generation - 1)]
+    next_body = _section_body(raw_lines, handoff_commands.NEXT_STEP_TITLE)
+    if next_body:
+        lines.extend(_wrapped_section(handoff_commands.NEXT_STEP_TITLE, next_body))
     lines.extend(
         _wrapped_section(handoff_commands.IN_FLIGHT_TITLE, _section_body(raw_lines, handoff_commands.IN_FLIGHT_TITLE))
     )

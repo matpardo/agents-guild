@@ -20,8 +20,10 @@ from guild import (
     tmux_windows,
 )
 from guild.commands import board, board_activity, board_asks, board_style, project_status, quest_board
+from guild.commands import handoff as handoff_commands
 from guild.commands import merge_queue as merge_queue_commands
 from guild.commands import notice as notice_commands
+from guild.commands import party_recap as party_recap_commands
 from guild.commands import raid as raid_commands
 
 
@@ -355,12 +357,14 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config, panes):
         lines.extend(painter.wrap("reason: {}".format(sanitize.strip_control_sequences(party_row["reason"])), "  "))
     lines.extend(_party_goal_lines(painter, party_row))
     status = party_status.derive(ctx, party_row)
-    lines.append(
-        painter.paint(
-            "  status: {}".format(party_status.label_with_detail(ctx, status)),
-            board_style.STATUS_STYLES[status["status"]],
-        )
-    )
+    status_text = party_status.label_with_detail(ctx, status)
+    idle = party_recap_commands.idle_label(ctx, party_row)
+    if idle is not None and status["status"] != "parked":
+        status_text = "{} | {}".format(status_text, idle)
+    lines.append(painter.paint("  status: {}".format(status_text), board_style.STATUS_STYLES[status["status"]]))
+    next_step = handoff_commands.stored_next_step(ctx.conn, party_row) if idle is not None else None
+    if next_step is not None:
+        lines.append(painter.paint("  next: {}".format(sanitize.strip_control_sequences(next_step)), "dim"))
     if board.party_stopped_without_report(ctx, party_row):
         lines.append(painter.paint("  " + STOPPED_WITHOUT_REPORT, "red"))
     if board.party_stale_generation_live(ctx, party_row):
@@ -678,7 +682,7 @@ def render_board(ctx, tmux, party_filter, raid_filter, color, width):
     lines.extend(_bases_lines(ctx, _bases_projects(projects_by_name, party_rows, party_filter, raid_filter)))
     lines.extend(_project_lines(ctx, painter, party_rows, projects_by_name))
     lines.extend(_quest_board_lines(ctx, painter, projects_by_name))
-    for party_row in sorted(party_rows, key=lambda row: not row["starred"]):
+    for party_row in sorted(party_rows, key=lambda row: party_recap_commands.board_order_key(ctx, row)):
         lines.extend(
             _party_section(ctx, repo_clones, painter, party_row, projects_by_name.get(party_row["project"]), panes)
         )

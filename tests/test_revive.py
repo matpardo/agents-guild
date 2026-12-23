@@ -220,7 +220,7 @@ class ListTests(ReviveBase):
         alpha_quest = next(i for i, line in enumerate(lines) if line.startswith("   quest: demo 0/2"))
         self.assertRegex(lines[alpha_quest + 1], r"^   status: waiting-permission \d+s$")
         beta_status = next(line for line in lines if line.startswith("   status: ") and "idle" in line)
-        self.assertEqual(beta_status, "   status: idle")
+        self.assertRegex(beta_status, r"^   status: idle | stopped \d+\w$")
 
     def test_list_shows_parked_reason(self):
         self.run_cli(["party", "park", "alpha", "--reason", "legal answer"], None, None)

@@ -217,7 +217,7 @@ class AdventurerPermissionTests(AdventurerTestCase):
         for argv in (
             ["quest", "add", "q", "--title", "q", "--no-epic"],
             ["claim", "area:x", "--ttl", "1h"],
-            ["handoff", "--in-flight", "a", "--learned", "b"],
+            ["handoff", "--in-flight", "a", "--learned", "b", "--next", "x"],
             ["next"],
         ):
             code, out, err = self.cli(argv, "adv-1")

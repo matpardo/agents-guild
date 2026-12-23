@@ -2,6 +2,7 @@ import json
 import os
 
 from guild import config, db, events, localbase, party_status, resume, sanitize, session_info, tmux_windows, transcripts
+from guild.commands import handoff as handoff_commands
 from guild.commands import party_recap as party_recap_commands
 from guild.errors import GuildError
 
@@ -33,6 +34,7 @@ class _PartyEntry:
         live,
         starred,
         recap_summary,
+        next_step,
     ):
         self.party = party
         self.window = party
@@ -50,6 +52,7 @@ class _PartyEntry:
         self.goal = goal
         self.starred = starred
         self.recap_summary = recap_summary
+        self.next_step = next_step
 
     def resumable(self):
         return self.transcript is not None
@@ -86,6 +89,8 @@ class _PartyEntry:
             "   session: {} | mode: {}".format(self.session_name or "-", self.mode_label()),
             "   cwd: {}".format(self.cwd or "unknown"),
         ]
+        if self.next_step is not None:
+            lines.append("   next: {}".format(sanitize.strip_control_sequences(self.next_step)))
         if self.recap_summary is not None:
             lines.append("   since: {}".format(self.recap_summary))
         if with_commands:
@@ -193,11 +198,18 @@ def _status_label(ctx, party):
     status = party_status.derive(ctx, party)
     label = party_status.label(ctx, status)
     if party["parked"] is None:
-        return label
+        idle = party_recap_commands.idle_label(ctx, party)
+        return label if idle is None else "{} | {}".format(label, idle)
     reason = sanitize.strip_control_sequences(party["parked"])
     if status["status"] == "parked":
         return "{} — {}".format(label, reason)
     return "{} | parked: {}".format(label, reason)
+
+
+def _next_step(ctx, party):
+    if party_recap_commands.idle_label(ctx, party) is None:
+        return None
+    return handoff_commands.stored_next_step(ctx.conn, party)
 
 
 def _recap_summary(ctx, repo_clones, party):
@@ -243,6 +255,7 @@ def _entry(ctx, transcripts_dir, repo_clones, party):
         party_status.has_live_leader(ctx, party),
         bool(party["starred"]),
         _recap_summary(ctx, repo_clones, party),
+        _next_step(ctx, party),
     )
 
 

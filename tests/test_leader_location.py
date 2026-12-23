@@ -92,21 +92,21 @@ class LeaderLocationHookTests(GuildTestCase):
         self.assertEqual(len(_located_events(self._conn())), 1)
 
     def test_resume_locates_new_generation(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-2", self.other_dir)
         leader = _leader(self._conn(), "alpha", 2)
         self.assertEqual(leader["cwd"], str(self.other_dir.resolve()))
         self.assertEqual(_leader(self._conn(), "alpha", 1)["cwd"], str(self.repo_dir.resolve()))
 
     def test_human_resume_by_session_name_does_not_locate(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         (self.sessions_dir / "1.json").write_text('{"sessionId": "sess-3", "name": "leader-three"}')
         code, out, err = self.run_cli(["party", "resume", "alpha", "--session", "leader-three"], None, self.other_dir)
         self.assertEqual(code, 0, err)
         self.assertIsNone(_leader(self._conn(), "alpha", 2)["cwd"])
 
     def test_auto_resume_locates_with_hook_cwd_and_mode(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         with mock.patch.dict(os.environ, {"GUILD_RESUME": "alpha"}):
             self.run_hook(
                 "session-start",

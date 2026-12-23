@@ -111,7 +111,7 @@ class DisplayTests(PartyGoalTestCase):
         self.assertIn("done when: all merged", out)
 
     def test_handoff_file_has_a_goal_section(self):
-        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1")
+        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1")
         self.assertEqual(code, 0, err)
         text = (paths.handoffs_dir() / "alpha-g1.md").read_text()
         self.assertIn("## Goal\ngoal: ship the goal\ndone when: all merged", text)

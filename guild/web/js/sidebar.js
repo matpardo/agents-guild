@@ -19,6 +19,9 @@ function byAttention(left, right) {
   if (diff !== 0) {
     return diff;
   }
+  if (left.idleSince !== null && right.idleSince !== null && left.idleSince !== right.idleSince) {
+    return left.idleSince < right.idleSince ? -1 : 1;
+  }
   return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
 }
 
@@ -33,6 +36,7 @@ function sidebarRow(party, asks) {
     ctxHigh: Boolean(party.ctx && party.ctx.high),
     stoppedWithoutReport: Boolean(party.stopped_without_report),
     starred: Boolean(party.starred),
+    idleSince: party.recap === null ? null : party.recap.since,
   };
 }
 

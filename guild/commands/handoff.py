@@ -32,6 +32,7 @@ _PARTY_GONE = "party-gone"
 _WINDOW_GONE = "window-gone"
 _TIMED_OUT = "timed-out"
 
+NEXT_STEP_TITLE = "Next step"
 IN_FLIGHT_TITLE = "In flight"
 LEARNED_TITLE = "Learned"
 
@@ -71,8 +72,10 @@ def _claim_lines(conn, now, party):
     return ["- {} until {}".format(row["area"], row["expires_at"]) for row in rows]
 
 
-def _render_handoff(ctx, binding, in_flight, learned):
+def _render_handoff(ctx, binding, in_flight, learned, next_step):
     lines = ["# Handoff: {} (generation {})".format(binding["party"], binding["generation"]), ""]
+    if next_step is not None:
+        lines += _section(NEXT_STEP_TITLE, [next_step])
     lines += _section("Goal", render.party_goal_lines(ctx.conn, binding["party"]))
     lines += _section("Quest", _quest_lines(ctx.conn, binding["party"]))
     lines += _section("Next", ["- {}".format(line) for line in next_commands.run(ctx, binding, True, False)])
@@ -89,9 +92,9 @@ def _with_reminder(text):
     return "{}\n{}".format(text, pii.BROADCAST_REMINDER)
 
 
-def _write_handoff(ctx, binding, in_flight, learned, auto, parked):
+def _write_handoff(ctx, binding, in_flight, learned, auto, parked, next_step):
     party, generation = binding["party"], binding["generation"]
-    content = _render_handoff(ctx, binding, in_flight, learned)
+    content = _render_handoff(ctx, binding, in_flight, learned, next_step)
     handoffs_dir = paths.handoffs_dir()
     handoff_path = handoffs_dir / "{}-g{}.md".format(party, generation)
     handoffs_dir.mkdir(parents=True, exist_ok=True)
@@ -100,6 +103,8 @@ def _write_handoff(ctx, binding, in_flight, learned, auto, parked):
     payload = {"party": party, "generation": generation, "handoff_path": str(handoff_path), "auto": auto}
     if parked is not None:
         payload["parked"] = parked
+    if next_step is not None:
+        payload["next"] = next_step
     with db.writing(ctx.conn):
         events.record(
             ctx.conn,
@@ -112,6 +117,14 @@ def _write_handoff(ctx, binding, in_flight, learned, auto, parked):
             "local",
             payload,
         )
+
+
+def stored_next_step(conn, party_row):
+    row = conn.execute(
+        "SELECT handoff_next FROM leaders WHERE party = ? AND generation = ?",
+        (party_row["name"], party_row["generation"]),
+    ).fetchone()
+    return None if row is None else row["handoff_next"]
 
 
 def _for_memory(text):
@@ -241,11 +254,15 @@ def _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep):
     return _with_reminder("respawned: {} bound in window {}; closing this pane".format(label, recorded_window)), pane
 
 
-def run(ctx, in_flight, learned, parked, model, respawn, close, tmux, tmux_pane, sleep):
+def run(ctx, in_flight, learned, next_step, parked, model, respawn, close, tmux, tmux_pane, sleep):
     if not in_flight.strip():
         raise GuildError("--in-flight must not be empty", 1)
     if not learned.strip():
         raise GuildError("--learned must not be empty", 1)
+    if not next_step.strip():
+        raise GuildError("--next must not be empty", 1)
+    if "\n" in next_step or "\r" in next_step:
+        raise GuildError("--next must be one line", 1)
     if respawn and close:
         raise GuildError("--respawn and --close cannot be combined", 1)
     binding = identity.require_binding(ctx.conn, ctx.session_id)
@@ -255,12 +272,15 @@ def run(ctx, in_flight, learned, parked, model, respawn, close, tmux, tmux_pane,
     patterns = pii.project_patterns(ctx.projects_dir, binding["project"])
     pii.validate_field(in_flight, "--in-flight", pii.HANDOFF_FIELD_MAX_LENGTH, patterns)
     pii.validate_field(learned, "--learned", pii.HANDOFF_FIELD_MAX_LENGTH, patterns)
+    pii.validate_field(next_step, "--next", pii.REASON_MAX_LENGTH, patterns)
     if parked is not None:
         if not parked.strip():
             raise GuildError("--parked must not be empty", 1)
         pii.validate_field(parked, "--parked", pii.REASON_MAX_LENGTH, patterns)
     memory_commands.add(ctx, _for_memory(learned))
-    _write_handoff(ctx, binding, in_flight, learned, False, None if parked is None else parked.strip())
+    _write_handoff(
+        ctx, binding, in_flight, learned, False, None if parked is None else parked.strip(), next_step.strip()
+    )
     if respawn:
         return _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep)
     if close:
@@ -357,7 +377,7 @@ def write_auto(ctx, binding):
     in_flight = _auto_in_flight(cwd)
     patterns = pii.project_patterns(ctx.projects_dir, binding["project"])
     pii.validate_field(in_flight, "--in-flight", pii.HANDOFF_FIELD_MAX_LENGTH, patterns)
-    _write_handoff(ctx, binding, in_flight, _AUTO_LEARNED, True, None)
+    _write_handoff(ctx, binding, in_flight, _AUTO_LEARNED, True, None, None)
 
 
 def _party_row_for_handoff(conn, party):

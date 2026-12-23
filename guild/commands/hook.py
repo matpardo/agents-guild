@@ -426,11 +426,11 @@ def _nudge_text(ctx, binding, lead, tmux):
     if tmux.installed():
         return (
             "{}. Start nothing new; let in-flight runs finish, then run "
-            '`guild handoff --respawn --in-flight "..." --learned "..."`. Nothing after it.'.format(lead)
+            '`guild handoff --respawn --in-flight "..." --learned "..." --next "..."`. Nothing after it.'.format(lead)
         )
     return (
         "{}. Start nothing new; let in-flight runs finish, then run "
-        '`guild handoff --in-flight "..." --learned "..."`. '
+        '`guild handoff --in-flight "..." --learned "..." --next "..."`. '
         "auto-respawn off: tmux not installed. "
         "Give the human the printed `guild revive --party {}` command, then nothing.".format(lead, binding["party"])
     )

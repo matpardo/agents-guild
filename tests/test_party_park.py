@@ -21,7 +21,9 @@ class PartyParkTests(GuildTestCase):
         return row
 
     def _handoff(self, extra):
-        return self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"] + extra, "sess-1", self.repo_dir)
+        return self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"] + extra, "sess-1", self.repo_dir
+        )
 
     def test_handoff_parked_is_stored_trimmed(self):
         code, out, err = self._handoff(["--parked", "  legal answer "])

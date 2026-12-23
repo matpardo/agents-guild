@@ -129,7 +129,7 @@ guild party close [<party>] --pending "<text>" [--force]
 Writes the state a fresh session needs, so a party can continue in a new generation.
 
 ```
-guild handoff --in-flight "..." --learned "..." [--parked "<what it waits on>"] [--model <m>] [--respawn] [--close]
+guild handoff --in-flight "..." --learned "..." --next "<one line>" [--parked "<what it waits on>"] [--model <m>] [--respawn] [--close]
 guild handoff prune [--dry-run]
 guild handoff --party <name>
 ```
@@ -140,6 +140,7 @@ guild handoff --party <name>
 GUILD_RESUME=<party> claude -n <party>-g<N+1> 'Continue the work described in the guild brief.'
 ```
 
+- `--next "<one line>"` is required: the first thing the next session does. It is one line of at most 300 characters, checked like the other handoff fields, written as a `Next step` section at the top of the handoff file and stored in `leaders.handoff_next`. It shows as `next:` on the board party block, in `guild revive --list`, on the web party card and in the resume brief. An automatic handoff and an older handoff carry none and show no `next:` line. It cannot be combined with `--party` or `prune`.
 - `--learned` also joins the party's memory (`guild memory add`), trimmed to the memory length cap. The handoff file keeps the full text.
 - The new session binds itself. The `SessionStart` hook inherits `GUILD_RESUME` and, when the party is `awaiting-leader`, resumes it for the new session and injects the task brief plus the next item before the first prompt (the handoff alone when the party has no task). The prompt is a fixed, single-quoted constant, so nothing needs quoting.
 - If the party is not waiting for a leader (still active, closed, unknown or an invalid name), nothing is bound and the context says `GUILD_RESUME=<party> not applied: ...`. A session that already leads that party (after `/clear`, say) is left alone.
@@ -157,10 +158,10 @@ GUILD_RESUME=<party> claude -n <party>-g<N+1> 'Continue the work described in th
 - The context nudge asks for `--respawn` whenever tmux is installed. Without tmux it gives the plain nudge, which says `auto-respawn off: tmux not installed` and asks for the printed `guild revive --party <party>` command. The nudge also comes right after a compaction (`SessionStart` with source `compact`), because Claude Code compacts far below `handoff_threshold`. A bound leader then also gets its task brief and party memory again, ahead of the nudge.
 - `--close` writes the handoff like a plain call but closes this session's own pane instead of printing a command, under the same window conditions. Otherwise it prints `not a window guild launched, close it yourself` and closes nothing. It cannot be combined with `--respawn`.
 
-**Handoff of a party with no leader.** `guild handoff --party <name>` is for a terminal only. It refuses inside a Claude Code session, refuses to combine with any other `handoff` flag (`prune`, `--in-flight`, `--learned`, `--model`, `--dry-run`, `--respawn`, `--close`) and names the offender. It refuses when the party still has a live leader (`run guild handoff from that session instead`).
+**Handoff of a party with no leader.** `guild handoff --party <name>` is for a terminal only. It refuses inside a Claude Code session, refuses to combine with any other `handoff` flag (`prune`, `--in-flight`, `--learned`, `--next`, `--model`, `--dry-run`, `--respawn`, `--close`) and names the offender. It refuses when the party still has a live leader (`run guild handoff from that session instead`).
 
 - `In flight` is synthesized from the leader's recorded worktree: branch, count of uncommitted files and count of unpushed commits, never file names. Each falls back to `unknown` on a missing cwd, a non-git directory, no upstream or a detached HEAD.
-- `Learned` is the fixed `none (automatic handoff)`, `party.handed_off` carries `auto: true`, and the party's memory is not extended.
+- It has no `Next step` section and `party.handed_off` carries no `next`. `Learned` is the fixed `none (automatic handoff)`, `party.handed_off` carries `auto: true`, and the party's memory is not extended.
 - The web party card shows a `Hand off` button when the party is `active` and has no live leader (model key `has_live_leader`). `POST /api/parties/<name>/hand-off` (body `{}`) runs the same command as the human actor. A live leader, an unknown party or a closed party answers `422`. On success the party becomes `awaiting-leader`.
 
 **Pruning.** A handoff is marked consumed (`leaders.handoff_consumed_at`) when the next generation binds, by the automatic resume or by `guild party resume`. `guild handoff prune` deletes files nobody needs and prints what it did (`would delete` with `--dry-run`, which changes nothing).
@@ -201,7 +202,7 @@ guild revive --starred         # only the parties marked with guild party star; 
 guild revive --list            # no tmux needed: one copy-paste command per party
 ```
 
-It lists parties, then adventurers, with continuing numbers (party, project, quest progress, status, last activity, leader session name, cwd, permission mode, and `resume` or `fresh`) and starts the ones you pick.
+It lists parties, then adventurers, with continuing numbers (party, project, quest progress, status, last activity, leader session name, cwd, permission mode, and `resume` or `fresh`) and starts the ones you pick. A party with no live leader that is handed off or stopped shows its idle age after the status (`handed off 3d`, `stopped 2h`, like `parked 9d`), and `next: <text>` under it when its handoff carried one.
 
 - A session that is still running is skipped with `leader session is live` (party) or `session is live` (adventurer), so `--all` never starts a duplicate of a leader that runs outside tmux.
 - An adventurer is listed when it is `active`, is not a health job or solo player (they have their own relaunch path) and has a transcript. It always resumes: `claude --resume <session-id> --name adventurer-<id> [--permission-mode <mode>] 'Continue where you left off.'` in the cwd read from the transcript, in a window named `adventurer-<id>`. With no transcript, a missing cwd or an existing window it is skipped with the reason printed (`guild adventurer dismiss <id>` removes it). An adventurer id that is not active and revivable is an error, like an unknown party. With nothing to relaunch the output is `nothing to revive`.
@@ -245,7 +246,7 @@ guild brief [<party>/<quest>/<tid>]   # no argument: per-session view; with a ta
   7. its claims (up to 5);
   8. the previous generation's handoff (or `handoff: none recorded`);
   9. the local-only reminder.
-- The handoff section keeps only the previous generation's "In flight" and "Learned" text, wrapped at 300 characters per line. It is quoted behind a `  | ` marker and the brief ends with an `end of guild brief` line, so handoff content can never pass for a frame, notice or closing line. Handoff and memory text are framed the same way: a line equal to the frame's opening or closing line is dropped.
+- The handoff section keeps only the previous generation's "Next step" (when it has one), "In flight" and "Learned" text, wrapped at 300 characters per line. It is quoted behind a `  | ` marker and the brief ends with an `end of guild brief` line, so handoff content can never pass for a frame, notice or closing line. Handoff and memory text are framed the same way: a line equal to the frame's opening or closing line is dropped.
 - Every other dynamic field is stripped of control sequences, single-lined and cut at 300 characters. Invisible and bidirectional Unicode characters (zero-width, bidi overrides, tag characters, private use, surrogates) are stripped too; a joiner inside an emoji sequence is lost.
 - The whole brief is capped at 4000 characters. The handoff is truncated first, then the tail of the other sections, each with a `[... truncated: N lines omitted]` marker.
 - A party shows `idle`, `queued`, `parked`, `blocked` or `waiting-ask` unless the leader's session file names a process that still exists.
@@ -1057,6 +1058,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 
 - A section whose list is empty renders nothing: `revive starred (N)` lists only starred parties with no live leader, each with its own one-click `Revive`; `stopped without report (N)` lists unstarred active parties whose leader session is gone and active adventurers whose session is gone, with `Revive` where it can relaunch and `Dismiss` for adventurers; `done adventurers (N)` lists only done adventurers, one line each with its pending text and a one-click `Dismiss`, plus `Dismiss all` in the header; those whose pending starts with `none` fold into a closed `N with nothing pending` group. An old `#needs-you` link opens today. The today view shows one `all clear — nothing needs you` line when asks, ready for you and ready for review are all empty, and answered asks appear only when some exist. A party or raid view lists the merge queue first, then pending (the asks of the party), then the party cards, progress, tasks per day and memory; memory shows its newest three items clamped to two lines and a `show all N` toggle that the 10-second refresh keeps.
 - The menu lists today, dungeons, adventurers, solo players, ideas, quest board, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- A party with no live leader shows how long it has been idle after its status (`handed off 3d`, `stopped 2h`; a parked one keeps `parked`), with `next: <text>` below when its handoff carried one. In the board text and in the web board, starred parties come first, then live parties by name, then idle ones oldest first; the web sidebar breaks attention ties the same way.
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.
 - A party view shows the whole merge queue of its raids, or its own queue when it has no raid. The PR state filter sits above the merge queue.
