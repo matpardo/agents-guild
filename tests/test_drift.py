@@ -331,7 +331,7 @@ class PartyWithoutLeaderTests(DriftTestCase):
             self.repo_dir,
         )
         self.run_cli(
-            ["handoff", "--in-flight", "still going", "--learned", "nothing new"],
+            ["handoff", "--in-flight", "still going", "--learned", "nothing new", "--next", "x"],
             "sess-2",
             self.repo_dir,
         )

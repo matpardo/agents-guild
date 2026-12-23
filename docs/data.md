@@ -26,7 +26,7 @@ An append-only `events` table (SQLite, WAL, `busy_timeout=5000`, writes wrapped 
 
 ### Schema changes
 
-- `leaders.handoff_path` and the PR activity columns (`prs.mergeable`, `prs.review_comment_count`, `prs.last_notified_comment_count`, `prs.last_activity_at`) were added by a schema migration (`schema._add_column_if_missing`, `ALTER TABLE ... ADD COLUMN`, guarded by `PRAGMA table_info`). It runs on every `db.connect`, so a pre-existing database picks them up in place: no separate migrate step, no data loss.
+- `leaders.handoff_path`, `leaders.handoff_next` and the PR activity columns (`prs.mergeable`, `prs.review_comment_count`, `prs.last_notified_comment_count`, `prs.last_activity_at`) were added by a schema migration (`schema._add_column_if_missing`, `ALTER TABLE ... ADD COLUMN`, guarded by `PRAGMA table_info`). It runs on every `db.connect`, so a pre-existing database picks them up in place: no separate migrate step, no data loss.
 - Old events recorded before `mergeable` and `review_comment_count` existed lack those payload keys. `guild rebuild` tolerates that (carries the current stored value forward instead of raising), so historic databases replay cleanly.
 
 ### Dungeons
@@ -64,9 +64,9 @@ Guild sets `umask 0o077` at CLI entry. On every `guild` invocation it also `chmo
 
 ## Personal data and length caps
 
-Notice text, ask question and context, answer text and handoff `--in-flight` and `--learned` are broadcast to every session and can be exported (`guild export`). They carry explicit length caps and a screen against personal data:
+Notice text, ask question and context, answer text and handoff `--in-flight`, `--learned` and `--next` are broadcast to every session and can be exported (`guild export`). They carry explicit length caps and a screen against personal data:
 
-- Length caps (`GuildError` if exceeded): notice text 500, ask question 300, ask context 2000, answer 1000, handoff `--in-flight` and `--learned` 4000 each.
+- Length caps (`GuildError` if exceeded): notice text 500, ask question 300, ask context 2000, answer 1000, handoff `--in-flight` and `--learned` 4000 each, handoff `--next` 300 (one line).
 - An embedded email address is always rejected.
 - A project's `pii_patterns` (see [Configuration](configuration.md#key-reference)) are checked too, scoped to the caller's project. For an answer, the project is the one of the party that asked.
 - Every successful `notice create`, `ask` and `handoff` prints one reminder line afterward: never put names or identifiers of real people (customers, users, staff) in these fields; use ids and roles instead.

@@ -68,6 +68,7 @@ def _handle_handoff(ctx, args):
             ("prune", args.action is not None),
             ("--in-flight", args.in_flight is not None),
             ("--learned", args.learned is not None),
+            ("--next", args.next is not None),
             ("--parked", args.parked is not None),
             ("--model", args.model is not None),
             ("--dry-run", args.dry_run),
@@ -85,6 +86,7 @@ def _handle_handoff(ctx, args):
         provided = (
             ("--in-flight", args.in_flight is not None),
             ("--learned", args.learned is not None),
+            ("--next", args.next is not None),
             ("--parked", args.parked is not None),
             ("--model", args.model is not None),
             ("--respawn", args.respawn),
@@ -101,11 +103,14 @@ def _handle_handoff(ctx, args):
         raise GuildError("--in-flight is required", 1)
     if args.learned is None:
         raise GuildError("--learned is required", 1)
+    if args.next is None:
+        raise GuildError("--next is required", 1)
     tmux = tmux_windows.Tmux()
     text, pane_to_close = handoff_commands.run(
         ctx,
         args.in_flight,
         args.learned,
+        args.next,
         args.parked,
         args.model,
         args.respawn,
@@ -239,6 +244,7 @@ def add_handoff_parser(subparsers):
     handoff.add_argument("action", nargs="?", choices=["prune"], help="prune: delete old handoff files")
     handoff.add_argument("--in-flight", help="work still running")
     handoff.add_argument("--learned", help="what the next session should know")
+    handoff.add_argument("--next", help="one line: the first thing the next session does")
     handoff.add_argument("--parked", help="what the party waits on outside development; the board shows it as parked")
     handoff.add_argument("--model", help="model for the next session")
     handoff.add_argument("--dry-run", action="store_true", help="with prune: list what would be deleted")

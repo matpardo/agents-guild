@@ -41,7 +41,7 @@ class SessionStartHookTests(GuildTestCase):
         self.run_cli(["quest", "add", "demo", "--title", "Demo", "--no-epic"], "sess-1", repo_dir)
         self.run_cli(["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", repo_dir)
         self.run_cli(
-            ["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes"],
+            ["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes", "--next", "x"],
             "sess-1",
             repo_dir,
         )
@@ -67,7 +67,7 @@ class SessionStartHookTests(GuildTestCase):
                 ["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", repo_dir
             )
         self.run_cli(
-            ["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes"],
+            ["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes", "--next", "x"],
             "sess-1",
             repo_dir,
         )
@@ -130,7 +130,11 @@ class SessionStartHookTests(GuildTestCase):
         self.run_cli(["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", repo_dir)
         self.run_cli(["task", "start", "demo/T01"], "sess-1", repo_dir)
         self.run_cli(["ask", "ok?", "--context", "c", "--ref", "task:demo/T01"], "sess-1", repo_dir)
-        self.run_cli(["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes"], "sess-1", repo_dir)
+        self.run_cli(
+            ["handoff", "--in-flight", "shipping T01", "--learned", "watch ci flakes", "--next", "x"],
+            "sess-1",
+            repo_dir,
+        )
         self.run_cli(["party", "resume", "alpha"], "sess-2", repo_dir)
         conn = sqlite3.connect(str(self.data_home / "guild" / "guild.db"))
         conn.execute("UPDATE asks SET refs = 'not json'")
@@ -338,13 +342,13 @@ class CtxNudgeTests(GuildTestCase):
 class CompactNudgeTests(GuildTestCase):
     PLAIN = (
         "Start nothing new; let in-flight runs finish, then run "
-        '`guild handoff --in-flight "..." --learned "..."`. '
+        '`guild handoff --in-flight "..." --learned "..." --next "..."`. '
         "auto-respawn off: tmux not installed. "
         "Give the human the printed `guild revive --party alpha` command, then nothing."
     )
     RESPAWN = (
         "Start nothing new; let in-flight runs finish, then run "
-        '`guild handoff --respawn --in-flight "..." --learned "..."`. Nothing after it.'
+        '`guild handoff --respawn --in-flight "..." --learned "..." --next "..."`. Nothing after it.'
     )
 
     def _bound(self):

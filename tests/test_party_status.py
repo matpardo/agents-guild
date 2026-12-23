@@ -26,7 +26,7 @@ class PartyStatusTests(GuildTestCase):
         (self.sessions_dir / "{}.json".format(os.getpid())).unlink()
 
     def _hand_off(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
 
     def _ctx(self):
         return _build_context("sess-1", self.repo_dir)
@@ -108,7 +108,11 @@ class PartyStatusTests(GuildTestCase):
         self.assertEqual(self._derive()["status"], "queued")
 
     def _hand_off_parked(self, reason):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--parked", reason], "sess-1", self.repo_dir)
+        self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x", "--parked", reason],
+            "sess-1",
+            self.repo_dir,
+        )
 
     def _block_task(self):
         self._add_task()

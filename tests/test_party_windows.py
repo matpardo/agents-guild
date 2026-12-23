@@ -70,7 +70,7 @@ class PartyWindowsTests(GuildTestCase):
         self.repo_dir = self.register_project("acme", ["acme/app"])
         subprocess.run(["git", "init", "-q", "-b", "feature/x"], cwd=str(self.repo_dir), check=True)
         self.run_cli(_START, "sess-1", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         code, out, err = self.run_cli(["party", "resume", "alpha"], "sess-2", self.repo_dir)
         self.assertEqual(code, 0, err)
         proc = Path(tempfile.mkdtemp())

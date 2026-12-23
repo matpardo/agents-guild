@@ -646,7 +646,7 @@ class BoardModelCtxPressureTests(BoardModelTestCase):
             ["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", self.repo_dir
         )
         self.run_cli(
-            ["handoff", "--in-flight", "wiring the board", "--learned", "nothing new"],
+            ["handoff", "--in-flight", "wiring the board", "--learned", "nothing new", "--next", "x"],
             "sess-1",
             self.repo_dir,
         )

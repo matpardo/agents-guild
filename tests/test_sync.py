@@ -35,9 +35,9 @@ class SyncTests(GuildTestCase):
         )
 
     def _two_generations(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-2", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-2", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-2", self.repo_dir)
         return paths.handoffs_dir() / "alpha-g1.md"
 
     def test_sync_gh_prunes_superseded_handoffs(self):

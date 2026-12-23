@@ -18,7 +18,7 @@ class HandoffConsumedTests(GuildTestCase):
         self.run_cli(
             ["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", self.repo_dir
         )
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
 
     def _conn(self):
         return db.connect(paths.db_path())

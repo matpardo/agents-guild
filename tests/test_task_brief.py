@@ -63,12 +63,12 @@ class TaskBriefBase(GuildTestCase):
         self.assertEqual(code, 0, err)
 
     def handoff(self, text):
-        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y"])
+        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"])
         self.assertEqual(code, 0, err)
         (self.data_home / "guild" / "handoffs" / "alpha-g1.md").write_text(text)
 
     def handoff_sections(self, in_flight_text, learned_text):
-        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y"])
+        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"])
         self.assertEqual(code, 0, err)
         content = "## {}\n{}\n\n## {}\n{}\n".format(
             handoff_commands.IN_FLIGHT_TITLE, in_flight_text, handoff_commands.LEARNED_TITLE, learned_text
@@ -119,6 +119,18 @@ class GoldenTests(TaskBriefBase):
         self.assertEqual(lines[13], "end of guild brief")
         self.assertTrue(lines[-1].startswith("guild is local and optional"))
         self.assertEqual(len(lines), 15)
+
+    def test_next_step_leads_the_handoff_part_when_present(self):
+        self.handoff("## Next step\nopen the PR\n\n## In flight\nx\n\n## Learned\ny\n")
+        lines = self.brief().splitlines()
+        index = lines.index("handoff (generation 1):")
+        self.assertEqual(
+            lines[index + 1 : index + 4], ["  | Next step: open the PR", "  | In flight: x", "  | Learned: y"]
+        )
+
+    def test_old_handoff_without_next_step_has_no_empty_next_line(self):
+        self.handoff("## In flight\nx\n\n## Learned\ny\n")
+        self.assertNotIn("Next step", self.brief())
 
     def test_task_with_epic_shows_epic_and_paths(self):
         self.sync_sdd(
@@ -311,7 +323,15 @@ class BudgetTests(TaskBriefBase):
         for _ in range(7):
             self.cli(["notice", "create", "n" * 400, "--to", "guild", "--ttl", "2h"])
         code, out, err = self.cli(
-            ["handoff", "--in-flight", "in flight", "--learned", "the system prompt change broke onboarding"]
+            [
+                "handoff",
+                "--in-flight",
+                "in flight",
+                "--learned",
+                "the system prompt change broke onboarding",
+                "--next",
+                "x",
+            ]
         )
         self.assertEqual(code, 0, err)
         out = self.brief()

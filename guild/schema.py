@@ -491,6 +491,7 @@ _CREATE_STATEMENTS = (
 
 _COLUMN_MIGRATIONS = (
     ("leaders", "handoff_path", "TEXT"),
+    ("leaders", "handoff_next", "TEXT"),
     ("quests", "created_at", "TEXT"),
     ("quests", "updated_at", "TEXT"),
     ("quests", "left_by", "TEXT"),

@@ -26,7 +26,7 @@ class PruneFixture(GuildTestCase):
         self.handoffs = paths.handoffs_dir()
 
     def _handoff(self, session, generation):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], session, self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], session, self.repo_dir)
         return self.handoffs / "alpha-g{}.md".format(generation)
 
     def _resume(self, session):
@@ -236,9 +236,9 @@ class HandoffPruneRobustnessTests(PruneFixture):
         self._handoff("sess-1", 1)
         self._resume("sess-2")
         self._handoff("sess-2", 2)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-b", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-b", self.repo_dir)
         self.run_cli(["party", "resume", "beta"], "sess-c", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-c", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-c", self.repo_dir)
 
     def test_malformed_close_timestamp_keeps_handoff_and_reports(self):
         self._handoff("sess-1", 1)

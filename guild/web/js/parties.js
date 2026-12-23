@@ -330,7 +330,10 @@ function renderPartyRecap(recap) {
   }
   var block = el("div");
   block.className = "party-recap";
-  block.appendChild(classedText("p", "since you left · " + recap.since_label, "muted"));
+  block.appendChild(classedText("p", recap.idle_label + " · since you left", "muted"));
+  if (recap.next !== null) {
+    block.appendChild(classedText("p", "next: " + recap.next, "muted"));
+  }
   var list = el("ul");
   recap.lines.forEach(function (line) {
     list.appendChild(textEl("li", line));

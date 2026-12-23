@@ -74,7 +74,7 @@ class DirectoryPermissionsTests(GuildTestCase):
         )
         self.run_cli(["quest", "add", "demo", "--title", "Demo", "--no-epic"], "sess-1", repo_dir)
         self.run_cli(["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", repo_dir)
         handoffs_dir = self.data_home / "guild" / "handoffs"
         self.assertTrue(handoffs_dir.is_dir())
         self.assertEqual(_mode(handoffs_dir), 0o700)

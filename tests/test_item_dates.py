@@ -68,7 +68,7 @@ class ItemDatesTests(QuestBoardTestCase):
             0, ["party", "start", "alpha", "--reason", "r", "--goal", "test goal", "--done-when", "test done"], "sess-1"
         )
         self.assertEqual(self.party_updated("alpha"), _iso(0))
-        self.at(5, ["handoff", "--in-flight", "a", "--learned", "b"], "sess-1")
+        self.at(5, ["handoff", "--in-flight", "a", "--learned", "b", "--next", "x"], "sess-1")
         self.assertEqual(self.party_updated("alpha"), _iso(5))
         self.at(8, ["party", "resume", "alpha"], "sess-2")
         self.assertEqual(self.party_updated("alpha"), _iso(8))

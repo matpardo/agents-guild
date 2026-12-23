@@ -738,7 +738,10 @@ def _realm_model():
 
 def board_model(ctx, tmux):
     panes = tmux_windows.pane_targets(tmux)
-    party_rows = ctx.conn.execute("SELECT * FROM parties WHERE state != 'closed' ORDER BY name ASC").fetchall()
+    party_rows = sorted(
+        ctx.conn.execute("SELECT * FROM parties WHERE state != 'closed' ORDER BY name ASC").fetchall(),
+        key=lambda row: party_recap_commands.board_order_key(ctx, row),
+    )
     projects_by_name = {project["name"]: project for project in config.load_all_projects(ctx.projects_dir)}
     dungeon_models = dungeon_tree.cached_models(ctx.conn, projects_by_name)
     repo_clones = localbase.repo_clones(projects_by_name.values())

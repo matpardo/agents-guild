@@ -31,7 +31,9 @@ class WebPartyHandoffTests(WebWriteTestCase):
             "SELECT payload FROM events WHERE kind = 'party.handed_off' ORDER BY seq DESC LIMIT 1"
         ).fetchone()
         conn.close()
-        self.assertTrue(json.loads(row["payload"])["auto"])
+        payload = json.loads(row["payload"])
+        self.assertTrue(payload["auto"])
+        self.assertNotIn("next", payload)
 
     def test_hand_off_with_a_live_leader_is_422(self):
         self.write_session(os.getpid(), "sess-1", "alpha-g1")

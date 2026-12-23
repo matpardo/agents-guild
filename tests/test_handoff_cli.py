@@ -16,9 +16,9 @@ class HandoffCliTests(GuildTestCase):
             "sess-1",
             self.repo_dir,
         )
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-2", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-2", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-2", self.repo_dir)
         self.first = paths.handoffs_dir() / "alpha-g1.md"
 
     def _pruned_count(self):
@@ -28,7 +28,7 @@ class HandoffCliTests(GuildTestCase):
         return count
 
     def test_missing_in_flight_is_a_guild_error(self):
-        code, out, err = self.run_cli(["handoff", "--learned", "y"], "sess-2", self.repo_dir)
+        code, out, err = self.run_cli(["handoff", "--learned", "y", "--next", "x"], "sess-2", self.repo_dir)
         self.assertEqual(code, 1)
         self.assertIn("--in-flight", err)
 
@@ -53,7 +53,7 @@ class HandoffCliTests(GuildTestCase):
         self.assertEqual(self._pruned_count(), 0)
 
     def test_prune_rejects_other_flags(self):
-        for extra in (["--in-flight", "x"], ["--learned", "y"], ["--model", "m"]):
+        for extra in (["--in-flight", "x"], ["--learned", "y", "--next", "x"], ["--model", "m"]):
             with self.subTest(extra=extra):
                 code, out, err = self.run_cli(["handoff", "prune", *extra], None, None)
                 self.assertEqual(code, 1)
@@ -62,7 +62,7 @@ class HandoffCliTests(GuildTestCase):
 
     def test_dry_run_without_prune_is_rejected(self):
         code, out, err = self.run_cli(
-            ["handoff", "--in-flight", "x", "--learned", "y", "--dry-run"], "sess-2", self.repo_dir
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x", "--dry-run"], "sess-2", self.repo_dir
         )
         self.assertEqual(code, 1)
         self.assertIn("--dry-run", err)

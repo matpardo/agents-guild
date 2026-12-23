@@ -1800,10 +1800,13 @@ class WebPartyRecapBehaviorTests(unittest.TestCase):
         parties = [dict(_BOARD["parties"][0], name="a", recap=recap)]
         return _render(dict(_BOARD, parties=parties), "all", "all", "parties", "text").strip()
 
-    def _recap(self, lines, more, cost):
+    def _recap(self, lines, more, cost, next_step=None):
         return {
             "since": "2026-01-01T00:00:00+00:00",
             "since_label": "3d ago",
+            "state": "handed off",
+            "idle_label": "handed off 3d",
+            "next": next_step,
             "lines": lines,
             "more": more,
             "cost": cost,
@@ -1812,11 +1815,28 @@ class WebPartyRecapBehaviorTests(unittest.TestCase):
     def test_recap_shows_lines_more_and_cost(self):
         cost = [{"ref": "acme/api#13", "parts": ["4 behind main", "merge conflict"]}]
         out = self._rendered(self._recap(["pr acme/api#12 merged", "ask #4 answered"], 3, cost))
-        self.assertIn("since you left · 3d ago", out)
+        self.assertIn("handed off 3d · since you left", out)
         self.assertIn("pr acme/api#12 merged", out)
         self.assertIn("ask #4 answered", out)
         self.assertIn("+3 more", out)
         self.assertIn("resume cost: acme/api#13: 4 behind main, merge conflict", out)
+
+    def test_next_step_shows_when_set_and_not_otherwise(self):
+        shown = self._rendered(self._recap([], 0, [], "open the PR"))
+        self.assertIn("next: open the PR", shown)
+        self.assertNotIn("next:", self._rendered(self._recap([], 0, [])))
+
+    def test_sidebar_lists_older_idle_party_first_within_a_rank(self):
+        def party(name, since):
+            recap = None if since is None else self._recap([], 0, [])
+            if recap is not None:
+                recap["since"] = since
+            return dict(_BOARD["parties"][0], name=name, recap=recap, raids=[], starred=False)
+
+        parties = [party("alpha", "2026-03-01"), party("bravo", "2026-01-01"), party("charlie", "2026-02-01")]
+        out = _render(dict(_BOARD, parties=parties), "all", "all", "sidebar", "text")
+        self.assertLess(out.index("bravo"), out.index("charlie"))
+        self.assertLess(out.index("charlie"), out.index("alpha"))
 
     def test_recap_without_lines_says_nothing_changed(self):
         out = self._rendered(self._recap([], 0, []))

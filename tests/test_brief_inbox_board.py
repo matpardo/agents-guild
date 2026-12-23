@@ -685,7 +685,7 @@ class BoardSessionStatusTests(GuildTestCase):
     def test_party_section_shows_idle_when_session_is_gone(self):
         (self.sessions_dir / "{}.json".format(os.getpid())).unlink()
         code, out, err = self.run_cli(["board"], None, None)
-        self.assertIn("\n  status: idle\n", out)
+        self.assertRegex(out, r"\n  status: idle \| stopped \d+\w\n")
 
     def test_party_section_shows_waiting_permission_with_age(self):
         self._block()
@@ -832,7 +832,7 @@ class BoardSessionStatusTests(GuildTestCase):
             ["task", "add", "demo/T01", "--title", "First", "--reason", "serves the goal"], "sess-1", self.repo_dir
         )
         self.run_cli(
-            ["handoff", "--in-flight", "wiring the board", "--learned", "nothing new"],
+            ["handoff", "--in-flight", "wiring the board", "--learned", "nothing new", "--next", "x"],
             "sess-1",
             self.repo_dir,
         )

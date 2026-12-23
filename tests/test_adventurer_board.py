@@ -155,7 +155,7 @@ class AdventurerBoardTests(AdventurerTestCase):
         self.assertTrue(party["stopped_without_report"])
         self.assertTrue(party["revivable"])
         self.assertIn("stopped without report", self._board_text())
-        self.cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1")
+        self.cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1")
         party = self._model()["parties"][0]
         self.assertEqual(party["state"], "awaiting-leader")
         self.assertFalse(party["stopped_without_report"])

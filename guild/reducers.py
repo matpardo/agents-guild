@@ -85,6 +85,11 @@ def _party_handed_off(conn, event):
         "UPDATE leaders SET handoff_path = ? WHERE party = ? AND generation = ?",
         (payload["handoff_path"], payload["party"], payload["generation"]),
     )
+    if payload.get("next") is not None:
+        conn.execute(
+            "UPDATE leaders SET handoff_next = ? WHERE party = ? AND generation = ?",
+            (payload["next"], payload["party"], payload["generation"]),
+        )
     if payload.get("parked") is not None:
         _set_parked(conn, event["ts"], payload["party"], payload["parked"])
 

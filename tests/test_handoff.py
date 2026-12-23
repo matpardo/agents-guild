@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from guild import pii
+from guild import pii, reducers
 from guild.cli import _build_context
 from guild.commands import handoff as handoff_commands
 from guild.commands import memory as memory_commands
@@ -48,7 +48,9 @@ class HandoffTests(GuildTestCase):
     def _handoff_with_tmux(self, installed):
         fake = FakeTmux(installed, {}, {}, False, 0)
         with mock.patch("guild.tmux_windows.Tmux", return_value=fake):
-            return self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+            return self.run_cli(
+                ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
 
     def test_prints_revive_command_then_raw_fallback_when_tmux_installed(self):
         code, out, err = self._handoff_with_tmux(True)
@@ -69,41 +71,108 @@ class HandoffTests(GuildTestCase):
         self.assertIn("--permission-mode auto", out)
 
     def test_rejects_empty_in_flight(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "  ", "--learned", "x"], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "  ", "--learned", "x", "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertEqual(code, 1)
         self.assertIn("--in-flight", err)
 
     def test_rejects_empty_learned(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", ""], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "", "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertEqual(code, 1)
         self.assertIn("--learned", err)
 
     def _handoff_content(self):
         return (self.data_home / "guild" / "handoffs" / "alpha-g1.md").read_text()
 
+    def _handoff_with_next(self, next_args):
+        return self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"] + next_args, "sess-1", self.repo_dir)
+
+    def test_missing_next_is_a_guild_error(self):
+        code, out, err = self._handoff_with_next([])
+        self.assertEqual(code, 1)
+        self.assertIn("--next is required", err)
+
+    def test_rejects_blank_next(self):
+        for text in ("", "   "):
+            with self.subTest(text=text):
+                code, out, err = self._handoff_with_next(["--next", text])
+                self.assertEqual(code, 1)
+                self.assertIn("--next must not be empty", err)
+
+    def test_rejects_multi_line_next(self):
+        for text in ("a\nb", "a\rb"):
+            with self.subTest(text=text):
+                code, out, err = self._handoff_with_next(["--next", text])
+                self.assertEqual(code, 1)
+                self.assertIn("--next must be one line", err)
+
+    def test_rejects_next_over_max_length(self):
+        code, out, err = self._handoff_with_next(["--next", "n" * 301])
+        self.assertEqual(code, 1)
+        self.assertIn("--next exceeds the maximum length", err)
+
+    def test_rejects_email_and_secret_in_next(self):
+        for text in ("mail jane.doe@example.com", "use AKIAABCDEFGHIJKLMNOP"):
+            with self.subTest(text=text):
+                code, out, err = self._handoff_with_next(["--next", text])
+                self.assertEqual(code, 1)
+                self.assertIn("--next", err)
+
+    def test_next_is_refused_with_party_and_prune(self):
+        code, out, err = self.run_cli(["handoff", "--party", "alpha", "--next", "x"], None, None)
+        self.assertEqual(code, 1)
+        self.assertIn("--party cannot be combined with --next", err)
+        code, out, err = self.run_cli(["handoff", "prune", "--next", "x"], None, None)
+        self.assertEqual(code, 1)
+        self.assertIn("handoff prune does not take --next", err)
+
+    def test_next_is_written_stored_and_replayed(self):
+        code, out, err = self._handoff_with_next(["--next", "  open the PR  "])
+        self.assertEqual(code, 0, err)
+        self.assertTrue(
+            self._handoff_content().startswith("# Handoff: alpha (generation 1)\n\n## Next step\nopen the PR\n")
+        )
+        self.assertEqual(self._leader_row()["handoff_next"], "open the PR")
+        conn = sqlite3.connect(str(self.data_home / "guild" / "guild.db"))
+        conn.row_factory = sqlite3.Row
+        conn.execute("UPDATE leaders SET handoff_next = NULL")
+        row = conn.execute("SELECT * FROM events WHERE kind = 'party.handed_off'").fetchone()
+        reducers.apply(conn, dict(row, payload=json.loads(row["payload"])))
+        self.assertEqual(conn.execute("SELECT handoff_next FROM leaders").fetchone()[0], "open the PR")
+        conn.close()
+
     def test_handoff_has_no_role_section(self):
         self.run_cli(["raid", "join", "ci", "--until-leave"], "sess-1", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.assertNotIn("## Role", self._handoff_content())
 
     def test_prints_broadcast_reminder(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertEqual(code, 0)
         self.assertIn("note: this text is broadcast to every session", out)
 
     def test_rejects_in_flight_over_max_length(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x" * 4001, "--learned", "y"], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x" * 4001, "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertEqual(code, 1)
         self.assertIn("exceeds the maximum length", err)
 
     def test_rejects_learned_over_max_length(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", "y" * 4001], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y" * 4001, "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertEqual(code, 1)
         self.assertIn("exceeds the maximum length", err)
 
     def test_rejects_email_in_in_flight(self):
         code, out, err = self.run_cli(
-            ["handoff", "--in-flight", "ping jane.doe@example.com", "--learned", "y"],
+            ["handoff", "--in-flight", "ping jane.doe@example.com", "--learned", "y", "--next", "x"],
             "sess-1",
             self.repo_dir,
         )
@@ -112,7 +181,7 @@ class HandoffTests(GuildTestCase):
 
     def test_writes_handoff_file_and_prints_resume_command(self):
         code, out, err = self.run_cli(
-            ["handoff", "--in-flight", "shipping T01", "--learned", "ci flakes on retries"],
+            ["handoff", "--in-flight", "shipping T01", "--learned", "ci flakes on retries", "--next", "x"],
             "sess-1",
             self.repo_dir,
         )
@@ -127,12 +196,12 @@ class HandoffTests(GuildTestCase):
         self.assertIn("ci flakes on retries", content)
 
     def test_party_state_becomes_awaiting_leader(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         code, out, err = self.run_cli(["board"], None, None)
         self.assertIn("awaiting-leader", out)
 
     def test_leader_handoff_path_recorded(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         row = self._leader_row()
         self.assertTrue(row["handoff_path"].endswith("alpha-g1.md"))
 
@@ -153,32 +222,34 @@ class HandoffTests(GuildTestCase):
             self.repo_dir,
         )
         self.run_cli(["sync", "--source", "gh"], "sess-1", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         content = (self.data_home / "guild" / "handoffs" / "alpha-g1.md").read_text()
         self.assertIn("failing checks", content)
 
     def test_learned_text_joins_party_memory(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "something new"], "sess-1", self.repo_dir)
+        self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "something new", "--next", "x"], "sess-1", self.repo_dir
+        )
         items = memory_commands.list_items("alpha")
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["text"], "something new")
 
     def test_repeating_learned_text_is_deduped_in_memory(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "same"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "same", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-1", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "same"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "same", "--next", "x"], "sess-1", self.repo_dir)
         self.assertEqual(len(memory_commands.list_items("alpha")), 1)
 
     def test_different_learned_text_adds_a_second_memory_item_newest_first(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "first"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "first", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-1", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "second"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "second", "--next", "x"], "sess-1", self.repo_dir)
         items = memory_commands.list_items("alpha")
         self.assertEqual([item["text"] for item in items], ["second", "first"])
 
     def test_learned_text_over_memory_cap_is_trimmed_in_memory_but_full_in_handoff_file(self):
         learned = "y" * 1000
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", learned], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", learned, "--next", "x"], "sess-1", self.repo_dir)
         content = (self.data_home / "guild" / "handoffs" / "alpha-g1.md").read_text()
         self.assertIn(learned, content)
         items = memory_commands.list_items("alpha")
@@ -188,7 +259,7 @@ class HandoffTests(GuildTestCase):
 
     def test_rejects_email_in_learned_before_writing_handoff_or_memory(self):
         code, out, err = self.run_cli(
-            ["handoff", "--in-flight", "x", "--learned", "ping jane.doe@example.com"],
+            ["handoff", "--in-flight", "x", "--learned", "ping jane.doe@example.com", "--next", "x"],
             "sess-1",
             self.repo_dir,
         )
@@ -200,7 +271,9 @@ class HandoffTests(GuildTestCase):
     def test_defense_in_depth_rejects_handoff_path_escaping_handoffs_dir(self):
         malicious_binding = {"party": "../../tmp/evil", "generation": 1, "project": "acme"}
         with mock.patch("guild.identity.require_binding", return_value=malicious_binding):
-            code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+            code, out, err = self.run_cli(
+                ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
         self.assertEqual(code, 1)
         self.assertIn("invalid party name", err)
         escaped_path = self.data_home / "tmp" / "evil-g1.md"
@@ -225,7 +298,9 @@ class ResumeCommandShellTests(GuildTestCase):
         )
 
     def test_printed_command_runs_nothing_and_passes_prompt_intact(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+        )
         command = next(line for line in out.splitlines() if line.startswith("GUILD_RESUME="))
         marker = self.root / "executed"
         script = 'guild() {{ touch "{}"; }}; claude() {{ printf "%s\\n" "$GUILD_RESUME" "$@"; }}; {}'.format(
@@ -251,7 +326,7 @@ class ResumeModelFlagTests(GuildTestCase):
 
     def test_model_flag_is_appended_to_resume_command(self):
         code, out, err = self.run_cli(
-            ["handoff", "--in-flight", "x", "--learned", "y", "--model", "opus"],
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x", "--model", "opus"],
             "sess-1",
             self.repo_dir,
         )
@@ -260,7 +335,9 @@ class ResumeModelFlagTests(GuildTestCase):
         self.assertIn("claude -n alpha-g2 --model opus 'Continue", raw)
 
     def test_resume_command_has_no_model_without_flag(self):
-        code, out, err = self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        code, out, err = self.run_cli(
+            ["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+        )
         self.assertNotIn("--model", out)
 
 
@@ -283,7 +360,11 @@ class AutoResumeTests(GuildTestCase):
             return self.run_hook("session-start", {"session_id": session_id, "cwd": str(self.repo_dir)})
 
     def test_awaiting_party_is_bound_and_handoff_injected_once(self):
-        self.run_cli(["handoff", "--in-flight", "shipping T01", "--learned", "retries flake"], "sess-1", self.repo_dir)
+        self.run_cli(
+            ["handoff", "--in-flight", "shipping T01", "--learned", "retries flake", "--next", "x"],
+            "sess-1",
+            self.repo_dir,
+        )
         code, out, err = self._session_start("sess-2", "alpha")
         self.assertEqual(code, 0)
         self.assertIn("party 'alpha' resumed, generation 2", out)
@@ -300,7 +381,7 @@ class AutoResumeTests(GuildTestCase):
         self.assertIn("alpha", out)
 
     def test_session_already_leading_the_party_is_left_alone(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self._session_start("sess-2", "alpha")
         code, out, err = self._session_start("sess-2", "alpha")
         self.assertEqual(code, 0)
@@ -420,6 +501,13 @@ class WriteAutoTests(GuildTestCase):
         content = self._handoff_content()
         self.assertIn("## Learned\nnone (automatic handoff)", content)
 
+    def test_auto_handoff_carries_no_next(self):
+        self._write()
+        self.assertNotIn("## Next step", self._handoff_content())
+        conn = sqlite3.connect(str(self.data_home / "guild" / "guild.db"))
+        self.assertIsNone(conn.execute("SELECT handoff_next FROM leaders").fetchone()[0])
+        conn.close()
+
     def test_in_flight_carries_the_git_summary(self):
         self._write()
         content = self._handoff_content()
@@ -498,7 +586,7 @@ class HandoffCliPartyFlagTests(GuildTestCase):
         cases = (
             (["handoff", "prune", "--party", "alpha"], "prune"),
             (["handoff", "--party", "alpha", "--in-flight", "x"], "--in-flight"),
-            (["handoff", "--party", "alpha", "--learned", "y"], "--learned"),
+            (["handoff", "--party", "alpha", "--learned", "y", "--next", "x"], "--learned"),
             (["handoff", "--party", "alpha", "--model", "opus"], "--model"),
             (["handoff", "--party", "alpha", "--dry-run"], "--dry-run"),
             (["handoff", "--party", "alpha", "--close"], "--close"),

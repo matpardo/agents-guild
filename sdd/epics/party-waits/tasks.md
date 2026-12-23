@@ -123,3 +123,15 @@ updated: 2026-10-25
 - [x] Only for a party with no live leader, no network.
 - [x] Capped at eight with +N more, cost lists only PRs with something to fix.
 - [x] CLI and web card read the same model.
+
+## T11 — Show how long a party has been idle and require a next step at handoff
+
+**Depends on:** T10
+**Status:** [x] done
+
+**What:** A party with no live leader shows how long it has been idle (`parked 9d`, `handed off 3d`, `stopped 2h`) on the web card, in `guild board` and in `guild revive --list`, and the board lists idle parties oldest first within their group. `guild handoff` requires `--next "<one line>"`, stored with the handoff and shown as `next:` on the board card, in `guild revive --list` and in the resume brief.
+
+**Acceptance:**
+- [x] Parked keep their label, handed-off and stopped gain the same style; starred-first and name order unchanged for live parties, idle follow oldest first.
+- [x] `--next` required, one line, capped and checked like other handoff fields, nudge and docs name it.
+- [x] A handoff without next (automatic or older) shows no `next:` line and breaks nothing.

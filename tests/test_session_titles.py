@@ -92,7 +92,7 @@ class SessionTitleTests(AdventurerTestCase):
 
     def test_party_resume_records_the_new_generation_title(self):
         self.start_party("sess-1")
-        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1")
+        code, out, err = self.cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1")
         self.assertEqual(code, 0, err)
         self.register_session("sess-2", "repo-df", "derived")
         code, out, err = self.cli(["party", "resume", "alpha"], "sess-2")

@@ -38,9 +38,9 @@ class PartyCloseTests(GuildTestCase):
         self.assertIsNone(self._row("SELECT area FROM claims WHERE area = ?", ("ci.yml",)))
 
     def _expired_handoff_setup(self):
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir)
         self.run_cli(["party", "resume", "alpha"], "sess-2", self.repo_dir)
-        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y"], "sess-2", self.repo_dir)
+        self.run_cli(["handoff", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-2", self.repo_dir)
 
     def test_close_reports_pruned_handoff_count_when_files_deleted(self):
         self._expired_handoff_setup()

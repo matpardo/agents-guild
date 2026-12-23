@@ -105,7 +105,7 @@ class RespawnBase(GuildTestCase):
         return FakeTmux(installed, windows, pane_windows, session_up, create_returncode)
 
     def _respawn(self, tmux, pane):
-        return handoff_commands.run(self.ctx, "x", "y", None, None, True, False, tmux, pane, self._sleep)
+        return handoff_commands.run(self.ctx, "x", "y", "x", None, None, True, False, tmux, pane, self._sleep)
 
     def _state(self):
         return self.ctx.conn.execute("SELECT state FROM parties WHERE name = 'alpha'").fetchone()["state"]
@@ -328,7 +328,7 @@ class RespawnCliTests(RespawnBase):
             mock.patch.dict("os.environ", {"TMUX_PANE": "%5"}),
         ):
             code, out, err = self.run_cli(
-                ["handoff", "--respawn", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir
+                ["handoff", "--respawn", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
             )
         self.assertEqual(code, 0, err)
         self.assertEqual(len(order), 1)
@@ -341,7 +341,9 @@ class RespawnCliTests(RespawnBase):
             mock.patch("guild.commands.handoff.run", return_value=("respawned: ok", "%5")),
             mock.patch("guild.tmux_windows.Tmux", return_value=fake),
         ):
-            self.run_cli(["handoff", "--respawn", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+            self.run_cli(
+                ["handoff", "--respawn", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
         verbs = [call[0] for call in fake.calls]
         self.assertEqual(fake.calls, [["kill-pane", "-t", "%5"]])
         self.assertNotIn("kill-window", verbs)
@@ -351,7 +353,9 @@ class RespawnCliTests(RespawnBase):
             mock.patch("guild.commands.handoff.run", return_value=("respawn failed", None)),
             mock.patch("guild.tmux_windows.kill_pane") as kill,
         ):
-            self.run_cli(["handoff", "--respawn", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+            self.run_cli(
+                ["handoff", "--respawn", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
         kill.assert_not_called()
 
     def test_handler_passes_tmux_pane_from_environment(self):
@@ -359,9 +363,11 @@ class RespawnCliTests(RespawnBase):
             mock.patch("guild.commands.handoff.run", return_value=("t", None)) as run,
             mock.patch.dict("os.environ", {"TMUX_PANE": "%9"}),
         ):
-            self.run_cli(["handoff", "--respawn", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
-        self.assertEqual(run.call_args[0][8], "%9")
-        self.assertTrue(run.call_args[0][5])
+            self.run_cli(
+                ["handoff", "--respawn", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
+        self.assertEqual(run.call_args[0][9], "%9")
+        self.assertTrue(run.call_args[0][6])
 
     def test_prune_rejects_respawn(self):
         code, out, err = self.run_cli(["handoff", "prune", "--respawn"], None, None)
@@ -375,18 +381,20 @@ class RespawnCliTests(RespawnBase):
 
     def test_dry_run_without_prune_still_rejected_with_respawn(self):
         code, out, err = self.run_cli(
-            ["handoff", "--respawn", "--dry-run", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir
+            ["handoff", "--respawn", "--dry-run", "--in-flight", "x", "--learned", "y", "--next", "x"],
+            "sess-1",
+            self.repo_dir,
         )
         self.assertEqual(code, 1)
 
 
 class HandoffCloseTests(RespawnBase):
     def _close(self, tmux, pane):
-        return handoff_commands.run(self.ctx, "x", "y", None, None, False, True, tmux, pane, self._sleep)
+        return handoff_commands.run(self.ctx, "x", "y", "x", None, None, False, True, tmux, pane, self._sleep)
 
     def test_respawn_and_close_together_is_rejected_and_writes_nothing(self):
         with self.assertRaises(GuildError) as raised:
-            handoff_commands.run(self.ctx, "x", "y", None, None, True, True, self._fake(), "%5", self._sleep)
+            handoff_commands.run(self.ctx, "x", "y", "x", None, None, True, True, self._fake(), "%5", self._sleep)
         self.assertIn("--respawn", str(raised.exception))
         self.assertIn("--close", str(raised.exception))
         self.assertFalse((paths.handoffs_dir() / "alpha-g1.md").is_file())
@@ -425,7 +433,7 @@ class HandoffCloseCliTests(RespawnBase):
             mock.patch("guild.tmux_windows.kill_pane") as kill,
         ):
             code, out, err = self.run_cli(
-                ["handoff", "--close", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir
+                ["handoff", "--close", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
             )
         self.assertEqual(code, 0, err)
         kill.assert_called_once_with(mock.ANY, "%5")
@@ -435,17 +443,23 @@ class HandoffCloseCliTests(RespawnBase):
             mock.patch("guild.commands.handoff.run", return_value=("close it yourself", None)),
             mock.patch("guild.tmux_windows.kill_pane") as kill,
         ):
-            self.run_cli(["handoff", "--close", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
+            self.run_cli(
+                ["handoff", "--close", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
         kill.assert_not_called()
 
     def test_cli_passes_close_flag_to_run(self):
         with mock.patch("guild.commands.handoff.run", return_value=("t", None)) as run:
-            self.run_cli(["handoff", "--close", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir)
-        self.assertTrue(run.call_args[0][6])
+            self.run_cli(
+                ["handoff", "--close", "--in-flight", "x", "--learned", "y", "--next", "x"], "sess-1", self.repo_dir
+            )
+        self.assertTrue(run.call_args[0][7])
 
     def test_cli_rejects_respawn_and_close_together(self):
         code, out, err = self.run_cli(
-            ["handoff", "--respawn", "--close", "--in-flight", "x", "--learned", "y"], "sess-1", self.repo_dir
+            ["handoff", "--respawn", "--close", "--in-flight", "x", "--learned", "y", "--next", "x"],
+            "sess-1",
+            self.repo_dir,
         )
         self.assertEqual(code, 1)
         self.assertIn("--respawn", err)

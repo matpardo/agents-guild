@@ -1,4 +1,5 @@
-from guild import config, localbase, names, party_recap, party_status
+from guild import config, localbase, names, party_recap, party_status, timeutil
+from guild.commands import handoff as handoff_commands
 from guild.errors import GuildError
 
 _FINISHED_LIFECYCLES = ("merged", "closed")
@@ -11,6 +12,24 @@ def _state_word(party_row):
     if party_row["state"] == "awaiting-leader":
         return "handed off"
     return "stopped"
+
+
+def idle_since(ctx, party_row):
+    if party_row["state"] == "closed" or party_status.has_live_leader(ctx, party_row):
+        return None
+    return party_recap.since(ctx.conn, party_row)
+
+
+def idle_label(ctx, party_row):
+    since = idle_since(ctx, party_row)
+    if since is None:
+        return None
+    return "{} {}".format(_state_word(party_row), timeutil.age_label(ctx.now, since))
+
+
+def board_order_key(ctx, party_row):
+    since = idle_since(ctx, party_row)
+    return (not party_row["starred"], since is not None, since or "")
 
 
 def _cost_parts(repo_clones, pr_row):
@@ -37,7 +56,13 @@ def model(ctx, repo_clones, party_row):
     recap = party_recap.build(ctx, party_row)
     if recap is None:
         return None
-    return dict(recap, state=_state_word(party_row), cost=_cost(ctx, repo_clones, party_row["name"]))
+    return dict(
+        recap,
+        state=_state_word(party_row),
+        idle_label=idle_label(ctx, party_row),
+        next=handoff_commands.stored_next_step(ctx.conn, party_row),
+        cost=_cost(ctx, repo_clones, party_row["name"]),
+    )
 
 
 def _plural(count, noun):
