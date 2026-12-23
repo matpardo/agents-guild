@@ -19,6 +19,9 @@ function byAttention(left, right) {
   if (diff !== 0) {
     return diff;
   }
+  if (left.readyToResume !== right.readyToResume) {
+    return left.readyToResume ? -1 : 1;
+  }
   if (left.idleSince !== null && right.idleSince !== null && left.idleSince !== right.idleSince) {
     return left.idleSince < right.idleSince ? -1 : 1;
   }
@@ -36,6 +39,7 @@ function sidebarRow(party, asks) {
     ctxHigh: Boolean(party.ctx && party.ctx.high),
     stoppedWithoutReport: Boolean(party.stopped_without_report),
     starred: Boolean(party.starred),
+    readyToResume: party.recap !== null && party.recap.ready_to_resume,
     idleSince: party.recap === null ? null : party.recap.since,
   };
 }

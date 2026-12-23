@@ -4,6 +4,7 @@ from guild.errors import GuildError
 
 _FINISHED_LIFECYCLES = ("merged", "closed")
 _BEHIND_BASE = "behind base"
+READY_LABEL = "may be ready to resume"
 
 
 def _state_word(party_row):
@@ -69,16 +70,25 @@ def _plural(count, noun):
     return "{} {}{}".format(count, noun, "" if count == 1 else "s")
 
 
+def ready_to_resume(ctx, party_row):
+    recap = party_recap.build(ctx, party_row)
+    return recap is not None and recap["ready_to_resume"]
+
+
 def summary_line(recap):
     total = len(recap["lines"]) + recap["more"]
     text = "no changes since you left" if total == 0 else "{} since you left".format(_plural(total, "change"))
-    if not recap["cost"]:
-        return text
-    return "{}, {} to unblock".format(text, _plural(len(recap["cost"]), "PR"))
+    if recap["cost"]:
+        text = "{}, {} to unblock".format(text, _plural(len(recap["cost"]), "PR"))
+    if recap["ready_to_resume"]:
+        text = "{} — {}".format(text, READY_LABEL)
+    return text
 
 
 def render(party_name, recap):
     lines = ["since you left {} ({}, {}):".format(party_name, recap["state"], recap["since_label"])]
+    if recap["ready_to_resume"]:
+        lines.append("  {}".format(READY_LABEL))
     lines.extend("  {}".format(line) for line in recap["lines"])
     if not recap["lines"]:
         lines.append("  nothing changed")

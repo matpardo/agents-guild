@@ -1,6 +1,6 @@
 import json
 
-from guild import merge_queue, notices, party_status, raid_members, sanitize, timeutil
+from guild import merge_queue, notices, party_status, party_waits, raid_members, sanitize, timeutil
 
 LINE_CAP = 8
 NOTICE_TEXT_MAX = 80
@@ -14,6 +14,7 @@ _ACTIVITY_KINDS = (
 )
 _FINISHED_LIFECYCLES = ("merged", "closed")
 _MAIN_KINDS = ("main.status_synced", "main.marked")
+_BLOCKING_KINDS = ("ask-open", "blocked-external", "human-review", "human-merge", "checks-pending")
 
 
 def since(conn, party_row):
@@ -47,7 +48,12 @@ def _pr_changes(conn, party_name, since_ts):
         (party_name, since_ts),
     ).fetchall()
     return [
-        (row["last_activity_at"], "pr {}#{} {}".format(row["repo"], row["number"], row["lifecycle"])) for row in rows
+        (
+            row["last_activity_at"],
+            "pr {}#{} {}".format(row["repo"], row["number"], row["lifecycle"]),
+            row["lifecycle"] in _FINISHED_LIFECYCLES,
+        )
+        for row in rows
     ]
 
 
@@ -55,7 +61,7 @@ def _ask_change(conn, party_name, event, payload):
     ask = conn.execute("SELECT party FROM asks WHERE id = ?", (payload["id"],)).fetchone()
     if ask is None or ask["party"] != party_name:
         return None
-    return "ask #{} {}".format(payload["id"], event["kind"].split(".")[1])
+    return "ask #{} {}".format(payload["id"], event["kind"].split(".")[1]), True
 
 
 def _notice_change(ctx, party_row, payload, raids):
@@ -63,7 +69,7 @@ def _notice_change(ctx, party_row, payload, raids):
         return None
     if not notices.targeting([payload], party_row["project"], True, raids):
         return None
-    return "notice #{} {}: {}".format(payload["id"], payload["scope"], _short(payload["text"]))
+    return "notice #{} {}: {}".format(payload["id"], payload["scope"], _short(payload["text"])), False
 
 
 def _main_change(event, payload, last_red):
@@ -74,8 +80,8 @@ def _main_change(event, payload, last_red):
     if previous == red or (previous is None and not red):
         return None
     if red:
-        return "main of {} red: {}".format(repo, _short(payload["reason"]))
-    return "main of {} green".format(repo)
+        return "main of {} red: {}".format(repo, _short(payload["reason"])), False
+    return "main of {} green".format(repo), False
 
 
 def changes(ctx, party_row, since_ts):
@@ -91,13 +97,13 @@ def changes(ctx, party_row, since_ts):
     for event in rows:
         payload = json.loads(event["payload"])
         if event["kind"] in _MAIN_KINDS:
-            line = _main_change(event, payload, last_red)
+            change = _main_change(event, payload, last_red)
         elif event["kind"] == "notice.created":
-            line = _notice_change(ctx, party_row, payload, raids)
+            change = _notice_change(ctx, party_row, payload, raids)
         else:
-            line = _ask_change(ctx.conn, name, event, payload)
-        if line is not None and event["ts"] > since_ts:
-            found.append((event["ts"], line))
+            change = _ask_change(ctx.conn, name, event, payload)
+        if change is not None and event["ts"] > since_ts:
+            found.append((event["ts"], *change))
     return sorted(found)
 
 
@@ -112,6 +118,10 @@ def resume_cost_parts(pr_row):
     return parts
 
 
+def _blocked(ctx, party_row):
+    return any(wait["kind"] in _BLOCKING_KINDS for wait in party_waits.for_party(ctx, party_row))
+
+
 def build(ctx, party_row):
     if party_row["state"] == "closed" or party_status.has_live_leader(ctx, party_row):
         return None
@@ -119,9 +129,11 @@ def build(ctx, party_row):
     if since_ts is None:
         return None
     found = changes(ctx, party_row, since_ts)
+    resolved = party_row["parked"] is None and any(resolves for moment, line, resolves in found)
     return {
         "since": since_ts,
         "since_label": "{} ago".format(timeutil.age_label(ctx.now, since_ts)),
-        "lines": [line for moment, line in found[-LINE_CAP:]],
+        "lines": [line for moment, line, resolves in found[-LINE_CAP:]],
         "more": max(0, len(found) - LINE_CAP),
+        "ready_to_resume": resolved and not _blocked(ctx, party_row),
     }

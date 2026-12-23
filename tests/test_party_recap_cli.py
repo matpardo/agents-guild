@@ -2,7 +2,7 @@ import os
 
 from guild import db, paths
 from guild.commands import party_recap as party_recap_commands
-from tests.mq_fixtures import MergeQueueTestCase
+from tests.mq_fixtures import TASKS_MD, MergeQueueTestCase
 
 
 class PartyRecapCliTests(MergeQueueTestCase):
@@ -59,13 +59,30 @@ class PartyRecapCliTests(MergeQueueTestCase):
         code, out, err = self.run_cli(["revive", "--list"], None, self.repo_dir)
         self.assertIn("   since: no changes since you left", out)
 
+    def test_revive_list_since_line_carries_the_ready_flag(self):
+        code, out, err = self.sync_sdd(self.repo_dir, "sess-1", "acme", "demo-epic", TASKS_MD)
+        self.assertEqual(code, 0, err)
+        self.add_quest("sess-1", "qa", "demo-epic", "T01,T02,T03")
+        self.track("sess-1", 1, "qa/T02", "draft")
+        self.conn.execute("UPDATE prs SET lifecycle = 'merged', last_activity_at = '2999-01-01T00:00:00+00:00'")
+        self.conn.commit()
+        code, out, err = self.run_cli(["revive", "--list"], None, self.repo_dir)
+        self.assertIn("may be ready to resume", out)
+
     def test_revive_list_has_no_since_line_for_a_live_party(self):
         self.make_live()
         code, out, err = self.run_cli(["revive", "--list"], None, self.repo_dir)
         self.assertNotIn("since:", out)
 
     def recap(self, lines, more, cost):
-        return {"state": "parked", "since_label": "3d ago", "lines": lines, "more": more, "cost": cost}
+        return {
+            "state": "parked",
+            "since_label": "3d ago",
+            "lines": lines,
+            "more": more,
+            "cost": cost,
+            "ready_to_resume": False,
+        }
 
     def test_render_with_changes_more_and_cost(self):
         text = party_recap_commands.render(
@@ -85,6 +102,11 @@ class PartyRecapCliTests(MergeQueueTestCase):
             "resume cost:\n"
             "  acme/api#13: 4 behind main, merge conflict, checks failing (2)",
         )
+
+    def test_ready_flag_in_summary_and_render(self):
+        recap = dict(self.recap([], 0, []), ready_to_resume=True)
+        self.assertEqual(party_recap_commands.summary_line(recap), "no changes since you left — may be ready to resume")
+        self.assertEqual(party_recap_commands.render("alpha", recap).splitlines()[1], "  may be ready to resume")
 
     def test_summary_line(self):
         cost = [{"ref": "a#1", "parts": ["merge conflict"]}]
