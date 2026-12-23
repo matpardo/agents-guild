@@ -15,6 +15,7 @@ from guild.commands import idea as idea_commands
 from guild.commands import loot as loot_commands
 from guild.commands import memory as memory_commands
 from guild.commands import notice as notice_commands
+from guild.commands import officer as officer_commands
 from guild.commands import party as party_commands
 from guild.commands import party_goto as party_goto_commands
 from guild.commands import pr as pr_commands
@@ -394,6 +395,20 @@ def run_party_park_action(action, party, payload):
         if action == "park":
             return party_commands.park(ctx, party, payload["reason"])
         return party_commands.unpark(ctx, party)
+    finally:
+        ctx.conn.close()
+
+
+def run_officer_action(action, payload):
+    ctx = _action_context()
+    try:
+        if action == "keep":
+            return officer_commands.keep(ctx, payload["party"], payload["reason"], payload["until"])
+        if action == "unkeep":
+            return officer_commands.unkeep(ctx, payload["party"])
+        if action == "resolve":
+            return officer_commands.resolve(ctx, payload["ref"], payload["reason"])
+        return officer_commands.reopen(ctx, payload["ref"])
     finally:
         ctx.conn.close()
 

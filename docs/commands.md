@@ -306,6 +306,32 @@ guild triage --days 30
 - Rows are oldest first. An item with no known date is never listed. `--days` must be at least 1. Nothing is changed: the command only reads.
 - The web board shows the same list in the `#triage` view (model key `triage`, with `days` and one list per kind): `Revive` for a party, `Assign` for a quest, `Delete` for an idea, `Dismiss` for an adventurer. A party close has no web action, so its row shows the command as text.
 
+### `guild officer`
+
+Ranks what to do next on this computer, so you start with the item that unblocks the most. It reads the board model: nothing is recomputed and nothing changes unless you run a subcommand.
+
+```
+guild officer
+guild officer --json
+guild officer keep <party> --reason "<why>" --until <YYYY-MM-DD>
+guild officer unkeep <party>
+guild officer resolve <ref> --reason "<how>"
+guild officer reopen <ref>
+```
+
+Each bucket shows at most 5 rows and then `+N more`; empty buckets are omitted, and with nothing to do it prints `officer: nothing to do`. A party sits in one bucket only, by this precedence: close, drop, finish, revive.
+
+- `act now`: open asks first (oldest id first), then the PRs ready for you in queue order, with `guild asks <id>` or `guild pr ready-check <ref>`.
+- `close`: idle parties with no active quest, no open tracked PR and no open ask, oldest first. Parked parties are included. Command: `guild party close <party> --pending "<text>"`.
+- `drop`: idle parties, not starred, idle 14 days or more, with a merge conflict, a PR far behind its base, or no dungeon, and no active keep. An expired keep puts the party back with `keep expired <date>`. Each row shows the close command and `guild officer keep`.
+- `finish`: idle, not parked parties with 2 tasks or fewer left (or only extra PRs) and at most one PR with one blocker. Fewest left first. Command: `guild revive --party <party>`.
+- `revive`: the other idle, not parked parties: starred first, then those that may be ready to resume, then those with a next step, then oldest.
+- `pendings`: the text left by past `party close --pending` and `adventurer done --pending` (done or dismissed), except `none`, newest first. `resolve` hides one, with the reason; `reopen` brings it back. The ref is `party:<party>/g<generation>` or `adventurer:<id>`.
+
+`keep` needs `--until`, a date today or later in UTC; the keep expires the day after. `--json` prints the same model the board holds under `officer`.
+
+The web board shows the same buckets in the `#officer` view: `Revive` for revive and finish rows, a keep form (reason and date) on drop rows, a resolve form on pendings, a list of keeps with `Unkeep` and a collapsed list of resolved pendings with `Reopen`. A party close has no web action, so its row shows the command as text. The writes are `POST /api/officer/keep`, `unkeep`, `resolve` and `reopen`, each with string fields (`party`, `reason`, `until` or `ref`). A party card and `guild board` show `kept until <date>: <reason>` or `keep expired <date>: <reason>`.
+
 ### `guild board`
 
 Prints the board in the terminal.
@@ -1069,13 +1095,14 @@ guild web: http://127.0.0.1:<port>/#t=<token>
 | `#solo-players` | solo players, one tab per project, each with its players and then its channel. `#solo-players/<project>` opens that tab, `#solo-players` the first |
 | `#ideas` | ideas |
 | `#quests` | quest board |
+| `#officer` | what to do next: asks and ready PRs, parties to revive, finish, close or drop, leftover pendings, keeps |
 | `#triage` | parties, open quests, ideas, done adventurers and asks idle for 14 days or more |
 | `#dungeons` | dungeons |
 | `#activity` | guild tasks per day and a chart of tasks done per day |
 | `#overview` | notices, raids, drift, projects |
 
 - A section whose list is empty renders nothing: `revive starred (N)` lists only starred parties with no live leader, each with its own one-click `Revive`; `stopped without report (N)` lists unstarred active parties whose leader session is gone and active adventurers whose session is gone, with `Revive` where it can relaunch and `Dismiss` for adventurers; `done adventurers (N)` lists only done adventurers, one line each with its pending text and a one-click `Dismiss`, plus `Dismiss all` in the header; those whose pending starts with `none` fold into a closed `N with nothing pending` group. An old `#needs-you` link opens today. The today view shows one `all clear — nothing needs you` line when asks, ready for you and ready for review are all empty, and answered asks appear only when some exist. A party or raid view lists the merge queue first, then pending (the asks of the party), then the party cards, progress, tasks per day and memory; memory shows its newest three items clamped to two lines and a `show all N` toggle that the 10-second refresh keeps.
-- The menu lists today, dungeons, adventurers, solo players, ideas, quest board, triage, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
+- The menu lists today, dungeons, adventurers, solo players, ideas, quest board, officer, triage, activity and overview first, with counts for asks, ready PRs, blocked and context-high parties (a count above zero is a pill coloured by type), active adventurers, solo players, ideas, open quests, open dungeons and new notices. The solo players item is collapsed by default and opens to one link per project (it opens by itself on a project tab).
 - A party with no live leader shows how long it has been idle after its status (`handed off 3d`, `stopped 2h`; a parked one keeps `parked`), with `next: <text>` below when its handoff carried one. In the board text and in the web board, starred parties come first, then live parties by name, then idle ones oldest first; the web sidebar breaks attention ties the same way.
 - A `★ starred` group comes after them when any party is starred: every starred party (raid members included) sorted by attention. A starred party also stays in its raid or `parties` group, with a `★` before its name.
 - After them come the parties grouped by raid (a party in two raids shows under both) and a `parties` group for parties outside raids. Each party row shows its state badge, open asks, the work left and `stopped without report`. Parties sort by attention: waiting on permission, waiting on an ask, context high, waiting on input, waiting on a limit, stopped with work, working, queued, parked, blocked. A raid header shows its worst member state.

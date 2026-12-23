@@ -226,6 +226,7 @@ class BoardEndpointTests(WebServerTestCase):
                 "bases",
                 "project_names",
                 "quest_boards",
+                "officer",
                 "triage",
                 "dungeons",
                 "dungeon_suggestions",

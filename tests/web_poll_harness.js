@@ -39,7 +39,7 @@ async function run({ src, scenario }) {
   const idea = { id: 1, title: "Dark mode", description: "night owls", requester: null, deadline: null,
     project: null, overdue: false, parties: [], adventurers: [] };
   let board = { generated_at: "now", parties: [], raids: [], asks: [], blocked: [], notices: [], projects: [],
-    memory: [], merge_queues: [], drift: [], ready_for_you: [], ready_for_review: [], ideas: [], exported_ideas: [], adventurers: [], health_jobs: [], solo_players: [], solo_pending: [], project_names: [], bases: [], quest_boards: [], triage: { days: 14, parties: [], quests: [], ideas: [], adventurers: [], asks: [] }, dungeons: [], dungeon_suggestions: [], guild_activity: { days: [], contributors: [] }, realm: null, new_notice_count: 0 };
+    memory: [], merge_queues: [], drift: [], ready_for_you: [], ready_for_review: [], ideas: [], exported_ideas: [], adventurers: [], health_jobs: [], solo_players: [], solo_pending: [], project_names: [], bases: [], quest_boards: [], officer: { cap: 5, act_now: { rows: [], more: 0 }, revive: { rows: [], more: 0 }, finish: { rows: [], more: 0 }, close: { rows: [], more: 0 }, drop: { rows: [], more: 0 }, pendings: { rows: [], more: 0 }, keeps: [], resolved: [] }, triage: { days: 14, parties: [], quests: [], ideas: [], adventurers: [], asks: [] }, dungeons: [], dungeon_suggestions: [], guild_activity: { days: [], contributors: [] }, realm: null, new_notice_count: 0 };
   const intervals = [];
   const ctx = { document: doc, window: {}, location: { hash: "#t=t", pathname: "/", search: "" }, history: { replaceState() {} }, addEventListener() {}, console, setTimeout,
     setInterval(fn) { intervals.push(fn); },

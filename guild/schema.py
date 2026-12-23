@@ -38,6 +38,8 @@ PROJECTION_TABLES = (
     "dungeon_items",
     "dungeon_item_state",
     "loot",
+    "officer_keeps",
+    "officer_resolved",
 )
 
 _RETIRED_TABLES = ("dispatch_pause", "dispatch_decisions", "dispatch_cursors")
@@ -264,6 +266,22 @@ _CREATE_STATEMENTS = (
         pending TEXT,
         started_at TEXT NOT NULL,
         done_at TEXT
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS officer_keeps (
+        party TEXT PRIMARY KEY,
+        reason TEXT NOT NULL,
+        until TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS officer_resolved (
+        ref TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL
     )
     """,
     """

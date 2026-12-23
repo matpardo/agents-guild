@@ -96,6 +96,7 @@ _PANE_IDS = {
     "drift",
     "projects",
     "quest-board",
+    "officer",
     "triage",
     "dungeons",
     "merge-queues",
@@ -461,10 +462,12 @@ class WebViewBehaviorTests(unittest.TestCase):
             solo_players=[{}, {}],
             new_notice_count=3,
             triage=dict(_BOARD["triage"], ideas=[{}, {}], asks=[{}]),
+            officer=dict(_BOARD["officer"], act_now={"rows": [{}], "more": 2}, revive={"rows": [{}], "more": 0}),
         )
         text = _render(board, "", "sidebar", "text")
         self.assertIn("ideas (2)", text)
         self.assertIn("triage (3)", text)
+        self.assertIn("officer (4)", text)
         self.assertIn("adventurers (1)", text)
         self.assertIn("solo players (2)", text)
         self.assertIn("overview (3 new)", text)
@@ -475,6 +478,7 @@ class WebViewBehaviorTests(unittest.TestCase):
             "solo players (2)",
             "ideas (2)",
             "quest board",
+            "officer (4)",
             "triage (3)",
             "overview (3 new)",
         ]
@@ -527,6 +531,7 @@ class WebViewBehaviorTests(unittest.TestCase):
             ("#adventurers", False),
             ("#quests", False),
             ("#triage", True),
+            ("#officer", True),
         ):
             with self.subTest(hash=hash_value):
                 ids = json.loads(_render(_VIEWS_BOARD, hash_value, "asks", "hidden"))
@@ -539,6 +544,7 @@ class WebViewBehaviorTests(unittest.TestCase):
             "#ideas": {"ideas"},
             "#quests": {"quest-board"},
             "#triage": {"triage"},
+            "#officer": {"officer"},
             "#dungeons": {"dungeons"},
             "#activity": {"guild-tasks", "activity-chart"},
             "#overview": {"notices", "raids", "drift", "projects", "realm"},

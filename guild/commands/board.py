@@ -14,6 +14,7 @@ from guild import (
     localbase,
     merge_queue,
     notices,
+    officer,
     outputs,
     party_progress,
     party_status,
@@ -45,6 +46,7 @@ from guild.commands import idea as idea_commands
 from guild.commands import memory as memory_commands
 from guild.commands import merge_queue as merge_queue_commands
 from guild.commands import notice as notice_commands
+from guild.commands import officer as officer_commands
 from guild.commands import party_recap as party_recap_commands
 from guild.commands import quest as quest_commands
 from guild.commands import raid as raid_commands
@@ -674,6 +676,7 @@ def _party_model(ctx, repo_clones, party_row, project_config, panes):
         "done_when": optional_text(party_row["done_when"]),
         "parked": optional_text(party_row["parked"]),
         "starred": bool(party_row["starred"]),
+        "keep": officer.keep_for(ctx.conn, ctx.now, party_row["name"]),
         "from_adventurer": party_row["from_adventurer"],
         "dates": party_dates(ctx.conn, party_row),
         "status": _status_model(ctx, party_row),
@@ -756,9 +759,14 @@ def board_model(ctx, tmux):
     ready_for_you = merge_queue_commands.ready_for_you(
         ctx.conn, ctx.projects_dir, scopes + merge_queue_commands.fixes_main_scopes(ctx.conn)
     ) + [_solo_ready_model(entry) for entry in solo_players.ready_to_merge(ctx.conn, projects_by_name)]
+    ask_models = [_ask_model(ctx.conn, row) for row in ask_rows]
+    party_models = [
+        _party_model(ctx, repo_clones, party_row, projects_by_name.get(party_row["project"]), panes)
+        for party_row in party_rows
+    ]
     return {
         "generated_at": timeutil.to_iso(ctx.now),
-        "asks": [_ask_model(ctx.conn, row) for row in ask_rows],
+        "asks": ask_models,
         "notices": [_notice_model(ctx, row) for row in notice_rows],
         "new_notice_count": notice_commands.count_new(notice_rows),
         "ideas": [_idea_model(ctx, row) for row in idea_commands.sorted_rows(ctx, None, False)],
@@ -773,10 +781,7 @@ def board_model(ctx, tmux):
             _memory_item_model(item) for item in memory_commands.all_items(None) if item["party"] in live_party_names
         ],
         "guild_activity": board_activity.guild_activity(ctx),
-        "parties": [
-            _party_model(ctx, repo_clones, party_row, projects_by_name.get(party_row["project"]), panes)
-            for party_row in party_rows
-        ],
+        "parties": party_models,
         "blocked": [_blocked_model(ctx, row) for row in session_status.blocked_rows(ctx.conn, None)],
         "drift": [drift_commands.board_findings(ctx, project_name) for project_name in project_names],
         "raids": _raid_models(ctx.conn, ctx.now),
@@ -790,6 +795,7 @@ def board_model(ctx, tmux):
         "bases": bases_model(ctx, [projects_by_name[name] for name in sorted(projects_by_name)]),
         "project_names": sorted(projects_by_name),
         "quest_boards": quest_board.models(ctx, projects_by_name),
+        "officer": officer_commands.model(ctx, ready_for_you, ask_models, party_models),
         "triage": triage_commands.model(ctx, triage.TRIAGE_DAYS),
         "dungeons": dungeon_models["dungeons"],
         "dungeon_suggestions": dungeon_models["suggestions"],
