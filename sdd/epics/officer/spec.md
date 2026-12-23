@@ -2,7 +2,7 @@
 epic: officer
 type: spec
 title: A ranked view of what to do next on this computer
-status: active
+status: done
 owner: matpardo
 created: 2026-12-23
 updated: 2026-12-23
@@ -31,8 +31,8 @@ A computer keeps ten or more idle parties. The board lists them by age, and the 
 
 ## Success criteria
 
-- [ ] A human sees the next action without opening a party.
-- [ ] A decision to keep a party or to resolve a pending is visible in the CLI and the web, and survives a rebuild.
+- [x] A human sees the next action without opening a party.
+- [x] A decision to keep a party or to resolve a pending is visible in the CLI and the web, and survives a rebuild.
 
 ## Security and data
 

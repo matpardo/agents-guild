@@ -15,6 +15,7 @@ class UninstallScriptTests(unittest.TestCase):
         self.home = Path(self.tmp.name)
         self.link = self.home / ".local" / "bin" / "guild"
         self.guild_md = self.home / ".claude" / "GUILD.md"
+        self.skill = self.home / ".claude" / "skills" / "guild-officer"
         self.data_dirs = [
             self.home / ".local" / "share" / "guild",
             self.home / ".config" / "guild",
@@ -32,6 +33,8 @@ class UninstallScriptTests(unittest.TestCase):
         self.link.symlink_to(_REPO_ROOT / "bin" / "guild")
         self.guild_md.parent.mkdir(parents=True, exist_ok=True)
         self.guild_md.symlink_to(_REPO_ROOT / "GUILD.md")
+        self.skill.parent.mkdir(parents=True)
+        self.skill.symlink_to(_REPO_ROOT / "skills" / "guild-officer")
 
     def _make_data(self):
         for directory in self.data_dirs:
@@ -44,6 +47,7 @@ class UninstallScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.link.is_symlink())
         self.assertFalse(self.guild_md.is_symlink())
+        self.assertFalse(self.skill.is_symlink())
 
     def test_foreign_file_is_left_with_warning(self):
         self.link.parent.mkdir(parents=True)

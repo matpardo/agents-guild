@@ -2,6 +2,7 @@ import json
 import os
 from unittest import mock
 
+from guild import version
 from tests.test_doctor import _ALL_HOOKS, _ALLOW_RULES, _ASK_RULES
 from tests.testutil import GuildTestCase
 
@@ -15,6 +16,8 @@ class DoctorScanPrsTests(GuildTestCase):
             json.dumps({"hooks": _ALL_HOOKS, "permissions": {"ask": _ASK_RULES, "allow": _ALLOW_RULES}})
         )
         (self.home / ".claude" / "GUILD.md").write_text("rules")
+        (self.home / ".claude" / "skills").mkdir()
+        (self.home / ".claude" / "skills" / "guild-officer").symlink_to(version.REPO_ROOT / "skills" / "guild-officer")
         self.env = mock.patch.dict(os.environ, {"HOME": str(self.home)})
         self.env.start()
         self.addCleanup(self.env.stop)

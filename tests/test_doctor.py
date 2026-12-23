@@ -2,7 +2,7 @@ import json
 import os
 from unittest import mock
 
-from guild import claude_settings, paths, statusline_state
+from guild import claude_settings, paths, statusline_state, version
 from tests.testutil import GuildTestCase
 
 _ALL_HOOKS = {
@@ -22,6 +22,8 @@ _ALL_HOOKS = {
         {"matcher": "Bash", "hooks": [{"type": "command", "command": "guild hook pre-answer"}]},
     ],
 }
+
+_SKILL_SOURCE = version.REPO_ROOT / "skills" / "guild-officer"
 
 _ASK_RULES = list(claude_settings.EXPECTED_ASK_RULES)
 
@@ -46,6 +48,13 @@ class DoctorTests(GuildTestCase):
 
     def _link_rules(self):
         (self.home / ".claude" / "GUILD.md").write_text("rules")
+        self._link_skill(_SKILL_SOURCE)
+
+    def _link_skill(self, target):
+        skills = self.home / ".claude" / "skills"
+        skills.mkdir(exist_ok=True)
+        (skills / "guild-officer").unlink(missing_ok=True)
+        (skills / "guild-officer").symlink_to(target)
 
     def test_everything_wired_passes(self):
         self._write_settings(_ALL_HOOKS)
@@ -159,6 +168,23 @@ class DoctorTests(GuildTestCase):
         code, out, err = self.run_cli(["doctor"], None, None)
         self.assertEqual(code, 1)
         self.assertIn("missing ~/.claude/GUILD.md", out)
+
+    def test_missing_skill_link_fails(self):
+        self._write_settings(_ALL_HOOKS)
+        (self.home / ".claude" / "GUILD.md").write_text("rules")
+        code, out, err = self.run_cli(["doctor"], None, None)
+        self.assertEqual(code, 1)
+        self.assertIn("missing ~/.claude/skills/guild-officer", out)
+
+    def test_skill_link_to_another_target_fails(self):
+        self._write_settings(_ALL_HOOKS)
+        (self.home / ".claude" / "GUILD.md").write_text("rules")
+        foreign = self.root / "foreign"
+        foreign.mkdir()
+        self._link_skill(foreign)
+        code, out, err = self.run_cli(["doctor"], None, None)
+        self.assertEqual(code, 1)
+        self.assertIn("missing ~/.claude/skills/guild-officer", out)
 
     def test_invalid_project_config_is_reported_without_stopping(self):
         self._write_settings(_ALL_HOOKS)

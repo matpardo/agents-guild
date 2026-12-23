@@ -30,6 +30,23 @@ class InstallScriptTests(unittest.TestCase):
         self.assertIn("Bash(guild party resume:*)", settings["permissions"]["ask"])
         self.assertIn("added hook Stop: guild hook stop", result.stdout)
 
+    def test_links_the_officer_skill_idempotently(self):
+        link = self.home / ".claude" / "skills" / "guild-officer"
+        self._run()
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(link.resolve(), _REPO_ROOT / "skills" / "guild-officer")
+
+    def test_foreign_skill_dir_is_left_with_warning(self):
+        link = self.home / ".claude" / "skills" / "guild-officer"
+        link.mkdir(parents=True)
+        (link / "mine").write_text("x")
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(link.is_symlink())
+        self.assertEqual((link / "mine").read_text(), "x")
+        self.assertIn("WARN: {} exists and is not a symlink".format(link), result.stdout)
+
     def test_rerun_reports_already_wired(self):
         self._run()
         result = self._run()

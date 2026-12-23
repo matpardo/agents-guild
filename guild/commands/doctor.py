@@ -2,7 +2,17 @@ import re
 import shutil
 from pathlib import Path
 
-from guild import claude_settings, config, ctx_pressure, identity, localbase, paths, statusline_state, tmux_windows
+from guild import (
+    claude_settings,
+    config,
+    ctx_pressure,
+    identity,
+    localbase,
+    paths,
+    statusline_state,
+    tmux_windows,
+    version,
+)
 from guild.adapters import github
 from guild.commands import realm as realm_commands
 from guild.errors import GuildError
@@ -63,6 +73,14 @@ def _rules_line():
     if present:
         return True, "ok      ~/.claude/GUILD.md"
     return False, "missing ~/.claude/GUILD.md (run install.sh)"
+
+
+def _officer_skill_line():
+    link = _claude_dir() / "skills" / "guild-officer"
+    expected = version.REPO_ROOT / "skills" / "guild-officer"
+    if link.is_symlink() and link.resolve() == expected.resolve():
+        return True, "ok      ~/.claude/skills/guild-officer"
+    return False, "missing ~/.claude/skills/guild-officer linked to {} (run install.sh)".format(expected)
 
 
 def _clipboard_lines():
@@ -206,6 +224,7 @@ def run(ctx, scan_prs):
     checks.extend(_ask_rule_lines(settings))
     checks.extend(_allow_rule_lines(settings))
     checks.append(_rules_line())
+    checks.append(_officer_skill_line())
     checks.extend(_clipboard_lines())
     global_config, global_lines = _global_config_lines(paths.global_config_path())
     checks.extend(global_lines)

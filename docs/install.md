@@ -16,7 +16,7 @@ Install, update and uninstall guild, and check that it is wired.
 ./install.sh
 ```
 
-It symlinks `bin/guild` into `~/.local/bin/guild` and `GUILD.md` into `~/.claude/GUILD.md`, then runs `guild wire-settings`, which merges the hooks and permission rules from [Hooks](hooks.md) into `~/.claude/settings.json`. Make sure `~/.local/bin` is on your `PATH`. Nothing in this repo runs it automatically.
+It symlinks `bin/guild` into `~/.local/bin/guild` `GUILD.md` into `~/.claude/GUILD.md` and `skills/guild-officer` into `~/.claude/skills/guild-officer`, then runs `guild wire-settings`, which merges the hooks and permission rules from [Hooks](hooks.md) into `~/.claude/settings.json`. Make sure `~/.local/bin` is on your `PATH`. Nothing in this repo runs it automatically.
 
 First steps: run `guild --help` to see every command with a one-line description, and `guild <command> --help` for its subcommands and flags.
 
@@ -74,6 +74,7 @@ Read-only checks. It exits 1 and names what is missing when:
 - A guild hook is not wired in `~/.claude/settings.json` (including `Notification` and `Stop`).
 - `permissions.ask` lacks the `party resume` and `raid join` rules (see [Hooks](hooks.md)).
 - `~/.claude/GUILD.md` does not exist.
+- `~/.claude/skills/guild-officer` is not a symlink to this clone's `skills/guild-officer`.
 - A project config does not load, or `guild.json` is invalid.
 
 It prints a `warn` line, never changing the exit code, when:
@@ -101,7 +102,7 @@ With a global `handoff_margin` (see [Global config](configuration.md#global-conf
 ```
 
 - It runs `guild unwire-settings`, which removes the hooks and permission rules from [Hooks](hooks.md) in `~/.claude/settings.json`, keeps every other entry, copies the previous file to `settings.json.bak` and prints `settings: nothing wired` when there is nothing to remove.
-- It deletes `~/.local/bin/guild` and `~/.claude/GUILD.md` when they are symlinks to this clone. Any other file there is left with a `WARN`.
+- It deletes `~/.local/bin/guild`, `~/.claude/GUILD.md` and `~/.claude/skills/guild-officer` when they are symlinks to this clone. Any other file there is left with a `WARN`.
 - The data, config and state directories are kept; `--purge` deletes them.
 
 It does not edit what it cannot own. Remove by hand the line `@~/.claude/GUILD.md` from `~/.claude/CLAUDE.md` and any `guild hook pre-commit` line in `~/.config/husky/init.sh` or in a repository's `.git/hooks/pre-commit`.

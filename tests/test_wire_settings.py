@@ -2,7 +2,7 @@ import json
 import os
 from unittest import mock
 
-from guild import claude_settings
+from guild import claude_settings, version
 from tests.testutil import GuildTestCase
 
 
@@ -141,6 +141,8 @@ class WireSettingsTests(GuildTestCase):
     def test_doctor_is_healthy_after_wiring(self):
         self._wire()
         (self.home / ".claude" / "GUILD.md").write_text("rules")
+        (self.home / ".claude" / "skills").mkdir()
+        (self.home / ".claude" / "skills" / "guild-officer").symlink_to(version.REPO_ROOT / "skills" / "guild-officer")
         (self.config_home / "guild").mkdir(parents=True, exist_ok=True)
         (self.config_home / "guild" / "guild.json").write_text('{"name": "forge"}')
         with mock.patch("guild.commands.doctor.shutil.which", return_value=None):

@@ -36,6 +36,8 @@ echo "make sure $TARGET_DIR is on your PATH"
 CLAUDE_DIR="$HOME/.claude"
 mkdir -p "$CLAUDE_DIR"
 link_or_warn "$REPO_ROOT/GUILD.md" "$CLAUDE_DIR/GUILD.md"
+mkdir -p "$CLAUDE_DIR/skills"
+link_or_warn "$REPO_ROOT/skills/guild-officer" "$CLAUDE_DIR/skills/guild-officer"
 "$REPO_ROOT/bin/guild" wire-settings
 if ! grep -qsF '@~/.claude/GUILD.md' "$CLAUDE_DIR/CLAUDE.md"; then
   echo "add the line @~/.claude/GUILD.md to $CLAUDE_DIR/CLAUDE.md so every session loads the agent rules"
