@@ -36,6 +36,7 @@ unlink_or_warn() {
 
 unlink_or_warn "$REPO_ROOT/bin/guild" "$HOME/.local/bin/guild"
 unlink_or_warn "$REPO_ROOT/GUILD.md" "$HOME/.claude/GUILD.md"
+unlink_or_warn "$REPO_ROOT/skills/guild-officer" "$HOME/.claude/skills/guild-officer"
 
 for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/guild" "${XDG_CONFIG_HOME:-$HOME/.config}/guild" "${XDG_STATE_HOME:-$HOME/.local/state}/guild"; do
   if [ ! -e "$dir" ]; then

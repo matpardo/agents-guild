@@ -44,7 +44,7 @@ guild whoami
 
 ### `guild doctor`
 
-Read-only checks of hooks, permission rules, `GUILD.md` and project configs.
+Read-only checks of hooks, permission rules, `GUILD.md`, the `guild-officer` skill link and project configs.
 
 ```
 guild doctor [--scan-prs]
@@ -331,6 +331,10 @@ Each bucket shows at most 5 rows and then `+N more`; empty buckets are omitted, 
 `keep` needs `--until`, a date today or later in UTC; the keep expires the day after. `--json` prints the same model the board holds under `officer`.
 
 The web board shows the same buckets in the `#officer` view: `Revive` for revive and finish rows, a keep form (reason and date) on drop rows, a resolve form on pendings, a list of keeps with `Unkeep` and a collapsed list of resolved pendings with `Reopen`. A party close has no web action, so its row shows the command as text. The writes are `POST /api/officer/keep`, `unkeep`, `resolve` and `reopen`, each with string fields (`party`, `reason`, `until` or `ref`). A party card and `guild board` show `kept until <date>: <reason>` or `keep expired <date>: <reason>`.
+
+#### The guild-officer skill
+
+`skills/guild-officer` is a Claude skill that `install.sh` links into `~/.claude/skills/`. When the human asks what to work on next or what to close, it runs `guild sync --source gh` and `guild officer --json`, reads the top rows with read-only commands (`party recap`, `brief`, `asks`, `dungeon show`, `merge-queue`) and answers with a ranked list and the command for each item. It walks the pendings with the human and runs `guild officer resolve|reopen|keep|unkeep` only after the human decides each one. It never answers asks, revives, closes, merges or binds the session.
 
 ### `guild board`
 
