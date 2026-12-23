@@ -39,6 +39,25 @@ def _status_body(guild):
     }
 
 
+def _party(**changes):
+    party = {
+        "name": "p1",
+        "project": "acme",
+        "dungeons": ["d1"],
+        "loot": {"kind": "unlocks", "text": "the thing"},
+        "state": "parked",
+        "idle_since": _NOW,
+        "ready_to_resume": False,
+        "next": "do it",
+    }
+    party.update(changes)
+    return party
+
+
+def _body_with(parties):
+    return dict(_status_body("alpha"), parties=parties)
+
+
 @unittest.skipUnless(shutil.which("openssl"), "openssl not on PATH")
 class RealmHubTests(GuildTestCase):
     def setUp(self):
@@ -95,6 +114,32 @@ class RealmHubTests(GuildTestCase):
         body = _status_body("alpha")
         body["extra"] = "x"
         self.assertEqual(self._as("alpha", "PUT", "/status", body)[0], 400)
+
+    def test_status_with_parties_roundtrips(self):
+        body = _body_with([_party(), _party(name="p2", loot=None, next=None, state="live", idle_since=None)])
+        self.assertEqual(self._as("alpha", "PUT", "/status", body)[0], 200)
+        code, payload = self._as("beta", "GET", "/status")
+        self.assertEqual(code, 200)
+        self.assertEqual(payload["guilds"][0]["parties"], body["parties"])
+
+    def test_status_with_bad_party_is_400(self):
+        self.assertEqual(self._as("alpha", "PUT", "/status", _body_with([_party(state="bogus")]))[0], 400)
+
+    def test_maximal_party_body_fits(self):
+        text = "x" * 120
+        parties = [
+            _party(
+                name="p" + str(index),
+                dungeons=["d1", "d2", "d3"],
+                loot={"kind": "unlocks", "text": text},
+                next="y" * 160,
+            )
+            for index in range(status.MAX_PARTIES)
+        ]
+        body = dict(_status_body("alpha"), parties=parties)
+        body["projects"] = body["projects"] * status.MAX_PROJECTS
+        self.assertLess(len(json.dumps(body)), hub.STATUS_MAX_BODY)
+        self.assertEqual(self._as("alpha", "PUT", "/status", body)[0], 200)
 
     def test_status_oversize_is_413(self):
         body = _status_body("alpha")
@@ -416,6 +461,40 @@ class RealmCommandTests(GuildTestCase):
     def test_member_commands_need_config(self):
         with self.assertRaises(GuildError):
             realm_commands.member_list(_HUMAN)
+
+
+class StatusPartySchemaTests(unittest.TestCase):
+    def test_parties_are_optional_and_valid(self):
+        status.validate(_body_with([]), False)
+        status.validate(_body_with([_party(), _party(loot=None, next=None, state="live", idle_since=None)]), False)
+
+    def test_rejects_bad_parties(self):
+        bad = [
+            _party(extra="x"),
+            _party(state="bogus"),
+            _party(loot={"kind": "bogus", "text": "t"}),
+            _party(loot={"kind": "unlocks", "text": "t" * 121}),
+            _party(loot={"kind": "unlocks", "text": "t", "x": 1}),
+            _party(next="n" * 161),
+            _party(next="a\x1b[31mred"),
+            _party(next="a\nb"),
+            _party(next="a\x85b"),
+            _party(next=3),
+            _party(ready_to_resume=1),
+            _party(dungeons=["a", "b", "c", "d"]),
+            _party(dungeons=["../x"]),
+            _party(name="../x"),
+            _party(project=""),
+            _party(idle_since="yesterday"),
+            "x",
+        ]
+        for party in bad:
+            with self.assertRaises(GuildError, msg=str(party)):
+                status.validate(_body_with([party]), False)
+        with self.assertRaises(GuildError):
+            status.validate(_body_with([_party()] * 21), False)
+        with self.assertRaises(GuildError):
+            status.validate(_body_with("x"), False)
 
 
 class StatusSchemaTests(unittest.TestCase):

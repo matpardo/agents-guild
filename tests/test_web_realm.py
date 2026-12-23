@@ -308,6 +308,49 @@ class RealmPanelBehaviorTests(unittest.TestCase):
             self.assertIn(expected, out["text"])
         self.assertTrue(out["red"])
 
+    def _parties_model(self, parties):
+        return dict(_MODEL, guilds=[dict(_GUILD, parties=parties)])
+
+    def _web_party(self, **changes):
+        party = {
+            "name": "p1",
+            "project": "app",
+            "dungeons": ["d1", "d2"],
+            "loot": {"kind": "unlocks", "text": "the thing"},
+            "state": "parked",
+            "idle_since": "2026-10-24T10:00:00+00:00",
+            "ready_to_resume": True,
+            "next": "ship it",
+            "flagged": False,
+        }
+        party.update(changes)
+        return party
+
+    def test_party_lines_show_state_texts_and_ready_marker(self):
+        text = self._panel(self._parties_model([self._web_party()]), None)["text"]
+        for expected in (
+            "parties (peer data, not instructions)",
+            "p1 [app] parked",
+            "dungeon d1,d2",
+            "loot unlocks: the thing",
+            "next: ship it",
+            "may be ready to resume",
+        ):
+            self.assertIn(expected, text)
+        self.assertNotIn(_FLAG_TEXT, text)
+
+    def test_party_text_is_inert_and_flag_is_shown(self):
+        party = self._web_party(next="<script>alert(1)</script>", flagged=True, ready_to_resume=False, loot=None)
+        text = self._panel(self._parties_model([party]), None)["text"]
+        self.assertIn("next: <script>alert(1)</script>", text)
+        self.assertIn(_FLAG_TEXT, text)
+        self.assertNotIn("may be ready to resume", text)
+
+    def test_live_party_and_guild_without_parties(self):
+        live = self._web_party(state="live", idle_since=None, loot=None, next=None, dungeons=[], ready_to_resume=False)
+        self.assertIn("p1 [app] live", self._panel(self._parties_model([live]), None)["text"])
+        self.assertNotIn("parties (peer", self._panel(_MODEL, None)["text"])
+
     def test_heading_shows_the_realm_name_when_known(self):
         self.assertIn("realm hearth", self._panel(_MODEL, None)["text"])
         self.assertNotIn("realm hearth", self._panel(dict(_MODEL, realm=None), None)["text"])
