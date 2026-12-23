@@ -17,7 +17,14 @@ class WebQuestBoardTests(WebWriteTestCase):
         return self._board()["quest_boards"][0]
 
     def _create(self, **overrides):
-        data = {"project": "acme", "slug": "pre", "title": "Pre", "epic": "demo-epic", "tasks": ["T02", "T03"]}
+        data = {
+            "project": "acme",
+            "slug": "pre",
+            "title": "Pre",
+            "epic": "demo-epic",
+            "tasks": ["T02", "T03"],
+            "dungeon": None,
+        }
         data.update(overrides)
         return self._post_json("/api/quests/create-open", self._good_headers(), data)
 
@@ -45,6 +52,44 @@ class WebQuestBoardTests(WebWriteTestCase):
         self.assertEqual(response.status, 200, payload)
         self.assertEqual([quest["slug"] for quest in self._quest_board()["open_quests"]], ["pre"])
 
+    def _add_dungeon(self, slug, project):
+        code, _, err = self.run_cli(
+            ["dungeon", "add", slug, "--title", "D", "--goal", "g", "--done-when", "w", "--project", project],
+            "sess-1",
+            self.repo_dir,
+        )
+        self.assertEqual(code, 0, err)
+
+    def _quest_count(self):
+        return self._board()["quest_boards"][0]["open_quests"]
+
+    def test_model_lists_open_dungeons(self):
+        self._add_dungeon("d", "acme")
+        self.assertEqual(self._quest_board()["dungeons"], [{"slug": "d", "title": "D"}])
+
+    def test_create_with_dungeon_links_the_quest(self):
+        self._add_dungeon("d", "acme")
+        response, payload = self._create(dungeon="d")
+        self.assertEqual(response.status, 200, payload)
+        self.assertEqual(self._quest_board()["open_quests"][0]["dungeons"], ["d"])
+
+    def test_create_with_null_dungeon_links_nothing(self):
+        self._add_dungeon("d", "acme")
+        self._create()
+        self.assertEqual(self._quest_board()["open_quests"][0]["dungeons"], [])
+
+    def test_create_with_unknown_dungeon_is_refused_and_creates_nothing(self):
+        response, _ = self._create(dungeon="ghost")
+        self.assertEqual(response.status, 422)
+        self.assertEqual(self._quest_count(), [])
+
+    def test_create_with_non_string_dungeon_is_400(self):
+        self.assertEqual(self._create(dungeon=3)[0].status, 400)
+
+    def test_create_without_dungeon_key_is_400(self):
+        data = {"project": "acme", "slug": "pre", "title": "Pre", "epic": "demo-epic", "tasks": ["T02"]}
+        self.assertEqual(self._post_json("/api/quests/create-open", self._good_headers(), data)[0].status, 400)
+
     def test_refusals_are_422(self):
         self.assertEqual(self._create(tasks=[])[0].status, 422)
         self.assertEqual(self._create(tasks=["T99"])[0].status, 422)
@@ -67,7 +112,14 @@ class WebQuestBoardTests(WebWriteTestCase):
     def test_missing_token_is_403(self):
         headers = self._good_headers()
         del headers["X-Guild-Token"]
-        body = {"project": "acme", "slug": "pre", "title": "Pre", "epic": "demo-epic", "tasks": ["T02"]}
+        body = {
+            "project": "acme",
+            "slug": "pre",
+            "title": "Pre",
+            "epic": "demo-epic",
+            "tasks": ["T02"],
+            "dungeon": None,
+        }
         self.assertEqual(self._post_json("/api/quests/create-open", headers, body)[0].status, 403)
         self.assertEqual(self._quest_board()["open_quests"], [])
 
@@ -93,7 +145,14 @@ class WebQuestBoardNoPartyTests(WebWriteTestCase):
         self.assertEqual(board["parties"], [])
         self.assertEqual(board["quest_boards"][0]["name"], "acme")
         self.assertEqual(board["quest_boards"][0]["parties"], [])
-        data = {"project": "acme", "slug": "pre", "title": "Pre", "epic": "demo-epic", "tasks": ["T02"]}
+        data = {
+            "project": "acme",
+            "slug": "pre",
+            "title": "Pre",
+            "epic": "demo-epic",
+            "tasks": ["T02"],
+            "dungeon": None,
+        }
         self.assertEqual(self._post_json("/api/quests/create-open", self._good_headers(), data)[0].status, 200)
 
     def test_cli_board_shows_the_block_without_parties(self):

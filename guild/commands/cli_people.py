@@ -8,7 +8,9 @@ from guild.errors import GuildError
 def _handle_adventurer_start(ctx, args):
     from guild.commands import adventurer as adventurer_commands
 
-    cli_common.print_text(adventurer_commands.start(ctx, args.job, args.task, args.health_job, args.reason))
+    cli_common.print_text(
+        adventurer_commands.start(ctx, args.job, args.task, args.health_job, args.reason, args.dungeon)
+    )
     return 0
 
 
@@ -301,6 +303,7 @@ def add_adventurer_parser(subparsers):
     )
     start.add_argument("--job", dest="health_job", help="health job of the project config, instead of a job text")
     start.add_argument("--reason", required=True, help="why this work is an adventurer")
+    start.add_argument("--dungeon", help="open dungeon of the project to link the task to; needs --task")
     start.set_defaults(handler=_handle_adventurer_start)
 
     promote = actions.add_parser("promote", help="turn this adventurer into a party led by this session")

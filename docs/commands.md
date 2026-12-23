@@ -321,7 +321,7 @@ guild memory rm <party>/<seq>                 # bound session: only your own par
 An adventurer is one session doing one job on one project. A session that will change a repo for one PR job is an adventurer. Several PRs or quests make it a party.
 
 ```
-guild adventurer start "<job>" --task <epic>/<tid> --reason "<why>"
+guild adventurer start "<job>" --task <epic>/<tid> --reason "<why>" [--dungeon <slug>]
 guild adventurer start --job <name> --reason "<why>"
 guild adventurer promote <party> --reason "<why>" --goal "<text>" --done-when "<text>"
 guild adventurer launch <name>
@@ -333,6 +333,7 @@ guild adventurers [<id>]
 - `start` registers the session. The project comes from the cwd and must be registered. It raises no permission prompt. `--reason` is required and shown on the board, in `guild adventurers <id>` and in the web with the start time.
 - `start` refuses a session that leads a party or is already an adventurer. `party start` and `party resume` refuse an active adventurer.
 - `--task <epic>/<tid>` ties it to one synced SDD task. It refuses an unknown task, a task in an active quest, a task under a live `task:<epic>/<tid>` claim and a task another active adventurer holds. The adventurer takes no claim: its row holds the task, and `quest add`, `task add`, `guild claim task:...` and `guild claim check task:...` treat it as taken (`held by adventurer <id>`) until it is done.
+- `start --dungeon <slug>` links the task to an open dungeon of the project in the same step, so the statusline shows `▣ <slug>`. It needs `--task` and is checked first: an unknown, cleared or other-project dungeon, or a task the dungeon cannot link (not synced), refuses the start and creates no adventurer. `start` ends with the same dungeon hint as `quest add`.
 - `start --job <name>` is the same for a health job of the project config ([Health jobs](#health-jobs)). It takes the job name as the job text and refuses a job text, `--task`, or a name missing from `health_jobs`.
 - `promote` makes the same session the leader of a new party when the work outgrows one job. The adventurer ends as `promoted`, its PRs move to the party and the party records where it came from. Its task does not move: the leader adds it to a quest with `guild quest add ... --tasks`. Promote is the only way a session changes identity.
 - `launch` is for the human terminal only. See [Health jobs](#health-jobs).
@@ -354,7 +355,7 @@ A quest is a unit of work a party owns. A quest has tasks. An epic quest follows
 Adds, takes, releases and finishes quests.
 
 ```
-guild quest add <slug> --title "..." --epic <slug> [--tasks T09,T07b] [--reason "<why>"] [--loot "<kind>:<text>"]...
+guild quest add <slug> --title "..." --epic <slug> [--tasks T09,T07b] [--reason "<why>"] [--loot "<kind>:<text>"]... [--dungeon <slug>]
 guild quest add <slug> --title "..." --no-epic [--tasks A,B [--titles "First,Second"]]
 guild quest add <slug> --title "..." --followups-of <quest> [--tasks A,B [--titles ...]]
 guild quest add <slug> --open --title "..." (--epic <slug> --tasks T09 | --no-epic --tasks A,B --titles "First,Second")
@@ -366,6 +367,7 @@ guild quest done <slug> [--accept-drift] [--force]
 guild quest incomplete <slug> --reason "..."
 ```
 
+- `add --dungeon <slug>` (any form, `--open` included) links the new quest to an open dungeon of the project in the same step. The dungeon is checked first: an unknown, cleared or other-project dungeon refuses the command and creates no quest.
 - `order` makes a quest of your party run after another active quest of the same party; `--no-after` clears it. It refuses an unknown, open or done quest, itself and a cycle.
 - `add --epic` without `--tasks` creates an empty epic quest. `--reason` is optional on every `quest add`. `--loot "<kind>:<text>"` is repeatable and declares what the quest delivers (see [`guild loot`](#guild-loot)); every loot is checked before anything is written.
 - `add --open` creates an open quest no party owns. It works with no session. `take` lets your party take an open quest of its project. `release` returns a quest with only queued tasks (no open PR or claim) to the board. `board` lists open quests and the synced SDD tasks no quest covers.
@@ -1116,7 +1118,7 @@ guild web: http://127.0.0.1:<port>/#t=<token>
   - `POST /api/raids/<name>/pause` and `POST /api/raids/<name>/resume`;
   - `POST /api/parties/<name>/hand-off` (body `{}`);
   - `POST /api/revive`, `POST /api/parties/<name>/revive` and `POST /api/adventurers/<id>/revive` (body `{}`);
-  - `POST /api/quests/create-open`, `POST /api/quests/<slug>/take` and `POST /api/quests/<slug>/release`;
+  - `POST /api/quests/create-open` (`dungeon` is a dungeon slug or `null`), `POST /api/quests/<slug>/take` and `POST /api/quests/<slug>/release`;
   - `POST /api/dungeons/add`, `POST /api/dungeons/<slug>/link`, `.../unlink`, `.../set-item` and `.../clear`;
   - `POST /api/loot/add`, `POST /api/loot/<id>/set` and `POST /api/loot/<id>/discard`;
   - `POST /api/prs/<owner>/<repo>/<n>/block` (body `{"reason": "<text>"}`) and `.../unblock`;

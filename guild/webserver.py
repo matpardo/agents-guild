@@ -226,6 +226,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         tasks = payload.get("tasks")
         if not isinstance(tasks, list) or not all(isinstance(tid, str) for tid in tasks):
             raise _RequestRejected(400, "tasks must be a list of strings")
+        if not ("dungeon" in payload and isinstance(payload["dungeon"], (str, type(None)))):
+            raise _RequestRejected(400, "dungeon must be a string or null")
 
     def _check_dungeon_payload(self, action, payload):
         required = {

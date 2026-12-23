@@ -5,6 +5,7 @@ from pathlib import Path
 from guild import (
     config,
     db,
+    dungeon_tree,
     events,
     final_report,
     health_jobs,
@@ -19,6 +20,7 @@ from guild import (
     timeutil,
     tmux_windows,
 )
+from guild.commands import dungeon as dungeon_commands
 from guild.commands import party as party_commands
 from guild.commands import sync as sync_commands
 from guild.errors import GuildError
@@ -99,9 +101,11 @@ def _resolve_start_job(job, task, health_job):
     return health_job
 
 
-def start(ctx, job, task, health_job, reason):
+def start(ctx, job, task, health_job, reason, dungeon):
     if ctx.session_id is None:
         raise GuildError("adventurer start requires a Claude Code session", 1)
+    if dungeon is not None and task is None:
+        raise GuildError("--dungeon requires --task", 1)
     job = _resolve_start_job(job, task, health_job)
     _require_free_session(ctx.conn, ctx.session_id)
     project = config.require_project(ctx.cwd, ctx.projects_dir)
@@ -109,6 +113,8 @@ def start(ctx, job, task, health_job, reason):
         health_jobs.require_job(config.load_project(ctx.projects_dir, project), health_job)
     _validate_text(ctx, project, "adventurer job", job, pii.ADVENTURER_JOB_MAX_LENGTH)
     pii.validate_reason(reason, ctx.projects_dir, project)
+    if dungeon is not None:
+        dungeon_commands.require_linkable(ctx, dungeon, project)
     with db.writing(ctx.conn):
         _validate_task(ctx, project, task)
         adventurer_id = next_id(ctx.conn, "adventurers")
@@ -123,7 +129,17 @@ def start(ctx, job, task, health_job, reason):
             "local",
             {"id": adventurer_id, "job": job, "task": task, "health_job": health_job, "reason": reason},
         )
-    return "adventurer {} started".format(adventurer_id)
+        if dungeon is not None:
+            row = dungeon_commands.require_linkable(ctx, dungeon, project)
+            dungeon_commands.link_in_writing(ctx, row, "task", task, None)
+    return "\n".join(["adventurer {} started".format(adventurer_id)] + _dungeon_hints(ctx, project, task))
+
+
+def _dungeon_hints(ctx, project, task):
+    if task is None:
+        return []
+    epic, tid = refs.parse_task_ref(task)
+    return dungeon_tree.hint_lines(ctx.conn, project, "task:" + task, dungeon_tree.task_pairs(epic, tid, epic))
 
 
 def first_path(project_data):

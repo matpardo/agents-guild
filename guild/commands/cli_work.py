@@ -101,6 +101,7 @@ def _handle_quest_add(ctx, args):
             args.open,
             args.reason,
             args.loot,
+            args.dungeon,
         )
     )
     return 0
@@ -407,6 +408,7 @@ def add_quest_parser(subparsers):
     add.add_argument(
         "--loot", action="append", default=[], help="outcome the quest delivers, <unlocks|removes|delivers>:<text>"
     )
+    add.add_argument("--dungeon", help="open dungeon of the project to link the quest to")
     add.set_defaults(handler=_handle_quest_add)
 
     take = actions.add_parser("take", help="take an open quest of your project for your party")

@@ -1,7 +1,7 @@
 import json
 import sqlite3
 
-from guild import paths
+from guild import paths, work_dungeon
 from tests.mq_fixtures import OPEN_VIEW, TASKS_MD
 from tests.testutil import GuildTestCase
 
@@ -511,3 +511,66 @@ class AdventurerQuestCloseTests(AdventurerTestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.task_states("chore"), [("T01", "done")])
         self.assertEqual(self.quest_state("chore"), "done")
+
+
+class AdventurerDungeonTests(AdventurerTestCase):
+    def dungeon(self, slug, extra):
+        code, out, err = self.cli(
+            ["dungeon", "add", slug, "--title", "T " + slug, "--goal", "g", "--done-when", "w"] + extra, None
+        )
+        self.assertEqual(code, 0, err)
+
+    def adventurer_count(self):
+        return self.rows("SELECT COUNT(*) AS n FROM adventurers")[0]["n"]
+
+    def test_start_links_the_task_and_reports_coverage(self):
+        self.dungeon("d", [])
+        code, out, err = self.start("adv-1", "x", "--task", "demo-epic/T02", "--dungeon", "d")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines(), ["adventurer 1 started", "covered by dungeon d through task demo-epic/T02"])
+        conn = sqlite3.connect(str(paths.db_path()))
+        conn.row_factory = sqlite3.Row
+        self.addCleanup(conn.close)
+        self.assertEqual(work_dungeon.for_adventurer(conn, "acme", "demo-epic/T02")["dungeons"], ["d"])
+
+    def test_start_links_a_task_of_a_no_epic_open_quest(self):
+        self.dungeon("d", [])
+        self.cli(["quest", "add", "chore", "--open", "--no-epic", "--title", "c", "--tasks", "T01"], None)
+        code, out, err = self.start("adv-1", "x", "--task", "chore/T01", "--dungeon", "d")
+        self.assertEqual(code, 0, err)
+        items = self.rows("SELECT kind, ref FROM dungeon_items")
+        self.assertEqual([(row["kind"], row["ref"]) for row in items], [("task", "chore/T01")])
+
+    def test_start_without_dungeon_lists_the_open_dungeons(self):
+        self.dungeon("d", [])
+        code, out, err = self.start("adv-1", "x", "--task", "demo-epic/T02")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(
+            out.splitlines()[1:], ["open dungeons: d (T d); link with: guild dungeon link <dungeon> task:demo-epic/T02"]
+        )
+
+    def test_refused_starts_create_no_adventurer(self):
+        self.dungeon("cleared", [])
+        self.cli(["dungeon", "clear", "cleared"], None)
+        self.register_project("beta", ["acme/beta"])
+        self.dungeon("other", ["--project", "beta"])
+        self.dungeon("d", [])
+        cases = (
+            ("x", ["--dungeon", "d"], "--dungeon requires --task"),
+            (None, ["--dungeon", "d"], "--dungeon requires --task"),
+            ("x", ["--task", "demo-epic/T02", "--dungeon", "ghost"], "unknown dungeon"),
+            ("x", ["--task", "demo-epic/T02", "--dungeon", "cleared"], "is cleared"),
+            ("x", ["--task", "demo-epic/T02", "--dungeon", "other"], "belongs to project"),
+            ("x", ["--task", "demo-epic/T99", "--dungeon", "d"], "unknown task"),
+        )
+        for job, extra, expected in cases:
+            if job is None:
+                code, out, err = self.cli(
+                    ["adventurer", "start", "--job", "red-main", "--reason", "r"] + extra, "adv-1"
+                )
+            else:
+                code, out, err = self.start("adv-1", job, *extra)
+            self.assertEqual(code, 1, extra)
+            self.assertIn(expected, err)
+        self.assertEqual(self.adventurer_count(), 0)
+        self.assertEqual(self.rows("SELECT * FROM dungeon_items"), [])
