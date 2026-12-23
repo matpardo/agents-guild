@@ -71,6 +71,7 @@ _LOOT_ACTION_RE = re.compile(r"^/api/loot/([1-9][0-9]{0,17})/(set|discard)$")
 _ADVENTURER_DISMISS_RE = re.compile(r"^/api/adventurers/([^/]+)/dismiss$")
 _ADVENTURERS_DISMISS_DONE_PATH = "/api/adventurers/dismiss-done"
 _ADVENTURER_REVIVE_RE = re.compile(r"^/api/adventurers/([^/]+)/revive$")
+_OFFICER_ACTION_RE = re.compile(r"^/api/officer/(keep|unkeep|resolve|reopen)$")
 _REVIVE_ALL_PATH = "/api/revive"
 _REVIVE_STARRED_PATH = "/api/revive/starred"
 _COMPACT_PATH = "/api/compact"
@@ -250,6 +251,17 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             if not isinstance(payload.get(key), str):
                 raise _RequestRejected(400, "{} must be a string".format(key))
 
+    def _check_officer_payload(self, action, payload):
+        required = {
+            "keep-officer": ("party", "reason", "until"),
+            "unkeep-officer": ("party",),
+            "resolve-officer": ("ref", "reason"),
+            "reopen-officer": ("ref",),
+        }[action]
+        for key in required:
+            if not isinstance(payload.get(key), str):
+                raise _RequestRejected(400, "{} must be a string".format(key))
+
     def _read_action_payload(self, action):
         limit = realm_hub.INBOX_MAX_BODY if action in _PASTED_FILE_ACTIONS else _MAX_BODY_BYTES
         payload = self._read_json_object(limit)
@@ -267,6 +279,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_dungeon_payload(action, payload)
         if action.endswith("-loot"):
             self._check_loot_payload(action, payload)
+        if action.endswith("-officer"):
+            self._check_officer_payload(action, payload)
         if action in ("link-idea", "unlink-idea"):
             self._check_idea_holder(payload)
         if action == "dismiss-done-adventurers" and not (
@@ -392,6 +406,12 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             )
         if path == _ADVENTURERS_DISMISS_DONE_PATH:
             return self._post_action("dismiss-done-adventurers", web_actions.run_adventurers_dismiss_done)
+        officer_match = _OFFICER_ACTION_RE.match(path)
+        if officer_match is not None:
+            action = officer_match.group(1)
+            return self._post_action(
+                action + "-officer", lambda payload: web_actions.run_officer_action(action, payload)
+            )
         if path == _REVIVE_ALL_PATH:
             return self._post_action("revive-all", lambda payload: web_actions.run_revive([], [], True, False))
         if path == _REVIVE_STARRED_PATH:

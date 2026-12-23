@@ -144,6 +144,8 @@ Without tmux, `guild revive --list` prints one command per party to paste in you
 
 To find work left idle, `guild triage [--days N]` and the web `triage` view list parties no session runs, open quests untouched, ideas linked to nobody, done adventurers not dismissed and open asks, each with the command or button that settles it (a party close has no web button).
 
+To see what to do next on this computer, `guild officer [--json]` and the web `officer` view rank open asks and ready PRs first, then the idle parties to revive, finish, close or drop, and the pendings left by past closes, each with the command or button that settles it. `guild officer keep|unkeep|resolve|reopen` record the decisions to keep a party out of the drop list and to mark a pending as handled.
+
 A few commands help from the terminal too:
 
 ```

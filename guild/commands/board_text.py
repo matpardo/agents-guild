@@ -7,6 +7,7 @@ from guild import (
     identity,
     localbase,
     notices,
+    officer,
     outputs,
     party_progress,
     party_status,
@@ -375,6 +376,9 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config, panes):
     waits = party_waits.for_party(ctx, party_row)
     if waits:
         lines.append(painter.paint("  waits on: {}".format("; ".join(wait["label"] for wait in waits)), "yellow"))
+    keep = officer.keep_for(ctx.conn, ctx.now, party_row["name"])
+    if keep is not None:
+        lines.append(painter.paint("  " + officer.keep_text(keep), "dim"))
     lines.append(_remaining_line(painter, party_progress.remaining(ctx.conn, party_row["name"])))
     order = party_progress.quest_order(ctx.conn, party_row["name"])
     if order is not None:

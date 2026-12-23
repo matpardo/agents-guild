@@ -14,6 +14,49 @@ def _handle_triage(ctx, args):
     return 0
 
 
+def _handle_officer(ctx, args):
+    import json
+
+    from guild import tmux_windows
+    from guild.commands import board
+    from guild.commands import officer as officer_commands
+
+    model = board.board_model(ctx, tmux_windows.Tmux())["officer"]
+    if args.json:
+        cli_common.print_text(json.dumps(model, indent=2))
+        return 0
+    cli_common.print_text(officer_commands.render(model))
+    return 0
+
+
+def _handle_officer_keep(ctx, args):
+    from guild.commands import officer as officer_commands
+
+    cli_common.print_text(officer_commands.keep(ctx, args.party, args.reason, args.until))
+    return 0
+
+
+def _handle_officer_unkeep(ctx, args):
+    from guild.commands import officer as officer_commands
+
+    cli_common.print_text(officer_commands.unkeep(ctx, args.party))
+    return 0
+
+
+def _handle_officer_resolve(ctx, args):
+    from guild.commands import officer as officer_commands
+
+    cli_common.print_text(officer_commands.resolve(ctx, args.ref, args.reason))
+    return 0
+
+
+def _handle_officer_reopen(ctx, args):
+    from guild.commands import officer as officer_commands
+
+    cli_common.print_text(officer_commands.reopen(ctx, args.ref))
+    return 0
+
+
 def _handle_revive(ctx, args):
     from guild import tmux_windows
     from guild.commands import revive as revive_commands
@@ -335,6 +378,30 @@ def add_triage_parser(subparsers):
         "--days", type=int, default=triage.TRIAGE_DAYS, help="idle at least this many days (default 14)"
     )
     triage_parser.set_defaults(handler=_handle_triage)
+
+
+def add_officer_parser(subparsers):
+    officer = subparsers.add_parser(
+        "officer", help="rank what to do next on this computer: asks, PRs, parties to revive, finish, close or drop"
+    )
+    officer.add_argument("--json", action="store_true", help="print the model as JSON")
+    officer.set_defaults(handler=_handle_officer)
+    officer_sub = officer.add_subparsers(dest="officer_command")
+    keep = officer_sub.add_parser("keep", help="keep a party out of the drop list until a date")
+    keep.add_argument("party", help="party name")
+    keep.add_argument("--reason", required=True, help="why the party stays")
+    keep.add_argument("--until", required=True, help="last day to keep it, YYYY-MM-DD (UTC)")
+    keep.set_defaults(handler=_handle_officer_keep)
+    unkeep = officer_sub.add_parser("unkeep", help="remove the keep of a party")
+    unkeep.add_argument("party", help="party name")
+    unkeep.set_defaults(handler=_handle_officer_unkeep)
+    resolve = officer_sub.add_parser("resolve", help="mark a leftover pending as handled")
+    resolve.add_argument("ref", help="party:<party>/g<generation> or adventurer:<id>")
+    resolve.add_argument("--reason", required=True, help="how it was handled")
+    resolve.set_defaults(handler=_handle_officer_resolve)
+    reopen = officer_sub.add_parser("reopen", help="bring a resolved pending back")
+    reopen.add_argument("ref", help="party:<party>/g<generation> or adventurer:<id>")
+    reopen.set_defaults(handler=_handle_officer_reopen)
 
 
 def add_revive_parser(subparsers):

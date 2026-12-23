@@ -68,6 +68,7 @@ def _party_closed(conn, event):
     )
     conn.execute("UPDATE asks SET state = 'dismissed' WHERE party = ? AND state = 'open'", (payload["party"],))
     conn.execute("DELETE FROM claims WHERE party = ?", (payload["party"],))
+    conn.execute("DELETE FROM officer_keeps WHERE party = ?", (payload["party"],))
     conn.execute("DELETE FROM raid_members WHERE party = ?", (payload["party"],))
     conn.execute("DELETE FROM leader_windows WHERE party = ?", (payload["party"],))
     conn.execute(
@@ -1215,9 +1216,42 @@ _REDUCERS = {
 }
 
 
+def _officer_kept(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT OR REPLACE INTO officer_keeps (party, reason, until, created_at) VALUES (?, ?, ?, ?)",
+        (payload["party"], payload["reason"], payload["until"], event["ts"]),
+    )
+
+
+def _officer_unkept(conn, event):
+    conn.execute("DELETE FROM officer_keeps WHERE party = ?", (event["payload"]["party"],))
+
+
+def _officer_resolved(conn, event):
+    payload = event["payload"]
+    conn.execute(
+        "INSERT OR REPLACE INTO officer_resolved (ref, text, reason, created_at) VALUES (?, ?, ?, ?)",
+        (payload["ref"], payload["text"], payload["reason"], event["ts"]),
+    )
+
+
+def _officer_reopened(conn, event):
+    conn.execute("DELETE FROM officer_resolved WHERE ref = ?", (event["payload"]["ref"],))
+
+
 def _retired(conn, event):
     return None
 
+
+_REDUCERS.update(
+    {
+        "officer.kept": _officer_kept,
+        "officer.unkept": _officer_unkept,
+        "officer.resolved": _officer_resolved,
+        "officer.reopened": _officer_reopened,
+    }
+)
 
 _REDUCERS.update(
     {
@@ -1360,6 +1394,15 @@ _REQUIRED_KEYS = {
     "resources.sampled": ("items", "machine"),
     "db.compacted": (),
 }
+
+_REQUIRED_KEYS.update(
+    {
+        "officer.kept": ("party", "reason", "until"),
+        "officer.unkept": ("party",),
+        "officer.resolved": ("ref", "text", "reason"),
+        "officer.reopened": ("ref",),
+    }
+)
 
 _REQUIRED_KEYS.update(
     {

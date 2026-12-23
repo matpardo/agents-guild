@@ -276,6 +276,16 @@ class BoardModelShapeTests(BoardModelTestCase):
         self.assertEqual(ids, sorted(ids))
         self.assertEqual(len(ids), 2)
 
+    def test_officer_model_has_every_bucket_and_party_keep(self):
+        ctx = self._ctx()
+        model = board_commands.board_model(ctx, NoTmux())
+        ctx.conn.close()
+        self.assertEqual(
+            set(model["officer"]),
+            {"cap", "act_now", "revive", "finish", "close", "drop", "pendings", "keeps", "resolved"},
+        )
+        self.assertTrue(all(party["keep"] is None for party in model["parties"]))
+
     def test_triage_model_carries_days_and_every_kind(self):
         ctx = self._ctx()
         model = board_commands.board_model(ctx, NoTmux())
@@ -352,6 +362,7 @@ class BoardModelShapeTests(BoardModelTestCase):
                 "done_when",
                 "parked",
                 "starred",
+                "keep",
                 "from_adventurer",
                 "dates",
                 "status",

@@ -5,7 +5,7 @@ from guild import sanitize, timeutil
 TRIAGE_DAYS = 14
 
 
-def _older(now, since_iso, days):
+def older(now, since_iso, days):
     if since_iso is None:
         return False
     return now - timeutil.from_iso(since_iso) >= timedelta(days=days)
@@ -40,7 +40,7 @@ def _parties(now, days, idle_parties):
             close_command='guild party close {} --pending "<text>"'.format(party_row["name"]),
         )
         for party_row, since, label in idle_parties
-        if _older(now, since, days)
+        if older(now, since, days)
     )
 
 
@@ -59,7 +59,7 @@ def _quests(ctx, days):
             slug=row["slug"],
         )
         for row in rows
-        if _older(ctx.now, row["since"], days)
+        if older(ctx.now, row["since"], days)
     )
 
 
@@ -80,7 +80,7 @@ def _ideas(ctx, days):
             id=row["id"],
         )
         for row in rows
-        if _older(ctx.now, row["updated_at"], days)
+        if older(ctx.now, row["updated_at"], days)
     )
 
 
@@ -97,7 +97,7 @@ def _adventurers(ctx, days):
             id=row["id"],
         )
         for row in rows
-        if _older(ctx.now, row["done_at"], days)
+        if older(ctx.now, row["done_at"], days)
     )
 
 
@@ -114,7 +114,7 @@ def _asks(ctx, days):
             id=row["id"],
         )
         for row in rows
-        if _older(ctx.now, row["created_at"], days)
+        if older(ctx.now, row["created_at"], days)
     )
 
 

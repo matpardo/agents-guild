@@ -365,6 +365,9 @@ function partyOrigin(party) {
   if (party.from_adventurer !== null) {
     parts.push("from adventurer " + party.from_adventurer);
   }
+  if (party.keep) {
+    parts.push((party.keep.expired ? "keep expired " : "kept until ") + party.keep.until + ": " + party.keep.reason);
+  }
   if (party.reason !== null) {
     parts.push("reason: " + party.reason);
   }
