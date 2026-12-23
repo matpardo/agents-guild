@@ -163,6 +163,7 @@ _BOARD = {
             "status": {"name": "idle", "label": "idle"},
             "remaining": {"all_done": True, "quests": [], "active": 0, "blocked": 0, "queued": 0},
             "quest_order": None,
+            "work": {"dungeons": [], "loot": None},
             "ctx": None,
             "resume_command": None,
             "caps": None,
@@ -1732,6 +1733,16 @@ class WebPartyGoalBehaviorTests(unittest.TestCase):
         self.assertIn("quest order: a → b", shown)
         self.assertIn("quest order: b", _render(dict(_BOARD, parties=[last]), "all", "all", "parties", "text"))
         self.assertNotIn("quest order:", _render(_BOARD, "all", "all", "parties", "text"))
+
+    def test_party_shows_its_dungeon_and_next_loot(self):
+        linked = dict(
+            _BOARD["parties"][0],
+            work={"dungeons": ["a", "b"], "loot": {"kind": "delivers", "text": "x"}},
+        )
+        shown = _render(dict(_BOARD, parties=[linked]), "all", "all", "parties", "text")
+        self.assertIn("dungeon: a +1 · next loot: delivers: x", shown)
+        self.assertIn("dungeon: none", _render(_BOARD, "all", "all", "parties", "text"))
+        self.assertNotIn("next loot", _render(_BOARD, "all", "all", "parties", "text"))
 
     def test_quest_with_siblings_shows_the_order_select(self):
         def rendered(after, order_options):

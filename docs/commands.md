@@ -437,6 +437,7 @@ guild dungeon clear <slug> [--force]
   Glyphs: `✓` done, `▶` doing, `✗` blocked, `…` waiting, `○` todo, `?` unknown.
 - `list` prints `<slug> (<state>) <done>/<total> — <title>` for each dungeon of the project, followed by `[<n> no owner]` when open pieces anywhere in the tree have no owner.
 - `clear` marks the dungeon cleared. It refuses while a piece is not done and lists them; `--force` clears anyway and lists them in the output. A cleared dungeon accepts no `link`, `unlink` or `set-item`.
+- `guild statusline` and the web party card show the open dungeon of a party and its next loot (`dungeon: <slug> +N · next loot: <kind>: <text>`, or `dungeon: none`).
 - `guild brief` adds `dungeon: <slug> <done>/<total>` for each open dungeon that links an active quest of your party. `guild quest board` and `guild next --all` tag an open quest with `[dungeon <slug>, ...]`.
 - Text (title, goal, done-when, note) is capped at 300 characters and goes through the email, secret and project-pattern checks. All dungeon events are local: `guild export` skips them and `guild rebuild` replays them.
 - The web board has a `dungeons` view with the same tree, filters and edits; see [Concepts](concepts.md#web-dungeons).
@@ -1269,8 +1270,10 @@ guild hook subagent-start  # marks a running subagent
 guild hook subagent-stop
 guild hook pre-compact     # records the context percentage before an automatic compaction; bound sessions get summary instructions
 guild inbox --since-last
-guild statusline --session <id> [--ctx <pct>]   # bound: <project>/<party> · [⚔ <raid>[ ⏸], ...] · g<N> · ⚑<n> asks · <n> notices · ⏸<n> blocked; unbound: <project of the folder> first
+guild statusline --session <id> [--ctx <pct>]   # bound: <project>/<party> · [⚔ <raid>[ ⏸], ...] · g<N> · ▣ <dungeon>[ +N] | ▣ — · ⟶ <kind>: <text> · ⚑<n> asks · <n> notices · ⏸<n> blocked; unbound: <project of the folder> first
 ```
+
+- `statusline` shows `▣ <dungeon>` for the first open dungeon (by slug) of the session's project that links its quests, their epics or tasks (`+N` for more), or `▣ —` when none does, then `⟶ <kind>: <text>`, the first promised loot of its quest in progress (a quest with an active task first, else the current one in the quest order, else by slug), cut at 40 characters; no promised loot, no `⟶`. An adventurer with a task shows the same right after its place, from its task, quest and epic; a health-job adventurer and an unbound session show neither.
 
 ### Data commands
 

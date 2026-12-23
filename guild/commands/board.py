@@ -32,6 +32,7 @@ from guild import (
     timeutil,
     tmux_windows,
     version,
+    work_dungeon,
     work_queue,
 )
 from guild.commands import base_pause as base_pause_commands
@@ -689,6 +690,7 @@ def _party_model(ctx, repo_clones, party_row, project_config, panes):
         "status": _status_model(ctx, party_row),
         "remaining": party_progress.remaining(ctx.conn, party_row["name"]),
         "quest_order": party_progress.quest_order(ctx.conn, party_row["name"]),
+        "work": work_dungeon.for_party(ctx.conn, party_row["name"]),
         "waits": party_waits.for_party(ctx, party_row),
         "drift": _party_drift_model(ctx, party_row),
         "ctx": ctx_model(ctx, party_row, project_config),

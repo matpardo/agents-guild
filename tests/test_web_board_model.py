@@ -278,6 +278,18 @@ class BoardModelShapeTests(BoardModelTestCase):
         self.assertEqual(set(activity["days"][0]), {"day", "created", "done", "active", "existed"})
         self.assertIsInstance(activity["contributors"], list)
 
+    def test_party_work_shows_the_linked_dungeon_and_next_loot(self):
+        args = ["--title", "D", "--goal", "g", "--done-when", "w"]
+        self.run_cli(["dungeon", "add", "d"] + args, "sess-1", self.repo_dir)
+        self.run_cli(["dungeon", "link", "d", "quest:demo"], "sess-1", self.repo_dir)
+        self.run_cli(["loot", "add", "quest:demo", "--kind", "delivers", "the flow"], "sess-1", self.repo_dir)
+        ctx = self._ctx()
+        model = board_commands.board_model(ctx, NoTmux())
+        ctx.conn.close()
+        self.assertEqual(
+            model["parties"][0]["work"], {"dungeons": ["d"], "loot": {"kind": "delivers", "text": "the flow"}}
+        )
+
     def test_party_and_quest_and_task_shape(self):
         ctx = self._ctx()
         model = board_commands.board_model(ctx, NoTmux())
@@ -289,6 +301,7 @@ class BoardModelShapeTests(BoardModelTestCase):
             {
                 "name",
                 "quest_order",
+                "work",
                 "state",
                 "generation",
                 "reason",

@@ -71,6 +71,7 @@ A dungeon is a long-lived tracker for one large effort that spans several quests
 - **Cleared.** `guild dungeon clear` ends a dungeon and freezes it.
 - **Hints.** `guild quest add` and `guild task add` tell when an open dungeon already covers the new piece or list the open dungeons to link it to. `guild dungeon suggest` proposes groups worth a dungeon, but only the human decides to create one.
 - **Order and verdict.** `guild dungeon show` lists the pieces in dependency order: a quest that runs after another linked quest (`guild quest order`) comes after it and shows `after <quest>`. A `verdict:` line under the progress says whether the open pieces can run in parallel or call for a raid: `raid` when an open quest of one owner runs after an open quest of another owner, or when open PRs of two owners touch the same file; otherwise `parallel`. The reason names the quests or the PRs and the file.
+- **Statusline and party card.** A session sees which open dungeon holds its work (`▣ <slug>`, `▣ —` when none) and the first promised loot of its quest in progress (`⟶ <kind>: <text>`); the web party card shows the same as a `dungeon:` line.
 - **Tree.** `guild dungeon show <slug> --tree` prints the pieces with a glyph per state and their children (a quest shows tasks and PRs, an epic its tasks); `--open` hides what is done.
 
 ### Web dungeons

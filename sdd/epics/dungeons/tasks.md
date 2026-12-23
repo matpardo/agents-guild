@@ -3,7 +3,7 @@ epic: dungeons
 type: tasks
 title: Track long-lived work across parties
 status: done
-updated: 2026-12-03
+updated: 2026-12-23
 ---
 
 # Tasks: Track long-lived work across parties
@@ -87,3 +87,17 @@ updated: 2026-12-03
 - [x] Suggestions are closed by default and their button opens the new-dungeon form with the project selected.
 - [x] The sidebar counts open dungeons with a blocked or an ownerless piece.
 - [x] `guild dungeon list` shows the no-owner count.
+
+## T07 — Show the dungeon and the next loot in the statusline and the party card
+
+**Depends on:** T06
+**Status:** [x] done
+
+**What:** The statusline and the web party card showed neither the dungeon a party works for nor the loot it chases. A party or adventurer now shows `▣ <dungeon>` (`▣ —` when no open dungeon holds its work, `+N` for more) and `⟶ <kind>: <text>`, the first promised loot of its quest in progress, cut at 40 characters. The party card shows the same as a `dungeon:` line.
+
+**Acceptance:**
+- [x] A linked quest, epic or task shows `▣ <slug>`, `+N` for more dungeons and `▣ —` for none.
+- [x] A cleared dungeon, a dropped loot and a discarded loot show nothing.
+- [x] The loot comes from the quest with an active task, and is omitted without a promised loot.
+- [x] An adventurer resolves its dungeon through its task; an unbound session is unchanged.
+- [x] The web party card shows the dungeon and the next loot, or `dungeon: none`.

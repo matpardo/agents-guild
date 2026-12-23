@@ -32,6 +32,20 @@ export function joinInline(items) {
   return line;
 }
 
+function dungeonLine(work) {
+  var text = "dungeon: none";
+  if (work.dungeons.length > 0) {
+    text = "dungeon: " + work.dungeons[0];
+    if (work.dungeons.length > 1) {
+      text += " +" + (work.dungeons.length - 1);
+    }
+  }
+  if (work.loot !== null) {
+    text += " · next loot: " + work.loot.kind + ": " + work.loot.text;
+  }
+  return text;
+}
+
 function renderRoleBadge(raids) {
   var badge = el("span");
   var modifier = raids.length === 0 ? "role-solo" : "role-member";
@@ -426,6 +440,8 @@ function renderParty(party) {
     }
     details.appendChild(classedText("p", orderText, "muted"));
   }
+
+  details.appendChild(classedText("p", dungeonLine(party.work), "muted"));
 
   var partyWaits = renderPartyWaits(party.waits);
   if (partyWaits) {
