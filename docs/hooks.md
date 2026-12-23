@@ -276,6 +276,7 @@ Surfaces, each with the age of the status (`45s`, `12m`, `3h`, `2d`):
 - `guild board`: a `status:` line per party, and every session blocked on a permission prompt in NEEDS YOU (`NEEDS YOU · 2 open asks · 1 blocked`) with the sanitized prompt text.
 - `guild web` / `/api/board`: a status badge per party (`status`: name, since, detail, label) and a `blocked` list in the asks area.
 - `guild statusline`: `⏸<n> blocked`, omitted when zero.
+- `guild statusline` also shows `▣ <dungeon>` and `⟶ <kind>: <text>` after the generation (see [Commands](commands.md#guild-dungeon)).
 - `guild revive`: a `status:` line per party in the listing.
 
 **Limitations.** The status stays `waiting-permission` until the next `PostToolUse` (or prompt) after you approve, because Claude Code has no approval hook. There is no `SessionEnd` hook, so a killed session keeps its last status. The age shown is the way to spot it.
