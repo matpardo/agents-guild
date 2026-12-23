@@ -13,7 +13,7 @@ from guild import paths, timeutil
 from guild.errors import GuildError
 from guild.realm import hubconfig, status
 
-STATUS_MAX_BODY = 16384
+STATUS_MAX_BODY = 32768
 INBOX_MAX_BODY = 400 * 1024
 _OVERSIZE_DRAIN_BYTES = 1024 * 1024
 CONTENT_MAX_BYTES = 256 * 1024

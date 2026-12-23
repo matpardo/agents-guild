@@ -32,7 +32,7 @@ def _project_entry(conn, project, red_repos):
     }
 
 
-def build(ctx, guild_name):
+def build(ctx, guild_name, parties):
     red_repos = {row["repo"] for row in main_status.red_rows(ctx.conn) if row["external"] is None}
     snapshot = {
         "guild": guild_name,
@@ -40,5 +40,6 @@ def build(ctx, guild_name):
         "projects": [
             _project_entry(ctx.conn, project, red_repos) for project in config.load_all_projects(ctx.projects_dir)
         ],
+        "parties": parties,
     }
     return status.validate(snapshot, False)

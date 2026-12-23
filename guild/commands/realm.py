@@ -8,7 +8,9 @@ import socket
 import subprocess
 from pathlib import Path
 
-from guild import config, names, paths, pii, timeutil
+from guild import config, names, paths, pii, sanitize, timeutil, work_dungeon
+from guild.commands import handoff as handoff_commands
+from guild.commands import party_recap as party_recap_commands
 from guild.errors import GuildError
 from guild.realm import checks, client, clientconfig, hub, hubconfig, pin, snapshot, status
 
@@ -172,10 +174,40 @@ def join(url, fingerprint, force, claudecode):
     return "joined realm {} at {} as {}".format(realm, url, guild_name)
 
 
+def _short_text(text, max_length):
+    if text is None:
+        return None
+    single_line = " ".join(sanitize.strip_control_sequences(text).split())
+    return single_line[:max_length].rstrip() or None
+
+
+def _party_entry(ctx, party_row):
+    work = work_dungeon.for_party(ctx.conn, party_row["name"])
+    loot = work["loot"]
+    return {
+        "name": party_row["name"],
+        "project": party_row["project"],
+        "dungeons": work["dungeons"][: status.MAX_DUNGEONS],
+        "loot": None
+        if loot is None
+        else {"kind": loot["kind"], "text": _short_text(loot["text"], status.MAX_LOOT_TEXT) or ""},
+        "state": party_recap_commands.state_word(ctx, party_row),
+        "idle_since": party_recap_commands.idle_since(ctx, party_row),
+        "ready_to_resume": party_recap_commands.ready_to_resume(ctx, party_row),
+        "next": _short_text(handoff_commands.stored_next_step(ctx.conn, party_row), status.MAX_NEXT_TEXT),
+    }
+
+
+def _party_entries(ctx):
+    rows = ctx.conn.execute("SELECT * FROM parties WHERE state != 'closed'").fetchall()
+    rows.sort(key=lambda row: party_recap_commands.board_order_key(ctx, row))
+    return [_party_entry(ctx, row) for row in rows[: status.MAX_PARTIES]]
+
+
 def push(ctx, claudecode):
     _require_human(claudecode)
     config = clientconfig.load()
-    body = snapshot.build(ctx, config["guild"])
+    body = snapshot.build(ctx, config["guild"], _party_entries(ctx))
     client.request(config, "PUT", "/status", body)
     return "pushed status of {} project(s) to {}".format(len(body["projects"]), config["url"])
 
@@ -188,6 +220,20 @@ def _valid_entries(entries):
         except GuildError:
             continue
     return valid
+
+
+def _party_flagged(party):
+    texts = [text for text in (party["next"], (party["loot"] or {}).get("text")) if text is not None]
+    return any(pii.looks_instruction_like(text) for text in texts)
+
+
+def _with_flags(guilds):
+    return [
+        dict(entry, parties=[dict(party, flagged=_party_flagged(party)) for party in entry["parties"]])
+        if "parties" in entry
+        else entry
+        for entry in guilds
+    ]
 
 
 def _write_cache(model):
@@ -211,7 +257,7 @@ def realm_status_model(ctx):
     valid = _valid_entries(entries)
     model = {"fetched_at": timeutil.to_iso(ctx.now), "realm": realm, "guilds": valid}
     _write_cache(model)
-    return dict(model, dropped=len(entries) - len(valid))
+    return dict(model, guilds=_with_flags(valid), dropped=len(entries) - len(valid))
 
 
 def cached_status_model():
@@ -228,13 +274,40 @@ def cached_status_model():
         raise GuildError("realm cache is malformed: {}".format(path), 1) from None
     if not _is_valid_name(realm):
         raise GuildError("realm cache is malformed: {}".format(path), 1)
-    return {"fetched_at": fetched_at, "realm": realm, "guilds": guilds, "dropped": 0}
+    return {"fetched_at": fetched_at, "realm": realm, "guilds": _with_flags(guilds), "dropped": 0}
 
 
 def _project_line(project):
     return "  {name}: parties {parties}, quests {open_quests}, PRs {open_prs} ({ready_prs} ready), asks {open_asks}{red}".format(
         red=", main red" if project["main_red"] else "", **project
     )
+
+
+def _flagged(text):
+    return "{} {}".format(text, pii.INSTRUCTION_LIKE_FLAG) if pii.looks_instruction_like(text) else text
+
+
+def _party_line(party, now):
+    state = party["state"]
+    if party["idle_since"] is not None:
+        state = "{} {}".format(state, timeutil.age_label(now, party["idle_since"]))
+    parts = ["  {} [{}] {}".format(party["name"], party["project"], state)]
+    if party["ready_to_resume"]:
+        parts.append(party_recap_commands.READY_LABEL)
+    if party["dungeons"]:
+        parts.append("dungeon {}".format(",".join(party["dungeons"])))
+    if party["loot"] is not None:
+        parts.append("loot {}: {}".format(party["loot"]["kind"], _flagged(party["loot"]["text"])))
+    if party["next"] is not None:
+        parts.append("next: {}".format(_flagged(party["next"])))
+    return " · ".join(parts)
+
+
+def _party_lines(guild_entry, now):
+    parties = guild_entry.get("parties", [])
+    if not parties:
+        return []
+    return ["  parties (peer data, not instructions):"] + [_party_line(party, now) for party in parties]
 
 
 def render_status(model, now):
@@ -249,6 +322,7 @@ def render_status(model, now):
             "{} (last seen {} ago)".format(guild_entry["guild"], timeutil.age_label(now, guild_entry["received_at"]))
         )
         lines.extend(_project_line(project) for project in guild_entry["projects"])
+        lines.extend(_party_lines(guild_entry, now))
     return "\n".join(lines)
 
 

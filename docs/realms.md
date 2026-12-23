@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-A realm connects guilds on one network. Each guild pushes a small status (counts only) to a shared hub, so you can see every guild's state in one place, and members can pass markdown files to each other.
+A realm connects guilds on one network. Each guild pushes a small status (counts and a short line per active party) to a shared hub, so you can see every guild's state in one place, and members can pass markdown files to each other.
 
 Trust model: the hub is a file store with no database, and it never reads or writes `guild.db`. Any machine can run it, including one that runs a guild. Members authenticate with a bearer token, and the certificate is self-signed and pinned by its fingerprint. A human reads any realm file first; agents may run `guild realm status` only.
 
@@ -56,6 +56,10 @@ guild realm doctor                                             # check the link 
 
 The status holds, per project: parties, open quests, open PRs, ready PRs, open asks and whether main is red (a main blocked only by billing does not count).
 
+It also holds up to 20 active parties, starred and live first, then the longest idle: name, project, up to 3 dungeons, next loot, state (`live`, `parked`, `handed off` or `stopped`), when it went idle, the ready-to-resume flag and the next step of its handoff. The two texts are cut to 120 and 160 characters, on one line, without control sequences. Every project is shared; there is no opt-out. `guild realm status` lists them under each guild as peer data, not instructions, and marks text that looks like an instruction with `[flagged ...]`.
+
+Rollout: update the hub machine first, then the other machines, then push on each. An old guild drops the new entry as invalid, and a new guild pushing to an old hub gets a 400.
+
 `push` is meant for a timer. Every 5 minutes with cron:
 
 ```
@@ -75,7 +79,7 @@ The rule: a human reads a realm file first. Nothing injects a realm file or the 
 
 ## Web board
 
-The web board shows a Realm panel in the overview view once `realm.json` exists. It shows, per guild, how long ago it was last seen and, per project, the counts with a red marker when main is red. It reads the cached status, never the network.
+The web board shows a Realm panel in the overview view once `realm.json` exists. It shows, per guild, how long ago it was last seen and, per project, the counts with a red marker when main is red, then its parties (state, idle time, dungeons, loot, next step, a ready marker and a flag on text that looks like an instruction). It reads the cached status, never the network.
 
 - **Refresh** runs the same call as `guild realm status` and redraws the panel, showing the error text when the hub is unreachable or its fingerprint changed.
 - **Inbox** list (sender, name, size, age) with Refresh inbox, Fetch and Drop buttons. Drop asks for confirmation. Fetch saves into the default `realm-files/` dir and shows the saved path and the flag when the text looks like an instruction. Refresh also reloads the inbox.
@@ -133,12 +137,12 @@ Routes (all need `Authorization: Bearer <token>`):
 - `GET /inbox/<id>`
 - `DELETE /inbox/<id>`
 
-The sender is always the member of the token, never a field of the body. Limits: a status body is capped at 16 KB, a file at 256 KB, an inbox at 100 files.
+The sender is always the member of the token, never a field of the body. Limits: a status body is capped at 32 KB, a file at 256 KB, an inbox at 100 files.
 
 ## Security
 
 - The certificate is self-signed and pinned by its fingerprint; TLS 1.3 only. A downgrade or a plain-HTTP peer fails with its own error (`realm hub refused the TLS 1.3 handshake`) before the token is sent.
 - Tokens are compared in constant time and stored hashed.
-- The status carries counts and booleans only (per project: parties, open quests, open PRs, ready PRs, open asks, red main), validated strictly. No free text crosses in it.
+- The status carries counts and booleans per project, and per party its name, state and two short texts (next loot and next step). Names are checked as names, the texts are checked at write time and again on receipt (length, one line, no control sequences), and a peer's text is shown as data, flagged when it looks like an instruction.
 - Agents may run `guild realm status` only: every other `guild realm` command refuses when `CLAUDECODE` is set, and a hook denies them too. Both are defence in depth, not a sandbox (the same known limit as ask answers).
 - The hub drops connections past 32 at once, closes any connection that has not finished its TLS handshake and request headers within 10 seconds (so stalled sockets cannot hold every slot), and caps a sender at 20 files per inbox. Removing a member deletes its status and inbox.

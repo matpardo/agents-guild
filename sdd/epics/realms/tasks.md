@@ -74,3 +74,15 @@ updated: 2026-10-24
 **Acceptance:**
 - [x] Sync reports the duplicate ids for that epic, without a traceback, and syncs the rest.
 - [x] `tests/test_sdd_docs.py` fails on a repeated task id.
+
+## T10 — Realm status lists each guild's active parties
+
+**Depends on:** T09
+**Status:** [x] done
+
+**What:** The pushed status carries, per active party, its project, dungeons, next loot, state and idle time, ready-to-resume flag and next step, capped and checked on every hop. `guild realm status` and the web Realm panel list them per guild, marking text that looks like an instruction. Statuses without parties stay valid. Decision of the dev 2026-12-23: share both texts for every project.
+
+**Acceptance:**
+- [x] A status with and without parties validates.
+- [x] A malformed or over-cap party drops the entry.
+- [x] The CLI and the web show the parties.

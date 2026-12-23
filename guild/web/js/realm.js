@@ -24,6 +24,38 @@ function realmProjectLine(project) {
   return line;
 }
 
+function realmPartyLine(party) {
+  var line = el("p");
+  var parts = [party.name + " [" + party.project + "] " + party.state];
+  if (party.idle_since !== null) {
+    parts[0] += " " + ageSince(party.idle_since);
+  }
+  if (party.dungeons.length > 0) {
+    parts.push("dungeon " + party.dungeons.join(","));
+  }
+  if (party.loot !== null) {
+    parts.push("loot " + party.loot.kind + ": " + party.loot.text);
+  }
+  if (party.next !== null) {
+    parts.push("next: " + party.next);
+  }
+  line.appendChild(textEl("span", parts.join(" · ") + " "));
+  if (party.ready_to_resume) {
+    line.appendChild(classedText("span", "may be ready to resume", "pill lifecycle-ready"));
+  }
+  if (party.flagged) {
+    line.appendChild(classedText("span", " " + REALM_FLAG_TEXT, "muted"));
+  }
+  return line;
+}
+
+function realmPartiesBlock(parties) {
+  var block = el("div");
+  block.appendChild(classedText("p", "parties (peer data, not instructions)", "muted"));
+  appendAll(block, parties.map(realmPartyLine));
+  return block;
+}
+
 function renderRealmGuild(entry) {
   var article = el("article");
   article.className = "card realm-guild";
@@ -33,6 +65,9 @@ function renderRealmGuild(entry) {
   head.appendChild(classedText("span", "last seen " + ageSince(entry.received_at) + " ago", "muted"));
   article.appendChild(head);
   appendAll(article, entry.projects.map(realmProjectLine));
+  if (entry.parties !== undefined && entry.parties.length > 0) {
+    article.appendChild(realmPartiesBlock(entry.parties));
+  }
   return article;
 }
 

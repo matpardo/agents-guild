@@ -21,6 +21,12 @@ def idle_since(ctx, party_row):
     return party_recap.since(ctx.conn, party_row)
 
 
+def state_word(ctx, party_row):
+    if idle_since(ctx, party_row) is None:
+        return "live"
+    return _state_word(party_row)
+
+
 def idle_label(ctx, party_row):
     since = idle_since(ctx, party_row)
     if since is None:
