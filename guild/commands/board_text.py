@@ -362,6 +362,8 @@ def _party_section(ctx, repo_clones, painter, party_row, project_config, panes):
     if idle is not None and status["status"] != "parked":
         status_text = "{} | {}".format(status_text, idle)
     lines.append(painter.paint("  status: {}".format(status_text), board_style.STATUS_STYLES[status["status"]]))
+    if idle is not None and party_recap_commands.ready_to_resume(ctx, party_row):
+        lines.append(painter.paint("  " + party_recap_commands.READY_LABEL, "green"))
     next_step = handoff_commands.stored_next_step(ctx.conn, party_row) if idle is not None else None
     if next_step is not None:
         lines.append(painter.paint("  next: {}".format(sanitize.strip_control_sequences(next_step)), "dim"))

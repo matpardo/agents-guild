@@ -92,6 +92,7 @@ class PartyRecapTests(MergeQueueTestCase):
         self.assertEqual(recap["since_label"], "3d ago")
         self.assertEqual(recap["lines"], [])
         self.assertEqual(recap["more"], 0)
+        self.assertFalse(recap["ready_to_resume"])
 
     def test_pr_lines_only_after_since(self):
         self.stop(5)
@@ -216,6 +217,92 @@ class PartyRecapTests(MergeQueueTestCase):
         self.emit(6, "ask.answered", {"id": 1, "answer": "x"})
         self.emit_notice(9, "guild", "late")
         self.assertEqual(self.lines(), ["ask #1 answered", "pr acme/app#1 merged", "notice #9 guild: late"])
+
+    def ready(self):
+        return party_recap.build(self.ctx, self.row())["ready_to_resume"]
+
+    def answer_ask(self, ask_id, hours, kind="ask.answered"):
+        self.emit(hours, kind, {"id": ask_id, "answer": "x"})
+
+    def test_ready_when_ask_answered_after_since(self):
+        self.create_ask(1, "alpha")
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        self.answer_ask(1, 6)
+        self.assertTrue(self.ready())
+
+    def test_ready_when_ask_dismissed(self):
+        self.create_ask(1, "alpha")
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        self.answer_ask(1, 6, "ask.dismissed")
+        self.assertTrue(self.ready())
+
+    def test_not_ready_while_another_ask_is_open(self):
+        self.create_ask(1, "alpha")
+        self.create_ask(2, "alpha")
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        self.answer_ask(1, 6)
+        self.assertFalse(self.ready())
+
+    def test_not_ready_when_ask_answered_before_since(self):
+        self.create_ask(1, "alpha")
+        self.answer_ask(1, 2)
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        self.assertFalse(self.ready())
+
+    def test_ready_when_pr_merged_or_closed(self):
+        self.stop(5)
+        for lifecycle in ("merged", "closed"):
+            self.update("UPDATE prs SET lifecycle = ?, last_activity_at = ?", (lifecycle, _at(6).isoformat()))
+            self.assertTrue(self.ready(), lifecycle)
+
+    def test_not_ready_when_pr_only_went_ready(self):
+        self.stop(5)
+        self.update("UPDATE prs SET lifecycle = 'ready', last_activity_at = ?", (_at(6).isoformat(),))
+        self.assertFalse(self.ready())
+
+    def test_not_ready_for_notice_or_main_red_only(self):
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        self.emit_notice(7, "guild", "hello")
+        self.emit(8, "main.status_synced", {"repo": "acme/app", "red": True, "reason": "lint"})
+        self.assertFalse(self.ready())
+
+    def test_not_ready_while_a_human_merge_is_pending(self):
+        self.create_ask(1, "alpha")
+        self.stop(5)
+        self.update("UPDATE prs SET lifecycle = 'ready', last_activity_at = ?", (_at(4).isoformat(),))
+        self.answer_ask(1, 6)
+        self.assertFalse(self.ready())
+
+    def test_parked_party_is_never_ready(self):
+        self.create_ask(1, "alpha")
+        self.stop(5)
+        self.update("UPDATE prs SET lifecycle = 'merged', last_activity_at = ?", (_at(6).isoformat(),))
+        self.answer_ask(1, 6)
+        self.update("UPDATE parties SET parked = 'legal'")
+        self.assertFalse(self.ready())
+
+    def test_failing_checks_do_not_block(self):
+        self.create_ask(1, "alpha")
+        self.stop(5)
+        self.update(
+            "UPDATE prs SET checks_failing = 2, checks_passing = 0, last_activity_at = ?", (_at(4).isoformat(),)
+        )
+        self.answer_ask(1, 6)
+        self.assertTrue(self.ready())
+
+    def test_flag_computed_beyond_the_line_cap(self):
+        for number in range(1, 13):
+            self.create_ask(number, "alpha")
+        self.stop(5)
+        self.update("DELETE FROM prs")
+        for number in range(1, 13):
+            self.answer_ask(number, 10 + number)
+        self.assertTrue(self.ready())
 
 
 class ResumeCostTests(MergeQueueTestCase):

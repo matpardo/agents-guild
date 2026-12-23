@@ -331,6 +331,9 @@ function renderPartyRecap(recap) {
   var block = el("div");
   block.className = "party-recap";
   block.appendChild(classedText("p", recap.idle_label + " · since you left", "muted"));
+  if (recap.ready_to_resume) {
+    block.appendChild(classedText("span", "may be ready to resume", "pill lifecycle-ready"));
+  }
   if (recap.next !== null) {
     block.appendChild(classedText("p", "next: " + recap.next, "muted"));
   }

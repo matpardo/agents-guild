@@ -1810,7 +1810,23 @@ class WebPartyRecapBehaviorTests(unittest.TestCase):
             "lines": lines,
             "more": more,
             "cost": cost,
+            "ready_to_resume": False,
         }
+
+    def test_ready_pill_shows_only_when_flagged(self):
+        flagged = dict(self._recap([], 0, []), ready_to_resume=True)
+        self.assertIn("may be ready to resume", self._rendered(flagged))
+        self.assertNotIn("may be ready to resume", self._rendered(self._recap([], 0, [])))
+        self.assertNotIn("may be ready to resume", self._rendered(None))
+
+    def test_sidebar_lists_ready_party_first_among_equals(self):
+        def party(name, since, ready):
+            recap = dict(self._recap([], 0, []), since=since, ready_to_resume=ready)
+            return dict(_BOARD["parties"][0], name=name, recap=recap, raids=[], starred=False)
+
+        parties = [party("alpha", "2026-01-01", False), party("bravo", "2026-03-01", True)]
+        out = _render(dict(_BOARD, parties=parties), "all", "all", "sidebar", "text")
+        self.assertLess(out.index("bravo"), out.index("alpha"))
 
     def test_recap_shows_lines_more_and_cost(self):
         cost = [{"ref": "acme/api#13", "parts": ["4 behind main", "merge conflict"]}]

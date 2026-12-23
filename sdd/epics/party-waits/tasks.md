@@ -135,3 +135,15 @@ updated: 2026-10-25
 - [x] Parked keep their label, handed-off and stopped gain the same style; starred-first and name order unchanged for live parties, idle follow oldest first.
 - [x] `--next` required, one line, capped and checked like other handoff fields, nudge and docs name it.
 - [x] A handoff without next (automatic or older) shows no `next:` line and breaks nothing.
+
+## T12 — Flag a handed-off party whose wait is resolved
+
+**Depends on:** T10
+**Status:** [x] done
+
+**What:** A handed-off or stopped party with no live leader shows `may be ready to resume` on the web card, in `guild board`, in `guild party recap` and in `guild revive --list` when something it could wait on was resolved since it went idle (an ask answered or dismissed, a PR merged or closed) and no blocking wait remains (open ask, external block, human review, human merge, checks pending). Parked parties wait on something outside development and are never flagged. The web sidebar lists a flagged party first among equals.
+
+**Acceptance:**
+- [x] Nothing is stored: the flag derives from the recap events and the current waits.
+- [x] A parked party is never flagged; actionable PR problems do not block the flag.
+- [x] CLI and web read the same recap model.

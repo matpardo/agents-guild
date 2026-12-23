@@ -126,6 +126,7 @@ class BoardModelShapeTests(BoardModelTestCase):
         recap = self._recap_party()
         self.assertEqual(recap["state"], "parked")
         self.assertEqual(recap["cost"], [])
+        self.assertFalse(recap["ready_to_resume"])
 
     def test_recap_notice_text_is_sanitized(self):
         self.run_cli(["party", "park", "alpha", "--reason", "legal"], "sess-1", self.repo_dir)
