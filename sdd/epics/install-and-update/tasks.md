@@ -3,7 +3,7 @@ epic: install-and-update
 type: tasks
 title: Versioned install and self-update
 status: active
-updated: 2026-11-12
+updated: 2026-12-29
 ---
 
 # Tasks: Versioned install and self-update
@@ -140,3 +140,10 @@ updated: 2026-11-12
 **Status:** [x] done
 
 **What:** the web board shows the installed version next to its title, from the same `git describe` as `guild --version` (`version` in `GET /api/board`).
+
+## T20 — Move to another computer
+
+**Depends on:** T01
+**Status:** [x] done
+
+**What:** `docs/moving.md` explains how to package the work of one computer, rebuild it on another and when to restore or rebuild the database. `./check-move.sh <folder>` runs on the old computer, only reads, and exits 1 while commits, untracked files, stashes, newer guild events or Claude memory are missing from the package.

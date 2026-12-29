@@ -1,0 +1,62 @@
+# Moving to another computer
+
+Back to the [README](../README.md).
+
+Move the work of one computer to another and know when the old one can be wiped.
+
+- [Choose the way](#choose-the-way)
+- [On the old computer](#on-the-old-computer)
+- [On the new computer](#on-the-new-computer)
+- [Before wiping](#before-wiping)
+
+## Choose the way
+
+| New computer | Do |
+|---|---|
+| Guild already in use there | Rebuild the pending work as open quests. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
+| No guild data | Restore `guild.db`, the `handoffs` and `memory` directories and `~/.config/guild`. This way has not been rehearsed: try it before you wipe anything |
+
+## On the old computer
+
+1. Stop the solo players, sessions and timers. Run `guild handoff` in each party.
+2. Push every branch you can. What is on the remote does not have to move.
+3. Build one private folder:
+
+| Path | Content |
+|---|---|
+| `bundles/<repo>.bundle` | `git bundle create <file> --all`, for every repo, not only the main one |
+| `patches/<repo>-stash-<n>.patch` | `git stash show -p --binary stash@{<n>}`, for every stash from 0 |
+| `guild.db` | A copy made with the SQLite backup API. `cp` can miss what is still in the `-wal` file |
+| `handoffs/`, `memory/`, `config/` | From the paths in [Data](data.md#paths) |
+| `claude-memory/<project>/` | Each `~/.claude/projects/<project>/memory`, for every project |
+| `START-HERE.md` | For the agent on the new computer: open work, commands to rebuild it, questions for the human, and what is not rebuilt and why |
+| `SHA256SUMS` | Written last, over every other file |
+
+Commit or copy untracked files: neither a bundle nor a patch carries them. A bundle made with `--all` carries only the newest stash, so keep the patches.
+
+## On the new computer
+
+1. Check the sums and copy the folder to disk.
+2. Import the branches outside `refs/heads`, so they do not clutter `git branch` and git never collects them:
+
+   ```
+   git fetch <folder>/bundles/<repo>.bundle 'refs/heads/*:refs/migration/<date>/*'
+   ```
+
+   `git bundle list-heads` also shows commits of worktrees without a branch, as `worktrees/<name>/HEAD`. Fetch each one by that name into `refs/migration/`.
+3. Run `guild sync --source sdd`, then compare every item with GitHub and the tracker: the package is already old.
+4. Create the pending work with `guild quest add --open`. It needs no party, and any party takes it later.
+5. Add memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine, replaced rules and old permissions, such as a leave to merge.
+6. Recreate credentials, timers and solo players. A job meant for one computer must be off on the old one first.
+
+## Before wiping
+
+Run the check on the old computer. It only reads:
+
+```
+./check-move.sh <folder>
+```
+
+It exits 1 while something would be lost: commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, or Claude memory. It cannot judge loose files, credentials, Docker volumes or transcripts, so it lists them to review by hand.
+
+Wipe the old computer only after the new one has verified what was rescued.
