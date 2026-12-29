@@ -178,4 +178,5 @@ This repo is shared as-is. No issues or pull requests are accepted. To read how 
 - [Hooks](docs/hooks.md): Hooks and the agent rules
 - [Data](docs/data.md): Storage, personal data caps and the seed schema
 - [Realms](docs/realms.md): Sharing state between machines
+- [Moving](docs/moving.md): Moving to another computer
 - [Development](docs/development.md): Developing guild and project status
