@@ -1,4 +1,4 @@
-from guild import migrate_import_report, migrate_restore, solo_players
+from guild import migrate_import_report, migrate_restore, outputs, solo_players
 from guild.migrate_import_report import flat, section
 
 _NEXT_STEPS = ("guild doctor", "guild sync --source sdd", "guild revive --list")
@@ -24,6 +24,9 @@ def _by_hand(plan):
         for player in plan.players()
     ]
     items.append("recreate credentials and the realm files: they are never in a package")
+    made_for_person = plan.package.root / migrate_import_report.OUTPUTS_FOLDER
+    if made_for_person.is_dir():
+        items.append(f"files made for you, copy by hand: {made_for_person} to {outputs.base_dir()}")
     return [*items, *migrate_import_report.kept_outside(plan.package)]
 
 

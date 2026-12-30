@@ -31,7 +31,8 @@ from guild.errors import GuildError
 
 _STATE_NAME = "state.json"
 _STATE_FOLDER = "project-state"
-_SCANNED = (_STATE_NAME, "handoffs", "memory", "claude-memory", "config", _STATE_FOLDER)
+_OUTPUTS_FOLDER = "outputs"
+_SCANNED = (_STATE_NAME, "handoffs", "memory", "claude-memory", "config", _STATE_FOLDER, _OUTPUTS_FOLDER)
 _MAX_PACKERS = 4
 _COPIES_WHILE_PACKING = 2
 _UNSAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
@@ -177,6 +178,7 @@ def _state_size(source):
 def _require_space(destination, clones, sources):
     needed = _COPIES_WHILE_PACKING * sum(_objects_size(clone) for clone in clones)
     needed += sum(_state_size(source) for found in sources.values() for source in found)
+    needed += _size_of(outputs.base_dir().resolve())
     free = shutil.disk_usage(destination.parent).free
     if needed > free:
         raise GuildError(
@@ -360,6 +362,7 @@ def _write_package(ctx, staging, projects, clones, sources, live):
     database = _read_database(ctx, staging, clones)
     copied = _copy_files(staging)
     state_copies = _copy_state(staging, sources, copied)
+    made_for_person = _copy_state_path(staging, outputs.base_dir().resolve(), _OUTPUTS_FOLDER, copied)
     players = _solo_rows(ctx, projects)
     state = {
         "format": migrate_state.FORMAT,
@@ -369,6 +372,7 @@ def _write_package(ctx, staging, projects, clones, sources, live):
         "complete": all(bundle["error"] is None for bundle in bundles),
         "projects": _project_entries(projects, bundles, state_copies),
         "bundles": bundles,
+        "outputs": made_for_person,
         "solo_players": players,
         "live_sessions": live,
         "files_left_out": copied.left_out,
@@ -377,7 +381,7 @@ def _write_package(ctx, staging, projects, clones, sources, live):
     }
     (staging / _STATE_NAME).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     hits = migrate_files.secret_hits(staging, _SCANNED)
-    report = migrate_report.render(state, hits)
+    report = migrate_report.render(state, hits, len(migrate_files.files_in(staging / _OUTPUTS_FOLDER)))
     (staging / "REPORT.md").write_text(report, encoding="utf-8", errors="replace")
     (staging / "START-HERE.md").write_text(migrate_report.START_HERE, encoding="utf-8")
     migrate_files.write_sums(staging)

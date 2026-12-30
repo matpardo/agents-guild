@@ -1352,6 +1352,7 @@ Writes the work of this computer into a package folder ([format](data.md#migrati
 - It refuses while other sessions are live and names them: run `guild handoff` there first. `--allow-live` skips this and the report lists them. A solo player that is not paused is only a warning.
 - It packs every clone of every registered project, up to 4 at a time, and can take several minutes. It first checks that the drive has room for the git object folders.
 - The package is built next to the destination and swapped in when complete, so a failure leaves an earlier package as it was. Only an earlier package or an empty folder is replaced. A package with files added or edited by hand is refused, so nothing of yours is deleted. The folder cannot be one inside a registered clone or the guild or Claude folders.
+- It copies the folder where sessions leave files for you ([`guild outputs`](#guild-outputs)). Import does not write it: the plan says where to copy each part.
 - It copies each project's [`state_paths`](configuration.md#state_paths). One that does not exist is only a warning; one that overlaps the guild data or config folders or the destination stops the export before anything is written.
 - A clone that cannot be packed (shallow, partial, unreadable file) does not stop the rest: the package is kept, marked incomplete, and the command exits 1.
 - It prints counts, warnings, possible secrets and the next step, `check-move.sh`. Read `REPORT.md` in the package. Keep the package on an encrypted drive.

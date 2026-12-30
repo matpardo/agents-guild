@@ -167,6 +167,24 @@ class MigrateImportTests(TwoHomesCase):
         self.assertEqual(self.event_count(), events)
         self.assertEqual(self.copies(), [])
 
+    def test_plan_says_where_the_files_made_for_the_person_go(self):
+        self.use(self.old)
+        for owner in ("alpha", "adventurer-7"):
+            folder = self.old / "guild-outputs" / "acme" / owner
+            folder.mkdir(parents=True)
+            (folder / "summary.md").write_text("read me")
+        shutil.rmtree(self.package)
+        self.export()
+        self.use(self.new)
+
+        code, out, err = self.run_import("--rename", "alpha=omega")
+
+        self.assertEqual(code, 0, err)
+        copied, target = self.package / "outputs" / "acme", self.new / "guild-outputs" / "acme"
+        self.assertIn(f"files of party omega, copy by hand: {copied / 'alpha'} to {target / 'omega'}", out)
+        self.assertIn(f"other files made for you, copy by hand: {copied / 'adventurer-7'}", out)
+        self.assertFalse(target.exists())
+
     def test_session_is_refused_without_dry_run(self):
         events = self.event_count()
 
