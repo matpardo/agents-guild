@@ -104,6 +104,15 @@ def framed_memory(party):
     return [_MEMORY_HEADER] + kept + ["", _MEMORY_END]
 
 
+def write_item(party, text):
+    party_dir = _party_dir(party)
+    paths.ensure_private_dir(party_dir)
+    seq = _next_seq(party_dir)
+    item_path = names.ensure_within(party_dir / "{}.md".format(seq), party_dir)
+    item_path.write_text(text)
+    return seq
+
+
 def add(ctx, text):
     binding = identity.require_binding(ctx.conn, ctx.session_id)
     party = binding["party"]
@@ -112,12 +121,7 @@ def add(ctx, text):
     existing = list_items(party)
     if existing and existing[0]["text"] == text:
         return "skipped: identical to the last memory item"
-    party_dir = _party_dir(party)
-    paths.ensure_private_dir(party_dir)
-    seq = _next_seq(party_dir)
-    item_path = names.ensure_within(party_dir / "{}.md".format(seq), party_dir)
-    item_path.write_text(text)
-    return "memory item {}/{} added".format(party, seq)
+    return "memory item {}/{} added".format(party, write_item(party, text))
 
 
 def rm(ctx, item_id):

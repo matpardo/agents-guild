@@ -1338,4 +1338,4 @@ guild rebuild
 guild export --visibility guild
 ```
 
-- `seed` writes events from a JSON file. `rebuild` drops the projections and replays the events. `export --visibility guild` exports the guild-visible events. See [Data](data.md).
+- `seed` writes events from a JSON file, and can create a party that is ready for `guild revive` (goal, folder, memory, next step, open quests). `rebuild` drops the projections and replays the events. `export --visibility guild` exports the guild-visible events. See [Data](data.md).

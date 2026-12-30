@@ -13,7 +13,7 @@ Move the work of one computer to another and know when the old one can be wiped.
 
 | New computer | Do |
 |---|---|
-| Guild already in use there | Rebuild the pending work as open quests. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
+| Guild already in use there | Rebuild active parties with `guild seed` and work with no party as open quests. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
 | No guild data | Restore `guild.db`, the `handoffs` and `memory` directories and `~/.config/guild`. This way has not been rehearsed: try it before you wipe anything |
 
 ## On the old computer
@@ -45,7 +45,7 @@ Commit or copy untracked files: neither a bundle nor a patch carries them. A bun
 
    `git bundle list-heads` also shows commits of worktrees without a branch, as `worktrees/<name>/HEAD`. Fetch each one by that name into `refs/migration/`.
 3. Run `guild sync --source sdd`, then compare every item with GitHub and the tracker: the package is already old.
-4. Create the pending work with `guild quest add --open`. It needs no party, and any party takes it later.
+4. Rebuild each active party with `guild seed <file.json>`: goal, folder, memory, next step and open quests ([Seed schema](data.md#seed-schema)). Then start them with `guild revive`. Create work with no party with `guild quest add --open`: any party takes it later.
 5. Add memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine, replaced rules and old permissions, such as a leave to merge.
 6. Recreate credentials, timers and solo players. A job meant for one computer must be off on the old one first.
 
