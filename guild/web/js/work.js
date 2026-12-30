@@ -58,7 +58,11 @@ export function renderMemory(items, showAll) {
   if (items.length === 0) {
     return;
   }
-  section.appendChild(textEl("h2", "memory (" + items.length + ")"));
+  var notLoaded = items.filter(function (item) {
+    return item.fits_session === false;
+  }).length;
+  var overflow = notLoaded > 0 ? ", " + notLoaded + " not loaded at session start" : "";
+  section.appendChild(textEl("h2", "memory (" + items.length + overflow + ")"));
   var collapsed = !showAll && items.length > MEMORY_PREVIEW_COUNT;
   var shown = collapsed ? items.slice(0, MEMORY_PREVIEW_COUNT) : items;
   appendAll(

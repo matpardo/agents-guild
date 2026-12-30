@@ -95,6 +95,24 @@ class HandoffTests(GuildTestCase):
         self.assertEqual(code, 1)
         self.assertIn("--next is required", err)
 
+    def test_every_missing_flag_is_named_at_once(self):
+        for argv, message in (
+            ([], "--in-flight, --learned, --next are required"),
+            (["--learned", "y"], "--in-flight, --next are required"),
+        ):
+            with self.subTest(argv=argv):
+                code, out, err = self.run_cli(["handoff"] + argv, "sess-1", self.repo_dir)
+                self.assertEqual(code, 1)
+                self.assertIn(message, err)
+
+    def test_help_marks_the_required_flags(self):
+        code, out, err = self.run_cli(["handoff", "--help"], None, None)
+        self.assertEqual(code, 0)
+        required = out[out.index("required to write a handoff:") :]
+        for flag in ("--in-flight", "--learned", "--next"):
+            self.assertIn(flag, required)
+        self.assertNotIn("--parked", required)
+
     def test_rejects_blank_next(self):
         for text in ("", "   "):
             with self.subTest(text=text):

@@ -186,6 +186,7 @@ def _handle_memory_list(ctx, args):
             )
             for item in items
         ]
+        + memory_commands.overflow_lines(items)
     )
     return 0
 
