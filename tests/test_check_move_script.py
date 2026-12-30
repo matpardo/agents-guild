@@ -7,8 +7,9 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from guild import reducers
+from guild import migrate_repos, reducers
 
 _SCRIPT = Path(__file__).resolve().parent.parent / "check-move.sh"
 
@@ -285,3 +286,62 @@ class CheckMoveScriptTests(unittest.TestCase):
         self.assertNotIn("~/.gnupg", by_hand)
         self.assertIn("other disks", by_hand)
         self.assertIn("guild solo list", by_hand)
+
+    def _pack(self):
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            migrate_repos.pack_repo(self.repo, self.package / "bundles" / "repo.bundle")
+        self._seal()
+
+    def _dirty_repo_with_stashes(self):
+        (self.repo / "file").write_text("two")
+        self._git("stash", "-q")
+        (self.repo / "file").write_text("three")
+        (self.repo / "stashed new").write_text("x")
+        self._git("stash", "-q", "--include-untracked")
+        (self.repo / "file").write_text("dirty")
+        (self.repo / "año\nnuevo").write_text("x")
+        worktree = self.home / 'linked "tree"'
+        self._git("worktree", "add", "-q", "--detach", str(worktree))
+        (worktree / "file").write_text("linked")
+        return worktree
+
+    def test_packed_stashes_and_dirty_worktrees_do_not_block(self):
+        self._dirty_repo_with_stashes()
+        self._pack()
+        index = (self.repo / ".git" / "index").read_bytes()
+        output = self._passes()
+        self.assertNotIn("BLOCK", output)
+        self.assertEqual((self.repo / ".git" / "index").read_bytes(), index)
+
+    def test_worktree_changed_after_packing_blocks(self):
+        worktree = self._dirty_repo_with_stashes()
+        self._pack()
+        (worktree / "file").write_text("edited")
+        self._assert_blocks(
+            f"1 uncommitted or untracked files in {worktree}: changed after the package was made: file\n"
+        )
+
+    def test_left_out_credential_is_listed_for_review(self):
+        (self.repo / "server.key").write_text("x")
+        self._pack()
+        self.assertIn(f"REVIEW {self.repo}/server.key is NOT in the package", self._passes())
+
+    def test_embedded_repository_is_checked_on_its_own(self):
+        self._git("init", "-q", str(self.repo / "nested"))
+        (self.repo / "file").write_text("dirty")
+        self._pack()
+        self.assertIn(f"- {self.repo}/nested\n", self._passes())
+
+    def test_dirty_submodule_still_blocks(self):
+        source = Path(self.tmp.name) / "source"
+        self._git("init", "-q", str(source))
+        self._git("-C", str(source), "config", "user.email", "dev@example.com")
+        self._git("-C", str(source), "config", "user.name", "dev")
+        (source / "inner").write_text("x")
+        self._git("-C", str(source), "add", "inner")
+        self._git("-C", str(source), "commit", "-qm", "inner")
+        self._git("-c", "protocol.file.allow=always", "submodule", "add", "-q", str(source), "sub")
+        self._git("commit", "-qm", "sub")
+        (self.repo / "sub" / "inner").write_text("dirty")
+        self._pack()
+        self._assert_blocks(f"1 uncommitted or untracked files in {self.repo}")

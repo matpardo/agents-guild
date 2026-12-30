@@ -19,9 +19,19 @@ caches=(node_modules .venv venv __pycache__ .pytest_cache .ruff_cache .mypy_cach
 block() { blocking=$((blocking + 1)); echo "  BLOCK  $*"; }
 review() { echo "  REVIEW $*"; }
 
-packaged_commits=$(for bundle in "$package"/bundles/*.bundle; do
-  [ -f "$bundle" ] && git bundle list-heads "$bundle"
-done | cut -d' ' -f1 | sort -u)
+scratch=$(mktemp -d) || exit 2
+trap 'rm -rf "$scratch"' EXIT
+
+packaged_commits="" snapshots="" snapshot_bundles=()
+for bundle in "$package"/bundles/*.bundle; do
+  [ -f "$bundle" ] || continue
+  heads=$(git bundle list-heads "$bundle")
+  packaged_commits+=$(cut -d' ' -f1 <<< "$heads")$'\n'
+  dirty=$(sed -n 's|^\([0-9a-f]*\) refs/packed/dirty/.*|\1|p' <<< "$heads")
+  [ -n "$dirty" ] || continue
+  snapshots+=$dirty$'\n'
+  snapshot_bundles+=("$bundle")
+done
 
 stash_is_packaged() {
   local repo=$1 entry=$2 patch content
@@ -40,8 +50,95 @@ is_cache() {
   return 1
 }
 
+quoted() {
+  local value=${1//\\/\\\\}
+  value=${value//\"/\\\"}
+  printf '"%s"' "${value//$'\n'/\\n}"
+}
+
+encoded() {
+  local value=${1//\%/%25}
+  printf '%s' "${value//$'\n'/%0A}"
+}
+
+decoded() {
+  local value=${1//%0A/$'\n'}
+  printf '%s' "${value//\%25/%}"
+}
+
+open_store() {
+  local repo=$1 format bundle
+  format=$(git -C "$repo" rev-parse --show-object-format) || return 1
+  source_objects=$(quoted "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)/objects")
+  store=$(mktemp -d "$scratch/XXXXXX") || return 1
+  git init -q --bare --template= --object-format="$format" "$store" || return 1
+  printf '%s\n' "$source_objects" > "$store/objects/info/alternates"
+  for bundle in "${snapshot_bundles[@]}"; do
+    git -C "$store" bundle unbundle "$bundle" > /dev/null 2>&1
+  done
+}
+
+in_store() {
+  GIT_INDEX_FILE="$store/index" GIT_OBJECT_DIRECTORY="$store/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$source_objects" \
+    git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.splitIndex=false -c core.safecrlf=false \
+    -c filter.lfs.clean= -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false -C "$worktree" "$@"
+}
+
+is_checked_on_its_own() {
+  local directory=$1
+  git -C "$repo" worktree list --porcelain -z | grep -zxF "worktree $directory" > /dev/null && return 0
+  [[ -d $directory/.git && $directory/ != */.claude/worktrees/* ]]
+}
+
+snapshot_is_current() {
+  local index path label snapshot message parent tree left_out excluded=() pathspecs=()
+  changed_since=""
+  [ ${#snapshot_bundles[@]} -gt 0 ] || return 1
+  git -C "$worktree" status --porcelain=v2 --ignore-submodules=none | grep '^[12u] .. S' > /dev/null && return 1
+  while IFS= read -r -d '' path; do
+    [[ $path == */ ]] || continue
+    is_checked_on_its_own "$worktree/${path%/}" || return 1
+    excluded+=(":(exclude,literal)${path%/}")
+  done < <(git -C "$worktree" ls-files -z --others --exclude-standard)
+  [ ${#excluded[@]} -eq 0 ] || pathspecs=(-- . "${excluded[@]}")
+  if [ -z "$store" ]; then
+    open_store "$repo" || return 1
+  fi
+  index=$(git -C "$worktree" rev-parse --path-format=absolute --git-path index)
+  rm -f "$store/index" "$store/full-index"
+  [ ! -f "$index" ] || cp -p "$index" "$store/index"
+  in_store add -A "${pathspecs[@]}" > /dev/null 2>&1 || return 1
+  cp -p "$store/index" "$store/full-index"
+  if [ "$worktree" = "$main_worktree" ]; then
+    label=.
+  else
+    label=$(encoded "${worktree#"$main_worktree"/}")
+  fi
+  for snapshot in $snapshots; do
+    message=$(git -C "$store" log -1 --no-show-signature --format=%B "$snapshot" 2> /dev/null) || continue
+    grep -qxF "worktree: $label" <<< "$message" || continue
+    parent=$(git -C "$store" rev-parse -q --verify "$snapshot^")
+    [ -z "$parent" ] || git -C "$repo" cat-file -e "$parent" 2> /dev/null || continue
+    cp -p "$store/full-index" "$store/index"
+    left_out=()
+    while IFS= read -r path; do
+      left_out+=("$(decoded "$path")")
+    done < <(sed -n 's/^left-out: //p' <<< "$message")
+    [ ${#left_out[@]} -eq 0 ] || printf '%s\0' "${left_out[@]}" | in_store update-index --force-remove -z --stdin
+    tree=$(in_store write-tree) || continue
+    if [ "$tree" = "$(git -C "$store" rev-parse "$snapshot^{tree}")" ]; then
+      for path in "${left_out[@]}"; do
+        review "$worktree/$path is NOT in the package: it looks like a credential"
+      done
+      return 0
+    fi
+    changed_since=$(in_store diff-tree -r --no-renames --name-only "$snapshot" "$tree" | head -n 3 | paste -sd, | sed 's/,/, /g')
+  done
+  return 1
+}
+
 check_worktree() {
-  local worktree=$1 status line path changed=0
+  local worktree=$1 status line path changed=0 changed_since
   if ! status=$(git -c core.quotePath=false -C "$worktree" status --porcelain --untracked-files=normal --ignored=matching); then
     block "cannot read the status of $worktree"
     return
@@ -63,13 +160,13 @@ check_worktree() {
       review "ignored: $worktree/$path"
     fi
   done <<< "$status"
-  if [ "$changed" -gt 0 ]; then
-    block "$changed uncommitted or untracked files in $worktree"
-  fi
+  [ "$changed" -gt 0 ] || return 0
+  snapshot_is_current && return
+  block "$changed uncommitted or untracked files in $worktree${changed_since:+: changed after the package was made: $changed_since}"
 }
 
 check_repo() {
-  local repo=$1 known=() env_files=() commit pending refs remote remotes tips published="" worktree entry
+  local repo=$1 known=() env_files=() commit pending refs remote remotes tips published="" worktree entry main_worktree="" store="" source_objects=""
   echo "- $repo"
   remotes=$(git -C "$repo" remote)
   [ -n "$remotes" ] || review "$repo has no remote: the package is its only other copy"
@@ -94,15 +191,17 @@ check_repo() {
     refs=$(sort <<< "$pending" | uniq -c | awk '{ printf "%s%s %s", separator, $2, $1; separator = ", " }')
     block "$(wc -l <<< "$pending") commits are neither on a remote nor in the package: $refs"
   fi
-  while read -r worktree; do
+  while IFS= read -r -d '' worktree; do
+    main_worktree=${main_worktree:-$worktree}
     [ -d "$worktree" ] || continue
     check_worktree "$worktree"
-  done < <(git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p')
-  while read -r entry; do
+  done < <(git -C "$repo" worktree list --porcelain -z | sed -zn 's/^worktree //p')
+  while read -r entry commit; do
     [ -n "$entry" ] || continue
+    grep -qxF "$commit" <<< "$packaged_commits" && continue
     stash_is_packaged "$repo" "$entry" || block "$entry is not in the package"
     git -C "$repo" rev-parse -q --verify "$entry^3" > /dev/null && block "$entry also holds untracked files"
-  done < <(git -C "$repo" stash list --format=%gd)
+  done < <(git -C "$repo" stash list --format='%gd %H')
   if [ ${#env_files[@]} -gt 0 ]; then
     review "${#env_files[@]} ignored .env files in $repo: $(printf '%s\n' "${env_files[@]}" | LC_ALL=C sort -u | paste -sd, | sed 's/,/, /g')"
   fi

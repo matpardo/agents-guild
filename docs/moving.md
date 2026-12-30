@@ -32,7 +32,7 @@ Move the work of one computer to another and know when the old one can be wiped.
 | `START-HERE.md` | For the agent on the new computer: open work, commands to rebuild it, questions for the human, and what is not rebuilt and why |
 | `SHA256SUMS` | Written last, over every other file |
 
-Commit or copy untracked files: neither a bundle nor a patch carries them. A bundle made with `--all` carries only the newest stash, so keep the patches.
+In a package made by hand, commit or copy untracked files: neither a `git bundle create --all` bundle nor a patch carries them. Such a bundle carries only the newest stash, so keep the patches.
 
 ## On the new computer
 
@@ -57,11 +57,12 @@ Run the check on the old computer. It changes no files or local branches, but it
 ./check-move.sh <folder>
 ```
 
-It exits 1 while something would be lost (`BLOCK`): commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, or Claude memory. A branch deleted on the remote, or a remote that cannot be refreshed, does not count: its commits must be in the package.
+It exits 1 while something would be lost (`BLOCK`): commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, or Claude memory. A stash whose commit is a head of a bundle counts as packaged, with its untracked files. So does a dirty worktree when a bundle holds a snapshot of it (a commit under `refs/packed/dirty/`) equal to what the worktree has now; a snapshot keeps the files, not which changes were staged. A worktree with changed submodules, or changed after the snapshot, still blocks. A branch deleted on the remote, or a remote that cannot be refreshed, does not count: its commits must be in the package.
 
 The rest is only listed for you to look at (`REVIEW`):
 
 - ignored files, except known caches, with `.env` files grouped per repo
+- files that look like credentials and were left out of a snapshot: they are not in the package
 - repos without a remote
 - everything in the home folder with its size, keys, browser profiles and other places that are easy to forget, and the other disks
 - running sessions and solo players, timers, credentials, Docker volumes and transcripts

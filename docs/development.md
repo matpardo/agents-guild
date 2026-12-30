@@ -81,7 +81,7 @@ The Claude Code Bash sandbox closes the other three, but it is not recommended f
 Every feature is specified as an epic under [`sdd/epics/`](../sdd/README.md), with its `status` in `spec.md`. Those files are the source of truth; this section only summarizes them.
 
 - **Done:** the core CLI (identity, party, quest, task, PR, ask, notice, claim, board, brief, hooks, `gh` sync, seed, rebuild, export), `guild next`, handoff and resume, three-way tracking (SDD, tracker, guild) with `guild drift`, raids, session liveness, cost metering, merge queue, web board, lifecycle commands, resource footprint, security hardening, adventurers, solo players, realms and the rest of the epics marked `done`.
-- **Active:** `install-and-update`, `party-waits`, `raids-in-practice` and `human-docs`.
+- **Active:** `install-and-update`, `party-waits`, `raids-in-practice`, `human-docs` and `migrate`.
 - **Draft:** `budgets`, `conflict-hotspots`, `execution-profiles`, `federation`, `message-provenance` and `skill-integration`.
 - **Archived:** `dispatcher` and `officers`.
 
