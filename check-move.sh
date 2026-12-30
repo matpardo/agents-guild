@@ -311,13 +311,27 @@ def configured():
     return list(found)
 
 
+def outputs_folder():
+    folder = os.environ.get("GUILD_OUTPUTS_DIR")
+    config = configs.parent / "guild.json"
+    if not folder:
+        try:
+            folder = json.loads(config.read_text(encoding="utf-8")).get("outputs_dir")
+        except FileNotFoundError:
+            folder = None
+    return Path(os.path.realpath(os.path.expanduser(folder or "~/guild-outputs")))
+
+
 sources = configured()
 state_file = package / "state.json"
 entries, left_out = {}, set()
-if sources and state_file.exists():
+if state_file.exists():
+    sources.append(outputs_folder())
     state = json.loads(state_file.read_text(encoding="utf-8"))
     left_out = set(state["files_left_out"])
     entries = {entry["path"]: entry for project in state["projects"] for entry in project.get("state_paths", [])}
+    if "outputs" in state:
+        entries[state["outputs"]["path"]] = state["outputs"]
 for source in sources:
     try:
         if state_file.exists():

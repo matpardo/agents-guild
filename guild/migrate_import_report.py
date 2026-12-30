@@ -1,4 +1,6 @@
-from guild import migrate_restore, sanitize
+from guild import migrate_restore, outputs, sanitize
+
+OUTPUTS_FOLDER = "outputs"
 
 
 def flat(value):
@@ -42,10 +44,22 @@ def kept_outside(package):
     return items
 
 
-def _by_hand(package):
-    config_folder = package.root / "config"
+def _output_lines(plan):
+    lines = []
+    for project, owner, folder in outputs.owner_dirs(plan.package.root / OUTPUTS_FOLDER):
+        if owner in plan.names["party"]:
+            name = plan.names["party"][owner]
+            target = outputs.base_dir() / project / name
+            lines.append(f"files of party {name}, copy by hand: {folder} to {target}")
+        else:
+            lines.append(f"other files made for you, copy by hand: {folder}")
+    return lines
+
+
+def _by_hand(plan):
+    config_folder = plan.package.root / "config"
     applied = [f"config, not applied: {config_folder}"] if config_folder.is_dir() else []
-    return [*applied, *kept_outside(package)]
+    return [*applied, *_output_lines(plan), *kept_outside(plan.package)]
 
 
 def _next_steps(state):
@@ -84,6 +98,6 @@ def render(plan, title):
     lines.extend(section("changed since the earlier import, not updated", plan.changed))
     lines.extend(section("warnings", plan.warnings))
     lines.extend(section("review, imported as they are", plan.review))
-    lines.extend(section("by hand", _by_hand(package)))
+    lines.extend(section("by hand", _by_hand(plan)))
     lines.extend(section("next", _next_steps(state)))
     return "\n".join(lines)

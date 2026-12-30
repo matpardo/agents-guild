@@ -110,7 +110,7 @@ def _project_lines(state):
     return lines
 
 
-def render(state, secret_hits):
+def render(state, secret_hits, output_files):
     lines = [
         "# Migration report",
         "",
@@ -121,6 +121,12 @@ def render(state, secret_hits):
     lines.extend(_work_lines(state))
     lines.extend(_section("Repositories", [line for bundle in state["bundles"] for line in _repo_lines(bundle)]))
     lines.extend(_section("Solo players, project commands and state", _project_lines(state)))
+    lines.extend(
+        _section(
+            "Files sessions made for you",
+            [f"- {output_files} files of {_text(state['outputs']['path'])}, in `outputs/`: copy them by hand"],
+        )
+    )
     lines.extend(_section("Files left out", _bullets(_text(path) for path in state["files_left_out"])))
     lines.extend(_section("Warnings", _bullets(_text(warning) for warning in state["warnings"])))
     lines.extend(

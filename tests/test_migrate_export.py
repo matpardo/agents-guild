@@ -368,6 +368,53 @@ class MigrateExportTests(GuildTestCase):
         sums = subprocess.run(["sha256sum", "-c", "--quiet", "SHA256SUMS"], cwd=self.package, capture_output=True)
         self.assertEqual(sums.returncode, 0, sums.stdout)
 
+    def _make_outputs(self):
+        folder = self.home / "guild-outputs"
+        os.environ["GUILD_OUTPUTS_DIR"] = str(folder)
+        owner = folder / "acme" / "alpha"
+        owner.mkdir(parents=True)
+        (owner / "summary año.md").write_text("read me\n")
+        (owner / "deploy.env.local").write_text("env-value")
+        (owner / "link").symlink_to(self.repo)
+        return folder, owner
+
+    def test_files_made_for_the_person_are_copied_and_compared(self):
+        folder, owner = self._make_outputs()
+        (owner / "notes.md").write_text(f"token {_PLANTED}\n")
+
+        out = self._exported()
+
+        self.assertIn("possible secrets: 1", out)
+        copy = self.package / "outputs" / "acme" / "alpha"
+        self.assertEqual((copy / "summary año.md").read_text(), "read me\n")
+        self.assertEqual(sorted(path.name for path in copy.iterdir()), ["notes.md", "summary año.md"])
+        self.assertEqual(self._state()["outputs"], {"path": str(folder), "copy": "outputs", "exists": True})
+        self.assertIn("2 files", (self.package / "REPORT.md").read_text().replace("\\", ""))
+        checked = self._check_move()
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertIn("deploy.env.local is NOT in the package", checked.stdout)
+
+        (owner / "later.md").write_text("made after the export")
+        self._assert_state_blocks("acme/alpha/later.md")
+
+    def test_check_move_finds_the_outputs_folder_of_the_config(self):
+        os.environ.pop("GUILD_OUTPUTS_DIR")
+        (self.config_home / "guild" / "guild.json").write_text('{"outputs_dir": "~/documents"}')
+        (self.home / "documents").mkdir()
+        self._exported()
+
+        (self.home / "documents" / "new.md").write_text("x")
+
+        self._assert_state_blocks("documents/new.md")
+
+    def test_missing_outputs_folder_is_fine(self):
+        os.environ["GUILD_OUTPUTS_DIR"] = str(self.home / "none")
+
+        self._exported()
+
+        self.assertFalse((self.package / "outputs").exists())
+        self.assertEqual(self._check_move().returncode, 0)
+
     def test_report_asks_about_state_when_none_is_configured(self):
         self._configure({"health_jobs": [{"name": "sweep", "command": "/sweep", "every": "1d"}]})
 

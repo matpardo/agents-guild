@@ -105,3 +105,15 @@ updated: 2026-12-30
 - [x] Apply exists only for the previewed folder and renames, needs the typed word, and writes nothing when the plan changed since the preview.
 - [x] Missing or wrong token, host, origin or content type, a relative folder and bad field types are refused; errors show no traceback.
 - [x] Text from a package is shown as text.
+
+## T07 — Move the files made for the person
+
+**Depends on:** T06
+**Status:** [x] done
+
+**What:** the package carries the folder where sessions leave files for the person, so moved work still finds the documents it names.
+
+**Acceptance:**
+- [x] Export copies the folder into `outputs/`, credentials left out, links not followed, included in the secret scan, the sums and the space check.
+- [x] The import plan says where to copy each part, with the new name of a renamed party; import writes none of it.
+- [x] `check-move.sh` blocks when the folder differs from its copy.

@@ -1,12 +1,27 @@
 import json
 import sqlite3
 
-from guild import db, paths
+from guild import db, migrate_files, paths
 from guild.commands import party as party_commands
 from tests.migrate_case import AGENT
 from tests.restore_case import RestoreCase
 
 _HISTORY = ("events", "leaders", "asks", "claims", "solo_pauses", "session_status", "leader_windows", "cursors")
+
+
+class MigrateRestoreOutputsTests(RestoreCase):
+    def test_plan_says_where_the_files_made_for_the_person_go(self):
+        folder = self.package / "outputs" / "acme"
+        folder.mkdir(parents=True)
+        (folder / "summary.md").write_text("read me")
+        (self.package / migrate_files.SUMS_NAME).unlink()
+        migrate_files.write_sums(self.package)
+
+        out = self.imported()
+
+        target = self.new / "guild-outputs"
+        self.assertIn(f"files made for you, copy by hand: {self.package / 'outputs'} to {target}", out)
+        self.assertFalse(target.exists())
 
 
 class MigrateRestoreTests(RestoreCase):

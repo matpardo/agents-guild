@@ -38,7 +38,7 @@ On the old computer, from the guild clone:
 ./check-move.sh <folder>
 ```
 
-It changes no files or local branches, but it fetches every remote, so it needs the network. It exits 1 while something would be lost (`BLOCK`): commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, Claude memory, or project state.
+It changes no files or local branches, but it fetches every remote, so it needs the network. It exits 1 while something would be lost (`BLOCK`): commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, Claude memory, project state, or files sessions made for you.
 
 - Project state is every `state_paths` entry of the configs as they are now: it blocks when one is not in the package or differs from its copy, and when a project config cannot be read. Symbolic links and credential files left out of it are only listed. A package made by hand has no `state.json`, so each configured path that exists blocks: export again, or copy it by hand and then remove it from `state_paths`.
 - A stash whose commit is a head of a bundle counts as packaged, with its untracked files. So does a dirty worktree when a bundle holds a snapshot of it (a commit under `refs/packed/dirty/`) equal to what the worktree has now; a snapshot keeps the files, not which changes were staged. A worktree with changed submodules, or changed after the snapshot, still blocks.
@@ -86,7 +86,7 @@ In both, the bundles are fetched into `refs/migration/<time>/`, so they do not c
 - Recreate the solo players, or resume them after a full restore, which leaves them paused (`guild solo resume`). A job meant for one computer must be off on the old one first.
 - Add Claude memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine and replaced rules.
 - Apply the config a guild in use left out: the plan says where it is.
-- Copy the project state back.
+- Copy back the files sessions made for you and the project state: the plan says from where to where. In a guild in use, do not copy an `adventurer-<n>` folder under its old name: the number may be another adventurer here, and its folder is cleaned with it.
 
 ## Before clearing the drive or wiping
 
