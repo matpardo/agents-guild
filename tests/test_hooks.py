@@ -8,6 +8,7 @@ from unittest import mock
 
 from guild import background, ctx_pressure, db, events, notify, paths, pii, statusline_state, timeutil
 from guild.commands import hook as hook_commands
+from guild.commands import hook_guards
 from guild.commands import memory as memory_commands
 from tests.testutil import GuildTestCase
 
@@ -2121,6 +2122,64 @@ class PreAnswerHookTests(GuildTestCase):
     def test_other_idea_commands_are_silent(self):
         self._assert_silent("sess-1", "guild idea add t --description d")
         self._assert_silent("sess-1", "guild ideas --exported")
+
+    def test_migrate_import_without_dry_run_is_denied(self):
+        for command in (
+            "guild migrate import /tmp/p",
+            "cd /foo && guild migrate import /tmp/p --rename a=b",
+            "python3 -m guild migrate import p",
+            "bash -lc 'guild migrate import p'",
+            "guild migrate import 'oops",
+            "guild migrate import p --dry-run 'oops",
+        ):
+            code, out, err = self._bash("sess-1", command)
+            decision = json.loads(out)["hookSpecificOutput"]
+            self.assertEqual(decision["permissionDecision"], "deny", command)
+            self.assertIn("migrate import --dry-run", decision["permissionDecisionReason"])
+
+    def test_migrate_import_help_is_allowed(self):
+        for command in ("guild migrate import --help", "guild migrate import -h", "timeout 5 guild migrate import -h"):
+            self._assert_silent("sess-1", command)
+        code, out, err = self._bash("sess-1", "guild migrate import -- --help")
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_long_wrapped_command_reads_each_token_once(self):
+        with mock.patch(
+            "guild.commands.hook_guards._without_redirections", wraps=hook_guards._without_redirections
+        ) as read:
+            self._assert_silent("sess-1", "timeout 60 ls " + "a " * 500)
+        self.assertLess(read.call_count, 5)
+
+    def test_wrapped_migrate_import_is_denied(self):
+        for command in (
+            "python3 -mguild migrate import p",
+            "python3 -Im guild migrate import p",
+            "env -u CLAUDE_CODE_SESSION_ID guild migrate import p",
+            "env -i HOME=/x guild migrate import p",
+            "nohup guild migrate import p",
+            "setsid -f guild migrate import p",
+            "timeout -s KILL 5 guild migrate import p",
+            "nice -n 5 guild migrate import p",
+            "stdbuf -o L guild migrate import p",
+            "echo p | xargs -I {} guild migrate import {}",
+            "command guild migrate import p",
+            "exec guild migrate import p",
+            "setsid bash -c 'guild migrate import p'",
+            "guild migrate import p > --dry-run",
+            "guild migrate import p 2>--dry-run",
+            "guild 2>x migrate import p",
+        ):
+            code, out, err = self._bash("sess-1", command)
+            self.assertTrue(out, command)
+            self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny", command)
+
+    def test_wrapped_dry_run_import_is_silent(self):
+        self._assert_silent("sess-1", "timeout 60 guild migrate import p --dry-run > out.txt")
+        self._assert_silent("sess-1", "echo guild migrate import p")
+
+    def test_migrate_export_and_dry_run_import_are_silent(self):
+        self._assert_silent("sess-1", "guild migrate export /tmp/p")
+        self._assert_silent("sess-1", "guild migrate import /tmp/p --dry-run")
 
     def test_realm_status_is_silent(self):
         self._assert_silent("sess-1", "guild realm status")

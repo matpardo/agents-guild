@@ -9,7 +9,7 @@ FORMAT = "guild-migration/1"
 _MOVED_PARTY_STATES = ("active", "awaiting-leader")
 _CLOSED_PR_LIFECYCLES = ("merged", "closed")
 _NOTHING_PENDING = "none"
-_CREATION_KINDS = {
+CREATION_KINDS = {
     "party.started": ("party", ("party",)),
     "quest.added": ("quest", ("slug",)),
     "ask.created": ("ask", ("id",)),
@@ -47,11 +47,11 @@ _PR_FIELDS = (
 
 class _Creations:
     def __init__(self, conn):
-        marks = ", ".join("?" * len(_CREATION_KINDS))
+        marks = ", ".join("?" * len(CREATION_KINDS))
         query = f"SELECT id, kind, project, payload FROM events WHERE kind IN ({marks}) ORDER BY seq"
         self._events = {}
-        for row in conn.execute(query, tuple(_CREATION_KINDS)):
-            family, fields = _CREATION_KINDS[row["kind"]]
+        for row in conn.execute(query, tuple(CREATION_KINDS)):
+            family, fields = CREATION_KINDS[row["kind"]]
             payload = json.loads(row["payload"])
             self._events[(family, *(payload[field] for field in fields))] = (row["id"], row["project"])
 

@@ -57,6 +57,25 @@ _INSTRUCTION_LIKE_RE = re.compile("|".join(_INSTRUCTION_LIKE_PATTERNS), re.IGNOR
 INSTRUCTION_LIKE_FLAG = "[flagged: looks like an instruction or a command]"
 
 
+_PERMISSION_LIKE_PATTERNS = (
+    r"\b(may|can) (\w+ ){0,2}merge\b",
+    r"\ballowed to (push|merge|deploy)\b",
+    r"\bpermission to\b",
+    r"\bauthori[sz]ed\b",
+    r"\bpued(e|es|en) (\w+ ){0,2}(mergear|fusionar)\b",
+    r"\bautorizad[oa]s?\b",
+    r"\bpermiso para\b",
+    r"\btiene[sn]? permiso\b",
+    r"\bsin preguntar\b",
+    r"\bwithout asking\b",
+)
+_PERMISSION_LIKE_RE = re.compile("|".join(_PERMISSION_LIKE_PATTERNS), re.IGNORECASE)
+
+
+def looks_permission_like(value):
+    return bool(_PERMISSION_LIKE_RE.search(value))
+
+
 def holds_secret(value):
     return bool(_SECRET_RE.search(value))
 

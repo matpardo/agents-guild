@@ -1,8 +1,6 @@
 from guild import cards, config, db, dungeon_render, dungeon_tree, events, identity, loot, names, pii, refs
 from guild.errors import GuildError
 
-ITEM_STATES = ("todo", "doing", "waiting", "done")
-
 
 def _resolve_project(ctx, project):
     if project is None:
@@ -139,8 +137,8 @@ def set_item(ctx, slug, dungeon_ref, state):
     kind, ref = refs.parse_dungeon_ref(dungeon_ref)
     if kind != "item":
         raise GuildError("only items have a manual state", 1)
-    if state not in ITEM_STATES:
-        raise GuildError("invalid item state '{}': expected {}".format(state, ", ".join(ITEM_STATES)), 1)
+    if state not in dungeon_tree.ITEM_STATES:
+        raise GuildError("invalid item state '{}': expected {}".format(state, ", ".join(dungeon_tree.ITEM_STATES)), 1)
     _require_open_dungeon(ctx, slug)
     with db.writing(ctx.conn):
         row = _require_open_dungeon(ctx, slug)

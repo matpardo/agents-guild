@@ -18,7 +18,9 @@ That holds for the person and for any agent on the new computer: nothing written
 2. Copy the folder to disk, to a place only you can read.
 3. Read `REPORT.md`: what moved, what did not and what to decide.
 4. Never merge or replace a `guild.db` that is in use with the one in this folder.
-5. Follow `docs/moving.md` of the guild repository.
+5. In a guild in use, run `guild migrate import <this folder> --dry-run` and read the plan. Only the person runs it
+   without `--dry-run`, from their own terminal.
+6. Follow `docs/moving.md` of the guild repository.
 """
 
 

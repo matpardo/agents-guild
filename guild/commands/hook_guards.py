@@ -6,7 +6,11 @@ from guild import (
     localbase,
 )
 from guild.commands.hook_shell import (
+    ASSIGNMENT_TOKEN_RE,
+    COMMAND_WRAPPERS,
+    SHELLS,
     cd_destination,
+    command_segments,
     current_branch,
     gh_pr_target,
     git_global_options,
@@ -14,6 +18,7 @@ from guild.commands.hook_shell import (
     is_delete_push,
     push_segments,
     resolve_push_branch,
+    shell_script,
 )
 
 _GIT_WRITE_VERBS = ("push", "rebase", "commit")
@@ -128,9 +133,26 @@ _IDEA_TRANSFER_DENY_REASON = (
 )
 
 
+_MIGRATE_IMPORT_DENY_REASON = (
+    "guild: agents may only run `guild migrate import --dry-run`; a human applies an import outside a session"
+)
+_MIGRATE_IMPORT_RE = re.compile(r"\bmigrate\b[\s\S]*\bimport\b")
 _IDEA_TRANSFER_RE = re.compile(r"\bidea\b.*\b(export|unexport|import|confirm-export)\b")
 _PYTHON_RE = re.compile(r"python(3(\.\d+)?)?")
 _GUILD_MODULES = ("guild", "guild.cli")
+_MODULE_FLAG_RE = re.compile(r"-[A-Za-z]*?m(.*)")
+_MIGRATE_WRAPPERS = (*COMMAND_WRAPPERS, "setsid")
+
+
+def _module_end(tokens, index):
+    match = _MODULE_FLAG_RE.fullmatch(tokens[index])
+    if match is None:
+        return None
+    if match[1] in _GUILD_MODULES:
+        return index + 1
+    if not match[1] and index + 1 < len(tokens) and tokens[index + 1] in _GUILD_MODULES:
+        return index + 2
+    return None
 
 
 def _guild_words(tokens):
@@ -140,17 +162,65 @@ def _guild_words(tokens):
     if name == "guild":
         rest = tokens[1:]
     elif _PYTHON_RE.fullmatch(name):
-        starts = [
-            index + 2
-            for index in range(len(tokens) - 1)
-            if tokens[index] == "-m" and tokens[index + 1] in _GUILD_MODULES
-        ]
-        if not starts:
+        ends = [_module_end(tokens, index) for index in range(1, len(tokens))]
+        start = next((end for end in ends if end is not None), None)
+        if start is None:
             return []
-        rest = tokens[starts[0] :]
+        rest = tokens[start:]
     else:
         return []
     return [token for token in rest if not token.startswith("-")]
+
+
+def _is_redirection(token):
+    return set(token) <= set("<>&|") and bool(set(token) & set("<>"))
+
+
+def _without_redirections(tokens):
+    kept = []
+    is_target = False
+    for token in tokens:
+        if is_target:
+            is_target = False
+            continue
+        if not _is_redirection(token):
+            kept.append(token)
+            continue
+        is_target = True
+        if kept and kept[-1].isdigit():
+            kept.pop()
+    return kept
+
+
+def _may_run_guild(name):
+    return name == "guild" or name in SHELLS or _PYTHON_RE.fullmatch(name) is not None
+
+
+def _only_reads(invocation):
+    flags = invocation[: invocation.index("--")] if "--" in invocation else invocation
+    return any(flag in flags for flag in ("--dry-run", "--help", "-h"))
+
+
+def _invocations(tokens):
+    while tokens and ASSIGNMENT_TOKEN_RE.match(tokens[0]):
+        tokens = tokens[1:]
+    if not tokens:
+        return []
+    if Path(tokens[0]).name not in _MIGRATE_WRAPPERS:
+        return [tokens]
+    return [tokens[start:] for start, token in enumerate(tokens) if _may_run_guild(Path(token).name)]
+
+
+def _applies_import(command):
+    for segment in command_segments(command):
+        for tokens in _invocations(segment):
+            script = shell_script(tokens)
+            if script is not None and _applies_import(script):
+                return True
+            invocation = _without_redirections(tokens)
+            if _guild_words(invocation)[:2] == ["migrate", "import"] and not _only_reads(invocation):
+                return True
+    return False
 
 
 def _segment_deny_reason(tokens):
@@ -171,6 +241,8 @@ def _unparseable_deny_reason(command):
         return _ANSWER_DENY_REASON
     if re.search(r"\brealm\b", command):
         return _REALM_DENY_REASON
+    if _MIGRATE_IMPORT_RE.search(command):
+        return _MIGRATE_IMPORT_DENY_REASON
     if _IDEA_TRANSFER_RE.search(command):
         return _IDEA_TRANSFER_DENY_REASON
     return None
@@ -179,6 +251,7 @@ def _unparseable_deny_reason(command):
 def pre_answer(command):
     try:
         segments = hook_segments(command)
+        applies_import = _applies_import(command)
     except ValueError:
         reason = _unparseable_deny_reason(command)
         return None if reason is None else deny_result(reason)
@@ -186,7 +259,7 @@ def pre_answer(command):
         reason = _segment_deny_reason(tokens)
         if reason is not None:
             return deny_result(reason)
-    return None
+    return deny_result(_MIGRATE_IMPORT_DENY_REASON) if applies_import else None
 
 
 def deny_result(reason):

@@ -99,7 +99,7 @@ def _stripped(value):
     return None if value is None else value.strip()
 
 
-def _seed_party(ctx, party):
+def seed_party(ctx, party):
     events.record(
         ctx.conn,
         ctx.now,
@@ -143,9 +143,11 @@ def _seed_memory(party):
         memory_commands.write_item(party["name"], item)
 
 
-def _seed_quest(ctx, quest):
+def seed_quest(ctx, quest):
     tasks = quest.get("tasks", [])
-    task_entries = [{"tid": task["tid"], "title": task.get("title", task["tid"])} for task in tasks]
+    task_entries = [
+        {"tid": task["tid"], "title": task.get("title", task["tid"])} for task in tasks if not task.get("no_sdd")
+    ]
     events.record(
         ctx.conn,
         ctx.now,
@@ -162,9 +164,20 @@ def _seed_quest(ctx, quest):
             "epic": quest.get("epic"),
             "title": quest["title"],
             "tasks": task_entries,
+            "left_by": quest.get("left_by"),
         },
     )
     for task in tasks:
+        if task.get("no_sdd"):
+            added = {
+                "quest": quest["slug"],
+                "tid": task["tid"],
+                "title": task.get("title", task["tid"]),
+                "no_sdd": True,
+            }
+            events.record(
+                ctx.conn, ctx.now, ctx.origin, quest["party"], None, quest.get("project"), "task.added", "local", added
+            )
         state = task.get("state", "queued")
         if state == "queued":
             continue
@@ -179,7 +192,7 @@ def _seed_quest(ctx, quest):
         events.record(ctx.conn, ctx.now, ctx.origin, quest["party"], None, quest.get("project"), kind, "local", payload)
 
 
-def _seed_pr(ctx, pr):
+def seed_pr(ctx, pr):
     events.record(
         ctx.conn,
         ctx.now,
@@ -210,9 +223,18 @@ def _seed_pr(ctx, pr):
             "seeded": 1,
         },
     )
+    if pr.get("blocked_external") is not None:
+        blocked = {
+            "repo": pr["repo"],
+            "number": pr["number"],
+            "lifecycle": pr.get("lifecycle", "draft"),
+            "waits": pr.get("waits"),
+            "blocked_external": pr["blocked_external"],
+        }
+        events.record(ctx.conn, ctx.now, ctx.origin, pr["party"], None, pr.get("project"), "pr.set", "guild", blocked)
 
 
-def _seed_ask(ctx, ask):
+def seed_ask(ctx, ask):
     ask_id = next_id(ctx.conn, "asks")
     events.record(
         ctx.conn,
@@ -273,15 +295,15 @@ def run(ctx, file_path):
         for party in parties:
             _validate_party(ctx, party, seen_names)
         for party in parties:
-            _seed_party(ctx, party)
+            seed_party(ctx, party)
         for quest in data.get("quests", []):
-            _seed_quest(ctx, quest)
+            seed_quest(ctx, quest)
         for party in parties:
             _seed_takes(ctx, party)
         for pr in data.get("prs", []):
-            _seed_pr(ctx, pr)
+            seed_pr(ctx, pr)
         for ask in data.get("asks", []):
-            _seed_ask(ctx, ask)
+            seed_ask(ctx, ask)
         for notice in data.get("notices", []):
             _seed_notice(ctx, notice)
         for party in parties:
