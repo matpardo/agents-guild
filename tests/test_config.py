@@ -351,6 +351,42 @@ class ValidateProjectConfigTests(unittest.TestCase):
                 }
             )
 
+    def test_accepts_state_paths(self):
+        config.validate_project_config(
+            {
+                "name": "acme",
+                "paths": ["/tmp/*"],
+                "github": {"repos": []},
+                "state_paths": ["~/.local/share/tool/queue", "/var/tmp/tool.db"],
+            }
+        )
+
+    def test_rejects_bad_state_paths(self):
+        home = str(Path.home())
+        bad = (
+            "~/queue",
+            [1],
+            [""],
+            ["queue"],
+            ["~other/queue"],
+            ["~/queue/*"],
+            ["~/queue-?"],
+            ["~/[q]"],
+            ["~/a\x00b"],
+            ["/"],
+            ["//"],
+            ["~/"],
+            ["~/queue/.."],
+            [home],
+            ["~/queue", "~/queue"],
+            ["~/queue", home + "/queue/"],
+        )
+        for value in bad:
+            with self.subTest(value=value), self.assertRaises(GuildError):
+                config.validate_project_config(
+                    {"name": "acme", "paths": ["/tmp/*"], "github": {"repos": []}, "state_paths": value}
+                )
+
     def test_rejects_shared_area_claim_ttl_with_bad_format(self):
         with self.assertRaises(GuildError):
             config.validate_project_config(

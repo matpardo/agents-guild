@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -345,3 +346,27 @@ class CheckMoveScriptTests(unittest.TestCase):
         (self.repo / "sub" / "inner").write_text("dirty")
         self._pack()
         self._assert_blocks(f"1 uncommitted or untracked files in {self.repo}")
+
+    def _configure(self, state_paths):
+        projects = self.home / ".config" / "guild" / "projects"
+        projects.mkdir(parents=True, exist_ok=True)
+        (projects / "acme.json").write_text(json.dumps({"state_paths": state_paths}))
+
+    def test_package_without_state_json_blocks_each_configured_state_path(self):
+        (self.home / "queue").mkdir()
+        self._configure(["~/queue", "~/missing"])
+        self._bundle()
+        self._seal()
+
+        self._assert_blocks(f"{self.home}/queue: the package has no state.json")
+        self.assertNotIn(f"{self.home}/missing", self._run().stdout)
+
+    def test_no_configured_state_paths_blocks_nothing(self):
+        self._configure([])
+        self._bundle()
+        self._seal()
+
+        result = self._run()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("== Project state", result.stdout)

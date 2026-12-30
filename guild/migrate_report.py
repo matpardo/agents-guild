@@ -81,15 +81,30 @@ def _repo_lines(bundle):
     return lines
 
 
+def _state_path_line(entry):
+    if entry["copy"] is not None:
+        return f"state {entry['path']}: in {entry['copy']}"
+    reason = "it was left out" if entry["exists"] else "it does not exist"
+    return f"state {entry['path']}: NOT in the package, {reason}"
+
+
 def _project_lines(state):
     lines = []
     for project in state["projects"]:
         lines.extend(["", f"### {_text(project['name'])}", ""])
         players = [player["line"] for player in state["solo_players"] if player["project"] == project["name"]]
         commands = [f"lifecycle {event}: {' '.join(entry['command'])}" for event, entry in project["lifecycle"].items()]
-        lines.extend(_bullets(_text(item) for item in [*players, *commands]))
-        if players or commands:
-            lines.extend(["", "Which of these keep state outside guild? That state is not in this package."])
+        jobs = [f"health job {job['name']} every {job['every']}: {job['command']}" for job in project["health_jobs"]]
+        kept = [_state_path_line(entry) for entry in project["state_paths"]]
+        lines.extend(_bullets(_text(item) for item in [*players, *jobs, *commands, *kept]))
+        if (players or jobs or commands) and not kept:
+            lines.extend(
+                [
+                    "",
+                    "Which of these keep state outside guild? That state is not in this package:"
+                    " add it to `state_paths` in the project config and export again.",
+                ]
+            )
     return lines
 
 
@@ -103,7 +118,7 @@ def render(state, secret_hits):
     lines.extend(_section("Never moved", _bullets(_NEVER_MOVED)))
     lines.extend(_work_lines(state))
     lines.extend(_section("Repositories", [line for bundle in state["bundles"] for line in _repo_lines(bundle)]))
-    lines.extend(_section("Solo players and project commands", _project_lines(state)))
+    lines.extend(_section("Solo players, project commands and state", _project_lines(state)))
     lines.extend(_section("Files left out", _bullets(_text(path) for path in state["files_left_out"])))
     lines.extend(_section("Warnings", _bullets(_text(warning) for warning in state["warnings"])))
     lines.extend(

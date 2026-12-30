@@ -116,6 +116,7 @@ The loader rejects a wrong type with a clear error for every key except `sdd`, `
 | `shared_areas` | list of globs relative to the repo root | absent: no guard | E.g. `config/routes.rb`, `db/migrate/*`; matched with `fnmatch` against POSIX-style relative paths by `guild hook pre-edit`, `pre-commit` and `pre-push` (see [Hooks](hooks.md)). When present, `shared_area_claim_ttl` is required or the config fails to load. |
 | `shared_area_claim_ttl` | duration `30m`/`8h`/`3d` | required with `shared_areas` | The TTL the guards claim a matched area for. |
 | `migration_paths` | list of globs | absent: the migration clash check is skipped and no extra `gh` call is made | Matched with `fnmatch` against changed file paths, e.g. `db/migrate/*`. See "Migration version clash" under [`guild sync`](commands.md#guild-sync). |
+| `state_paths` | list of unique paths, each absolute or starting with `~/` | absent: nothing extra is exported | Files and folders where the project's tools keep state outside guild. No globs; `/` and the home folder are refused. See [`state_paths`](#state_paths). |
 | `fast_forward_base` | boolean | absent or `false`: no clone is ever modified | `true` makes `sync --source gh` fast-forward the local base branch of merged repos (see "Base fast-forward" under [`guild sync`](commands.md#guild-sync)). |
 | `allow_ready_on_red_main` | boolean | absent or `false`: the red main gate is on | `true` turns off the `pre-push` red main gate for the project's repos: with main red, `gh pr ready`, a non-draft `gh pr create` and a push to a Ready PR pass, with no draft warning. See [`pre-push`](hooks.md#pre-push). |
 | `health_jobs` | list of `{"name", "command", "every"}` | absent: no jobs | Recurring jobs that keep the project healthy. See [`health_jobs`](#health_jobs). |
@@ -143,6 +144,24 @@ Use exactly one way to read `epics_dir`:
   - A failed fetch, an unknown ref, or zero `tasks.md` files under `epics_dir` at that ref is a clear error, never an empty sync.
   - `epics.sdd_path` is stored as `git:<git_ref>:<path>` in this mode.
   - Prefer it for a docs repo shared with other sessions: a worktree can be deleted or switched out from under `root`, and `sync` would silently read nothing.
+
+#### `state_paths`
+
+Files and folders where the project's own tools and jobs keep state that lives outside guild, such as a queue of findings not yet published. [`guild migrate export`](commands.md#guild-migrate) copies them into the package and `check-move.sh` compares them with it.
+
+```json
+{
+  "name": "acme",
+  "paths": ["~/Documents/_projects/acme/*"],
+  "github": {"repos": ["acme/app"]},
+  "state_paths": ["~/.local/share/acme-reviewer/queue", "~/.local/state/acme-sweep.db"]
+}
+```
+
+- A path that is a symbolic link is resolved and its target is copied, because you named it on purpose. Symbolic links inside a folder are not followed.
+- Files that look like credentials are left out and reported.
+- A path that does not exist is a warning.
+- A path that holds, or is inside, the guild data or config folders or the export destination makes the export fail.
 
 #### `tracker`
 

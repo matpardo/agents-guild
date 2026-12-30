@@ -54,6 +54,21 @@ class MigrateExportTests(GuildTestCase):
         self._git(repo, "add", "file")
         self._git(repo, "commit", "-qm", "first")
 
+    def _configure(self, extra):
+        config_file = self.config_home / "guild" / "projects" / "acme.json"
+        config_file.write_text(json.dumps({**json.loads(config_file.read_text()), **extra}))
+
+    def _make_state(self):
+        folder = self.home / "tool state"
+        (folder / "queue").mkdir(parents=True)
+        (folder / "queue" / "finding.json").write_text("pending\n")
+        (folder / "deploy.env.local").write_text("env-value")
+        single = self.home / "single.db"
+        single.write_bytes(b"\x00\xff binary")
+        link = self.home / "link"
+        link.symlink_to(folder / "queue")
+        return folder, single, link
+
     def _register(self, patterns):
         projects = self.config_home / "guild" / "projects"
         projects.mkdir(parents=True, exist_ok=True)
@@ -314,3 +329,128 @@ class MigrateExportTests(GuildTestCase):
 
         sums = subprocess.run(["sha256sum", "-c", "--quiet", "SHA256SUMS"], cwd=self.package, capture_output=True)
         self.assertEqual(sums.returncode, 0, sums.stderr)
+
+    def test_state_paths_are_copied_and_reported(self):
+        folder, single, link = self._make_state()
+        (folder / "queue" / "note").write_text(f"token {_PLANTED}\n")
+        secret = self.home / ".netrc"
+        secret.write_text("netrc-value")
+        missing = self.home / "missing"
+        self._configure({"state_paths": ["~/tool state", str(single), "~/link", "~/.netrc", str(missing)]})
+
+        out = self._exported()
+
+        self.assertIn("complete: yes", out)
+        self.assertIn("possible secrets: 2", out)
+        base = "project-state/acme"
+        state = self._state()
+        self.assertEqual(
+            state["projects"][0]["state_paths"],
+            [
+                {"path": str(folder), "copy": f"{base}/1/tool state", "exists": True},
+                {"path": str(single), "copy": f"{base}/2/single.db", "exists": True},
+                {"path": str(folder / "queue"), "copy": f"{base}/3/queue", "exists": True},
+                {"path": str(secret), "copy": None, "exists": True},
+                {"path": str(missing), "copy": None, "exists": False},
+            ],
+        )
+        self.assertEqual((self.package / base / "1" / "tool state" / "queue" / "finding.json").read_text(), "pending\n")
+        self.assertEqual((self.package / base / "2" / "single.db").read_bytes(), single.read_bytes())
+        self.assertEqual((self.package / base / "3" / "queue" / "finding.json").read_text(), "pending\n")
+        content = self._package_bytes()
+        self.assertNotIn(b"env-value", content)
+        self.assertNotIn(b"netrc-value", content)
+        self.assertIn(str(secret), state["files_left_out"])
+        self.assertTrue(any(str(missing) in warning for warning in state["warnings"]))
+        report = (self.package / "REPORT.md").read_text().replace("\\", "")
+        self.assertIn(f"{base}/2/single.db", report)
+        self.assertNotIn("keep state outside guild", report)
+        sums = subprocess.run(["sha256sum", "-c", "--quiet", "SHA256SUMS"], cwd=self.package, capture_output=True)
+        self.assertEqual(sums.returncode, 0, sums.stdout)
+
+    def test_report_asks_about_state_when_none_is_configured(self):
+        self._configure({"health_jobs": [{"name": "sweep", "command": "/sweep", "every": "1d"}]})
+
+        self._exported()
+
+        report = (self.package / "REPORT.md").read_text().replace("\\", "")
+        self.assertIn("health job sweep every 1d: /sweep", report)
+        self.assertIn("keep state outside guild", report)
+        self.assertIn("state_paths", report)
+
+    def test_state_path_over_guild_folders_or_destination_is_refused(self):
+        guild_link = self.home / "guild-link"
+        guild_link.symlink_to(self.data_home / "guild")
+        refused = (
+            self.data_home / "guild" / "outputs",
+            self.config_home / "guild",
+            self.data_home,
+            self.package / "inside",
+            self.package.parent,
+            guild_link,
+        )
+        for path in refused:
+            self._configure({"state_paths": [str(path)]})
+
+            code, _, err = self._export()
+
+            self.assertEqual(code, 1, path)
+            self.assertIn("state path", err)
+            self.assertEqual(os.listdir(self.package.parent), [])
+
+    def test_state_paths_count_in_the_free_space_check(self):
+        big = self.home / "big"
+        big.write_bytes(b"x" * 1_000_000)
+        self._configure({"state_paths": [str(big)]})
+        usage = shutil.disk_usage(self.root)._replace(free=500_000)
+
+        with mock.patch("guild.commands.migrate.shutil.disk_usage", return_value=usage):
+            code, _, err = self._export()
+
+        self.assertEqual(code, 1)
+        self.assertIn("500000 are free", err)
+
+    def test_check_move_compares_project_state(self):
+        folder, single, link = self._make_state()
+        (folder / "queue" / "alias").symlink_to(single)
+        later = self.home / "later"
+        self._configure({"state_paths": [str(folder), str(single), "~/link", str(later)]})
+        self._exported()
+
+        checked = self._check_move()
+
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertIn(f"{folder}/deploy.env.local is NOT in the package: it looks like a credential", checked.stdout)
+        self.assertIn(f"{folder}/queue/alias is NOT in the package", checked.stdout)
+
+        finding = folder / "queue" / "finding.json"
+        finding.write_text("changed\n")
+        self._assert_state_blocks(f"differences between {folder} and the package")
+        finding.write_text("pending\n")
+        added = folder / "queue" / "added"
+        added.write_text("new")
+        self._assert_state_blocks("queue/added")
+        added.unlink()
+        finding.unlink()
+        self._assert_state_blocks("queue/finding.json")
+        finding.write_text("pending\n")
+        single.write_bytes(b"other")
+        self._assert_state_blocks(f"differences between {single} and the package")
+        single.write_bytes(b"\x00\xff binary")
+        later.write_text("made after the export")
+        self._assert_state_blocks(f"{later} is not in the package")
+        later.unlink()
+        shutil.rmtree(self.package / "project-state" / "acme" / "2")
+        self._assert_state_blocks(f"{single} is not in the package")
+
+    def test_check_move_blocks_on_a_config_it_cannot_read(self):
+        self._exported()
+        (self.config_home / "guild" / "projects" / "broken.json").write_text("{")
+
+        self._assert_state_blocks("broken.json")
+
+    def _assert_state_blocks(self, text):
+        checked = self._check_move()
+        self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
+        blocked = [line for line in checked.stdout.splitlines() if "BLOCK" in line]
+        self.assertTrue(any(text in line for line in blocked), checked.stdout)

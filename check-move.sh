@@ -237,6 +237,110 @@ while IFS= read -r -d '' git_dir; do
   check_repo "$(dirname "$git_dir")"
 done < <(find "$HOME" \( -name node_modules -o -path "$HOME/.cache" -o -path "$HOME/.claude/plugins" -o -path '*/.claude/worktrees' \) -prune -o -type d -name .git -prune -print0)
 
+project_state() {
+  python3 -I - "${XDG_CONFIG_HOME:-$HOME/.config}/guild/projects" "$package" <<'PY'
+import filecmp
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+configs, package = Path(sys.argv[1]), Path(sys.argv[2])
+
+
+def say(level, message):
+    sys.stdout.buffer.write(level.encode() + b"\0" + os.fsencode(message) + b"\0")
+
+
+def mode_of(path):
+    try:
+        return os.lstat(path).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
+def differences(source, copy, left_out):
+    if str(source) in left_out:
+        say("review", f"{source} is NOT in the package: it looks like a credential")
+        return []
+    mode, copied = mode_of(source), mode_of(copy)
+    if mode is None:
+        return [source]
+    if stat.S_ISDIR(mode):
+        if copied is None or not stat.S_ISDIR(copied):
+            return [source]
+        names = sorted(set(os.listdir(source)) | set(os.listdir(copy)))
+        return [found for name in names for found in differences(source / name, copy / name, left_out)]
+    if not stat.S_ISREG(mode):
+        say("review", f"{source} is NOT in the package: it is a symbolic link or not a regular file")
+        return []
+    if copied is not None and stat.S_ISREG(copied) and filecmp.cmp(source, copy, shallow=False):
+        return []
+    return [source]
+
+
+def check(source, entry, left_out):
+    if entry is not None and entry["copy"] is not None and mode_of(package / entry["copy"]) is None:
+        say("block", f"{source} is not in the package: {entry['copy']} is gone from it")
+        return
+    if mode_of(source) is None:
+        return
+    if str(source) in left_out:
+        say("review", f"{source} is NOT in the package: it looks like a credential")
+        return
+    if entry is None or entry["copy"] is None:
+        say("block", f"{source} is not in the package: export again")
+        return
+    found = differences(source, package / entry["copy"], left_out)
+    if found:
+        named = ", ".join(os.path.relpath(path, source.parent) for path in found[:3])
+        say("block", f"{len(found)} differences between {source} and the package: {named}")
+
+
+def configured():
+    found = {}
+    for config in sorted(configs.glob("*.json")):
+        try:
+            values = json.loads(config.read_text(encoding="utf-8")).get("state_paths", [])
+            if not isinstance(values, list) or not all(isinstance(v, str) and v.startswith(("/", "~/")) for v in values):
+                raise ValueError("state_paths must be a list of absolute paths")
+            found.update(dict.fromkeys(Path(os.path.realpath(os.path.expanduser(v))) for v in values))
+        except (OSError, ValueError, AttributeError) as error:
+            say("block", f"cannot read state_paths from {config}: {error}")
+    return list(found)
+
+
+sources = configured()
+state_file = package / "state.json"
+entries, left_out = {}, set()
+if sources and state_file.exists():
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    left_out = set(state["files_left_out"])
+    entries = {entry["path"]: entry for project in state["projects"] for entry in project.get("state_paths", [])}
+for source in sources:
+    try:
+        if state_file.exists():
+            check(source, entries.get(str(source)), left_out)
+        elif mode_of(source) is not None:
+            say(
+                "block",
+                f"{source}: the package has no state.json, so it cannot be compared: make the package again with"
+                " guild migrate export, or copy this state by hand and then remove it from state_paths",
+            )
+    except OSError as error:
+        say("block", f"cannot compare {source} with the package: {error}")
+PY
+}
+
+echo "== Project state"
+if ! project_state > "$scratch/project-state"; then
+  block "cannot check the project state"
+fi
+while IFS= read -r -d '' level && IFS= read -r -d '' message; do
+  "$level" "$message"
+done < "$scratch/project-state"
+
 echo "== Guild database"
 if [ -f "$data_home/guild/guild.db" ]; then
   if ! late=$(late_events); then
