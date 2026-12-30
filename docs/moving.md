@@ -20,19 +20,15 @@ Move the work of one computer to another and know when the old one can be wiped.
 
 1. Stop the solo players, sessions and timers. Run `guild handoff` in each party.
 2. Push every branch you can. What is on the remote does not have to move.
-3. Build one private folder:
+3. Write the package, on an encrypted drive if you can:
 
-| Path | Content |
-|---|---|
-| `bundles/<repo>.bundle` | `git bundle create <file> --all`, for every repo, not only the main one |
-| `patches/<repo>-stash-<n>.patch` | `git stash show -p --binary stash@{<n>}`, for every stash from 0 |
-| `guild.db` | A copy made with the SQLite backup API. `cp` can miss what is still in the `-wal` file |
-| `handoffs/`, `memory/`, `config/` | From the paths in [Data](data.md#paths) |
-| `claude-memory/<project>/` | Each `~/.claude/projects/<project>/memory`, for every project |
-| `START-HERE.md` | For the agent on the new computer: open work, commands to rebuild it, questions for the human, and what is not rebuilt and why |
-| `SHA256SUMS` | Written last, over every other file |
+   ```
+   guild migrate export <folder>
+   ```
 
-In a package made by hand, commit or copy untracked files: neither a `git bundle create --all` bundle nor a patch carries them. Such a bundle carries only the newest stash, so keep the patches.
+   Read `<folder>/REPORT.md`: it lists what moved, what did not and why ([`guild migrate`](commands.md#guild-migrate), [format](data.md#migration-package)). Only clones of registered projects are packed; [Before wiping](#before-wiping) finds the other repositories.
+
+Without the command, a package made by hand holds the same names: `bundles/<repo>.bundle` (`git bundle create <file> --all`), `patches/<repo>-stash-<n>.patch` (`git stash show -p --binary stash@{<n>}`, every stash), `guild.db` (SQLite backup API, not `cp`), `handoffs/`, `memory/`, `config/`, `claude-memory/<project>/`, `START-HERE.md` and `SHA256SUMS`, written last. Commit or copy untracked files: neither a bundle nor a patch carries them.
 
 ## On the new computer
 

@@ -1,3 +1,4 @@
+import contextlib
 import os
 import shutil
 import subprocess
@@ -93,7 +94,8 @@ def pack_repo(repo, destination):
         bundle = Path(temporary) / "packed.bundle"
         _git(store, ["bundle", "create", "--quiet", str(bundle), "--all"], {}, None)
         _verify(bundle, Path(temporary) / "verify.git", object_format, refs)
-        bundle.chmod(0o600)
+        with contextlib.suppress(PermissionError):
+            bundle.chmod(0o600)
         os.replace(bundle, destination)
     return _Packed(destination, sorted(refs), left_out, warnings)
 
@@ -230,7 +232,7 @@ def _snapshot(worktree, label, embedded, index, store, source_objects):
     else:
         args = ["diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=A", head]
         added = _git(path, args, environment, None)
-    excluded = [name for name in _nul_separated(added) if _is_credential(name)]
+    excluded = [name for name in _nul_separated(added) if is_credential(name)]
     if excluded:
         removed = "".join(name + "\0" for name in excluded)
         _git(path, ["update-index", "--force-remove", "-z", "--stdin"], environment, removed)
@@ -241,7 +243,7 @@ def _snapshot(worktree, label, embedded, index, store, source_objects):
     return commit.strip(), excluded
 
 
-def _is_credential(path):
+def is_credential(path):
     name = os.path.basename(path)
     if name in _NOT_CREDENTIALS:
         return False
@@ -259,7 +261,7 @@ def _pack_stashes(repo, refs, warnings):
         warnings.extend(
             f"stash@{{{number}}} of {repo} is packed with what looks like a credential: {name}"
             for name in _nul_separated(names)
-            if _is_credential(name)
+            if is_credential(name)
         )
 
 

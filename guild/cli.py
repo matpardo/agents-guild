@@ -108,6 +108,7 @@ _COMMAND_BUILDERS = {
     "seed": cli_setup.add_seed_parser,
     "rebuild": cli_setup.add_rebuild_parser,
     "export": cli_setup.add_export_parser,
+    "migrate": cli_setup.add_migrate_parser,
     "web": cli_setup.add_web_parser,
 }
 

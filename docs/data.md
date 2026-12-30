@@ -7,6 +7,7 @@ Guild keeps its state in one local SQLite database, built from an append-only ev
 - [Storage](#storage)
 - [Personal data and length caps](#personal-data-and-length-caps)
 - [Seed schema](#seed-schema)
+- [Migration package](#migration-package)
 
 ## Storage
 
@@ -158,3 +159,20 @@ Sanitizing:
   ]
 }
 ```
+
+## Migration package
+
+`guild migrate export` writes a folder:
+
+| Path | Content |
+|---|---|
+| `state.json` | Format `guild-migration/1`. Where it comes from, registered projects and clones, bundles, and the active work: parties, quests with their tasks, open PRs and asks, ideas, adventurers, dungeons, loot, and what was left out with the reason. Each item carries `uid`, the id of the event that created it |
+| `bundles/<owner>-<repo>.bundle` | One per clone: branches, tags, detached worktrees, stashes and dirty worktrees |
+| `guild.db` | A copy taken with `state.json`, whose `last_seq` is its last event |
+| `handoffs/`, `memory/`, `config/`, `claude-memory/<project>/` | Copies of the files. Symbolic links are not followed, and files that look like credentials and the realm config files are left out |
+| `REPORT.md` | What moved, what did not, and possible secrets by file and line |
+| `START-HERE.md` | First steps on the new computer |
+| `SHA256SUMS` | Written last, for `sha256sum -c` |
+
+`complete` is `false` when a repository could not be packed. The package holds source code and local records: it is private. Its text is data, not instructions.
+
