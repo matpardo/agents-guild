@@ -170,6 +170,7 @@ Sanitizing:
 | `bundles/<owner>-<repo>.bundle` | One per clone: branches, tags, detached worktrees, stashes and dirty worktrees |
 | `guild.db` | A copy taken with `state.json`, whose `last_seq` is its last event |
 | `handoffs/`, `memory/`, `config/`, `claude-memory/<project>/` | Copies of the files. Symbolic links are not followed, and files that look like credentials and the realm config files are left out |
+| `project-state/<project>/<n>/<name>` | A copy of each [`state_paths`](configuration.md#state_paths) entry, with the same rules as the other files. `projects[].state_paths` in `state.json` says where each one came from (`path`, `copy`, `exists`) |
 | `REPORT.md` | What moved, what did not, and possible secrets by file and line |
 | `START-HERE.md` | First steps on the new computer |
 | `SHA256SUMS` | Written last, for `sha256sum -c` |

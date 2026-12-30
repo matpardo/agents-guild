@@ -29,7 +29,8 @@ from guild.commands import solo as solo_commands
 from guild.errors import GuildError
 
 _STATE_NAME = "state.json"
-_SCANNED = (_STATE_NAME, "handoffs", "memory", "claude-memory", "config")
+_STATE_FOLDER = "project-state"
+_SCANNED = (_STATE_NAME, "handoffs", "memory", "claude-memory", "config", _STATE_FOLDER)
 _MAX_PACKERS = 4
 _COPIES_WHILE_PACKING = 2
 _UNSAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
@@ -47,11 +48,12 @@ def export(ctx, folder, allow_live):
             ),
             1,
         )
-    _require_space(destination, clones)
     try:
+        sources = _state_sources(projects, destination)
+        _require_space(destination, clones, sources)
         staging = Path(tempfile.mkdtemp(prefix=f".{destination.name}.new-", dir=destination.parent))
         try:
-            state, hits, size = _write_package(ctx, staging, projects, clones, live)
+            state, hits, size = _write_package(ctx, staging, projects, clones, sources, live)
             leftover = _swap(staging, destination)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
@@ -101,6 +103,20 @@ def _destination(ctx, folder, clones):
     raise GuildError(f"{destination} exists and is not a migration package: choose another folder", 1)
 
 
+def _state_sources(projects, destination):
+    guild_folders = [paths.data_dir().resolve(), paths.config_dir().resolve(), destination]
+    sources = {}
+    for project in projects:
+        sources[project["name"]] = [
+            Path(os.path.realpath(os.path.expanduser(value))) for value in project.get("state_paths", [])
+        ]
+        for source in sources[project["name"]]:
+            for folder in guild_folders:
+                if source.is_relative_to(folder) or folder.is_relative_to(source):
+                    raise GuildError(f"cannot export: state path {source} is inside or holds {folder}", 1)
+    return sources
+
+
 def _refuse_changed(package):
     changed = migrate_files.changed_since_sums(package)
     if changed:
@@ -146,8 +162,15 @@ def _objects_size(clone):
     return _size_of(Path(clone["path"]) / ".git" / "objects")
 
 
-def _require_space(destination, clones):
+def _state_size(source):
+    if source.is_file():
+        return source.stat().st_size
+    return _size_of(source)
+
+
+def _require_space(destination, clones, sources):
     needed = _COPIES_WHILE_PACKING * sum(_objects_size(clone) for clone in clones)
+    needed += sum(_state_size(source) for found in sources.values() for source in found)
     free = shutil.disk_usage(destination.parent).free
     if needed > free:
         raise GuildError(
@@ -237,6 +260,30 @@ def _copy_files(staging):
     return copied
 
 
+def _copy_state_path(staging, source, name, copied):
+    entry = {"path": str(source), "copy": None, "exists": source.exists()}
+    if not entry["exists"]:
+        return entry
+    if not source.is_file() and not source.is_dir():
+        copied.skipped.append(f"not a regular file: {source}")
+        return entry
+    if migrate_files.is_secret(Path(source.name)):
+        copied.left_out.append(str(source))
+        return entry
+    migrate_files.copy_tree(source, staging / name, migrate_files.is_secret, copied)
+    return {**entry, "copy": name}
+
+
+def _copy_state(staging, sources, copied):
+    return {
+        project: [
+            _copy_state_path(staging, source, f"{_STATE_FOLDER}/{project}/{number}/{source.name}", copied)
+            for number, source in enumerate(found, start=1)
+        ]
+        for project, found in sources.items()
+    }
+
+
 def _solo_rows(ctx, projects):
     projects_by_name = {project["name"]: project for project in projects}
     live = session_info.live_session_ids(ctx.sessions_dir)
@@ -253,13 +300,15 @@ def _solo_rows(ctx, projects):
     ]
 
 
-def _project_entries(projects, bundles):
+def _project_entries(projects, bundles, state_copies):
     located = {bundle["path"]: bundle["bundle"] for bundle in bundles}
     return [
         {
             "name": project["name"],
             "repos": project["github"]["repos"],
             "lifecycle": project.get("lifecycle", {}),
+            "health_jobs": project.get("health_jobs", []),
+            "state_paths": state_copies[project["name"]],
             "clones": [
                 {"repo": clone["repo"], "path": clone["path"], "bundle": located.get(clone["path"])}
                 for clone in localbase.locate_clones(project)
@@ -269,7 +318,7 @@ def _project_entries(projects, bundles):
     ]
 
 
-def _warnings(staging, projects, bundles, players, copied, live):
+def _warnings(staging, projects, bundles, state_copies, players, copied, live):
     warnings = []
     if staging.stat().st_mode & 0o077:
         warnings.append("this drive does not keep private permissions: anyone who reads it reads the package")
@@ -286,6 +335,12 @@ def _warnings(staging, projects, bundles, players, copied, live):
         warnings.extend(bundle["warnings"])
     warnings.extend(f"not copied, {skipped}" for skipped in copied.skipped)
     warnings.extend(
+        f"state path of {project} does not exist: {entry['path']}"
+        for project, entries in state_copies.items()
+        for entry in entries
+        if not entry["exists"]
+    )
+    warnings.extend(
         f"solo player {player['job']} on {player['repo']} is not paused: stop it before using the new computer"
         for player in players
         if not player["paused"]
@@ -294,10 +349,11 @@ def _warnings(staging, projects, bundles, players, copied, live):
     return warnings
 
 
-def _write_package(ctx, staging, projects, clones, live):
+def _write_package(ctx, staging, projects, clones, sources, live):
     bundles = _pack_all(staging, clones)
     database = _read_database(ctx, staging, clones)
     copied = _copy_files(staging)
+    state_copies = _copy_state(staging, sources, copied)
     players = _solo_rows(ctx, projects)
     state = {
         "format": migrate_state.FORMAT,
@@ -305,12 +361,12 @@ def _write_package(ctx, staging, projects, clones, live):
         "origin": ctx.origin,
         "home": str(Path.home()),
         "complete": all(bundle["error"] is None for bundle in bundles),
-        "projects": _project_entries(projects, bundles),
+        "projects": _project_entries(projects, bundles, state_copies),
         "bundles": bundles,
         "solo_players": players,
         "live_sessions": live,
         "files_left_out": copied.left_out,
-        "warnings": _warnings(staging, projects, bundles, players, copied, live),
+        "warnings": _warnings(staging, projects, bundles, state_copies, players, copied, live),
         **database,
     }
     (staging / _STATE_NAME).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")

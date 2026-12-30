@@ -28,6 +28,10 @@ def is_secret(relative):
 
 
 def copy_tree(source, target, leave_out, copied):
+    if source.is_file():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _copy_file(source, target)
+        return
     target.mkdir(parents=True, exist_ok=True)
     if source.is_dir():
         _copy_entries(source, target, Path(), leave_out, copied)

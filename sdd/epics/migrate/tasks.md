@@ -36,3 +36,16 @@ updated: 2026-12-30
 - [x] Credentials and symbolic link targets stay out; possible secrets are reported by file and line.
 - [x] A clone that cannot be packed gives an incomplete package and exit 1.
 
+## T03 — Move the state projects keep outside guild
+
+**Depends on:** T02
+**Status:** [x] done
+
+**What:** the project config key `state_paths` names the files and folders where a project's tools keep state; export copies them into the package and `check-move.sh` compares them with it.
+
+**Acceptance:**
+- [x] `state_paths` accepts unique absolute or `~/` paths and refuses globs, `/` and the home folder.
+- [x] Each path is copied under `project-state/`, credentials left out and reported, links inside not followed, included in the secret scan and the sums.
+- [x] A missing path is a warning; one overlapping the guild data or config folders or the destination stops the export.
+- [x] The report lists the paths, and asks about state outside guild when a project with jobs or commands names none.
+- [x] `check-move.sh` blocks when a configured path is not in the package or differs from it.

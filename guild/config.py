@@ -70,6 +70,29 @@ def _validate_migration_paths_config(data):
         raise GuildError("project config 'migration_paths' must be a list of strings", 1)
 
 
+def _validate_state_path(value):
+    label = "project config 'state_paths' entry '{}'".format(value)
+    if not value.startswith(("/", "~/")):
+        raise GuildError("{} must be an absolute path or start with '~/'".format(label), 1)
+    if any(mark in value for mark in "*?[\x00"):
+        raise GuildError("{} must be a plain path: globs and NUL bytes are not allowed".format(label), 1)
+    expanded = Path(os.path.normpath(os.path.expanduser(value)))
+    if expanded == expanded.parent or expanded == Path.home():
+        raise GuildError("{} must not be '/' or the home folder".format(label), 1)
+
+
+def _validate_state_paths_config(data):
+    state_paths = data.get("state_paths")
+    if state_paths is None:
+        return
+    if not isinstance(state_paths, list) or not all(isinstance(item, str) and item for item in state_paths):
+        raise GuildError("project config 'state_paths' must be a list of non-empty strings", 1)
+    for value in state_paths:
+        _validate_state_path(value)
+    if len({os.path.normpath(os.path.expanduser(value)) for value in state_paths}) != len(state_paths):
+        raise GuildError("project config 'state_paths' entries must be unique", 1)
+
+
 def _validate_fast_forward_base_config(data):
     fast_forward_base = data.get("fast_forward_base")
     if fast_forward_base is None:
@@ -364,6 +387,7 @@ def validate_project_config(data):
         _validate_notify_config(notify_config)
     _validate_shared_areas_config(data)
     _validate_migration_paths_config(data)
+    _validate_state_paths_config(data)
     _validate_fast_forward_base_config(data)
     _validate_allow_ready_on_red_main_config(data)
     _validate_lifecycle_config(data)
