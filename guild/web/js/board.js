@@ -16,6 +16,7 @@ import { renderActivityChart, renderDailyTasks, renderGuildTasks, renderProgress
 import { renderParties, renderReviveStarred, renderStoppedSessions } from "./parties.js";
 import { applyPartyFilter, applyRaidFilter, rememberFocus, restoreFocus } from "./filters.js";
 import { renderRealm } from "./realm.js";
+import { renderMove } from "./move.js";
 import { renderProjects } from "./projects.js";
 import { applyView, currentView, partyViewQueues } from "./views.js";
 import { renderSidebar, sidebarModel } from "./sidebar.js";
@@ -144,6 +145,7 @@ function render(data, onlyIfChanged) {
   );
   renderSection("parties", [filtered.parties], renderParties, onlyIfChanged);
   renderSection("realm", [data.realm], renderRealm, onlyIfChanged);
+  renderSection("move", [data.migration || { export: null, import: null }], renderMove, onlyIfChanged);
   restoreFocus();
 }
 

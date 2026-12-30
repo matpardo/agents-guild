@@ -106,6 +106,7 @@ _PANE_IDS = {
     "realm",
     "guild-tasks",
     "activity-chart",
+    "move",
 }
 
 

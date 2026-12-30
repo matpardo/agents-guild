@@ -12,12 +12,13 @@ var VIEW_SECTIONS = {
   officer: ["officer"],
   triage: ["triage"],
   dungeons: ["dungeons"],
+  move: ["move"],
   overview: ["notices", "raids", "drift", "projects", "realm"],
 };
 var ALL_SECTION_IDS = [
   "revive-starred", "stopped-sessions", "done-adventurers", "asks", "ready-for-you", "ready-for-review", "answered-asks", "notices", "ideas", "adventurers", "health-jobs", "solo-players",
   "memory", "raids", "drift", "projects", "quest-board", "officer", "triage", "dungeons", "merge-queues", "progress", "daily-tasks", "parties", "realm",
-  "guild-tasks", "activity-chart",
+  "guild-tasks", "activity-chart", "move",
 ];
 var PR_FILTER_VIEWS = ["party", "raid", "adventurers", "quests"];
 var DEFAULT_VIEW = { kind: "today", name: "", hash: "today" };

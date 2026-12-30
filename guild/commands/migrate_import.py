@@ -165,6 +165,15 @@ def _write_memory(ctx, state, planned):
 
 
 def run(ctx, folder, dry_run, rename_values, confirm):
+    with migrate_common.exclusive(ctx):
+        return _run(ctx, folder, dry_run, rename_values, confirm)
+
+
+def dry_run_text(ctx, folder, rename_values):
+    return _run(ctx, folder, True, rename_values, None)[0]
+
+
+def _run(ctx, folder, dry_run, rename_values, confirm):
     if not dry_run:
         _require_human(ctx, confirm)
     renames = migrate_identity.parse_renames(rename_values)

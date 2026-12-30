@@ -46,6 +46,7 @@ class BoardLayoutTests(unittest.TestCase):
                 "drift",
                 "projects",
                 "realm",
+                "move",
             ],
         )
 

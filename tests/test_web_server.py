@@ -203,6 +203,7 @@ class BoardEndpointTests(WebServerTestCase):
             set(payload),
             {
                 "generated_at",
+                "migration",
                 "asks",
                 "notices",
                 "ideas",

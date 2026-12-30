@@ -2,7 +2,7 @@
 epic: migrate
 type: tasks
 title: Move the work of one computer to another
-status: active
+status: done
 updated: 2026-12-30
 ---
 
@@ -90,3 +90,18 @@ updated: 2026-12-30
 - [x] A run killed before the database was loaded can be repeated.
 - [x] The live database file is not replaced, and a connection opened before sees the restored data.
 - [x] An existing config is kept and listed; a second run writes nothing.
+
+## T06 — Move from the web board
+
+**Depends on:** T05
+**Status:** [x] done
+
+**What:** the web board `move` view runs export, the import preview and the import through the same commands as the CLI, and the moving guide is rewritten around the two commands.
+
+**Acceptance:**
+- [x] Two parties, their memories and an open quest move into a guild in use through the web, and `guild revive --list` shows both ready and none running.
+- [x] A full restore through the web shows the parties without restarting the server.
+- [x] An export runs outside the request: the board keeps serving, the running state survives a reload, and a second export or import is refused, from the web and the CLI.
+- [x] Apply exists only for the previewed folder and renames, needs the typed word, and writes nothing when the plan changed since the preview.
+- [x] Missing or wrong token, host, origin or content type, a relative folder and bad field types are refused; errors show no traceback.
+- [x] Text from a package is shown as text.
