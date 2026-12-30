@@ -1,3 +1,5 @@
+import sys
+
 from guild import statusline_state
 from guild.commands import cli_common
 
@@ -77,6 +79,27 @@ def _handle_migrate_export(ctx, args):
     return exit_code
 
 
+def _at_terminal():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def _ask_import(plan_text):
+    cli_common.print_text(plan_text)
+    try:
+        return input("type import to apply: ")
+    except (EOFError, KeyboardInterrupt):
+        return ""
+
+
+def _handle_migrate_import(ctx, args):
+    from guild.commands import migrate_import as migrate_import_commands
+
+    confirm = _ask_import if _at_terminal() else None
+    text, exit_code = migrate_import_commands.run(ctx, args.folder, args.dry_run, args.rename, confirm)
+    cli_common.print_text(text)
+    return exit_code
+
+
 def _handle_web(ctx, args):
     from guild.commands import web as web_commands
 
@@ -148,6 +171,17 @@ def add_migrate_parser(subparsers):
     export.add_argument("folder", help="folder of the package; only an earlier package is replaced")
     export.add_argument("--allow-live", action="store_true", help="export while other sessions are live")
     export.set_defaults(handler=_handle_migrate_export)
+    importer = actions.add_parser("import", help="rebuild the active work of a package in this guild")
+    importer.add_argument("folder", help="folder of the package")
+    importer.add_argument("--dry-run", action="store_true", help="print the plan and change nothing")
+    importer.add_argument(
+        "--rename",
+        action="append",
+        default=[],
+        metavar="[KIND:]OLD=NEW",
+        help="give a party, quest or dungeon another name; repeatable",
+    )
+    importer.set_defaults(handler=_handle_migrate_import)
 
 
 def add_web_parser(subparsers):

@@ -100,6 +100,13 @@ def pack_repo(repo, destination):
     return _Packed(destination, sorted(refs), left_out, warnings)
 
 
+def fetch_bundle(repo, bundle, namespace):
+    fsck = ["-c", "transfer.fsckObjects=true", "-c", "fetch.fsckObjects=true"]
+    fetch = ["fetch", "--quiet", "--no-tags", "--no-prune", "--no-write-fetch-head", "--no-auto-gc"]
+    args = [*fsck, *fetch, "--no-recurse-submodules", str(bundle), f"refs/*:{namespace}/*"]
+    _git(repo, args, {}, None)
+
+
 def _run(directory, args, extra_environment, stdin):
     environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     environment.update(_ENVIRONMENT)

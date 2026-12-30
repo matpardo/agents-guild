@@ -100,6 +100,22 @@ def changed_since_sums(package):
     ]
 
 
+def verify_sums(package):
+    for path in package.rglob("*"):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise GuildError(f"cannot import: {path} is a symbolic link or not a regular file", 1)
+    sums = package / SUMS_NAME
+    if not sums.is_file():
+        raise GuildError(f"cannot import: {package} has no {SUMS_NAME}", 1)
+    listed = sorted(sums.read_bytes().splitlines(keepends=True))
+    found = sorted(_sum_line(package, path) for path in files_in(package) if path != sums)
+    if listed == found:
+        return
+    changed = changed_since_sums(package)
+    detail = ", ".join(changed[:3]) if changed else "a listed file is missing"
+    raise GuildError(f"cannot import: the files of {package} do not match {SUMS_NAME}: {detail}", 1)
+
+
 def write_sums(package):
     sums = package / SUMS_NAME
     if sums.exists():

@@ -13,7 +13,7 @@ Move the work of one computer to another and know when the old one can be wiped.
 
 | New computer | Do |
 |---|---|
-| Guild already in use there | Rebuild active parties with `guild seed` and work with no party as open quests. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
+| Guild already in use there | Run `guild migrate import`. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
 | No guild data | Restore `guild.db`, the `handoffs` and `memory` directories and `~/.config/guild`. This way has not been rehearsed: try it before you wipe anything |
 
 ## On the old computer
@@ -34,17 +34,21 @@ Without the command, a package made by hand holds the same names: `bundles/<repo
 ## On the new computer
 
 1. Check the sums and copy the folder to disk.
-2. Import the branches outside `refs/heads`, so they do not clutter `git branch` and git never collects them:
+2. Install guild, clone the repositories and register each project: `config/projects/<name>.json` of the package is the old config; fix its paths.
+3. Read the plan, then apply it from your own terminal ([`guild migrate`](commands.md#guild-migrate)):
 
    ```
-   git fetch <folder>/bundles/<repo>.bundle 'refs/heads/*:refs/migration/<date>/*'
+   guild migrate import <folder> --dry-run
+   guild migrate import <folder>
    ```
 
-   `git bundle list-heads` also shows commits of worktrees without a branch, as `worktrees/<name>/HEAD`. Fetch each one by that name into `refs/migration/`.
-3. Run `guild sync --source sdd`, then compare every item with GitHub and the tracker: the package is already old.
-4. Rebuild each active party with `guild seed <file.json>`: goal, folder, memory, next step and open quests ([Seed schema](data.md#seed-schema)). Then start them with `guild revive`. Create work with no party with `guild quest add --open`: any party takes it later.
-5. Add memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine, replaced rules and old permissions, such as a leave to merge.
-6. Recreate credentials, timers and solo players. A job meant for one computer must be off on the old one first.
+   The second command shows the plan again and applies it only when you type `import`. Read the folder, permission mode and next step of each party first. On a name clash, add `--rename old=new`. The bundles are fetched into `refs/migration/<time>/`, so they do not clutter `git branch`. Never merge or replace a `guild.db` that is in use.
+4. Run `guild sync --source sdd`, then compare every item with GitHub and the tracker: the package is already old.
+5. Start the parties with `guild revive`.
+6. Add Claude memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine, replaced rules and old permissions, such as a leave to merge.
+7. Copy the project state back and recreate credentials, timers and solo players. A job meant for one computer must be off on the old one first.
+
+Without the command, fetch each bundle with `git fetch <folder>/bundles/<repo>.bundle 'refs/heads/*:refs/migration/<date>/*'`, rebuild each party with `guild seed` ([Seed schema](data.md#seed-schema)) and create work with no party with `guild quest add --open`.
 
 ## Before wiping
 

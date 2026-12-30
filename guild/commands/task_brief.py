@@ -1,10 +1,9 @@
 import json
 import textwrap
 
-from guild import names, notices, pii, raid_members, render, sanitize, task_context, work_queue
+from guild import handoff_sections, names, notices, pii, raid_members, render, sanitize, task_context, work_queue
 from guild.commands import brief as brief_commands
 from guild.commands import claim as claim_commands
-from guild.commands import handoff as handoff_commands
 from guild.commands import party as party_commands
 from guild.errors import GuildError
 
@@ -134,20 +133,6 @@ def _claim_lines(ctx, party):
     return ["claim: {} until {}".format(_single(row["area"]), _single(row["expires_at"])) for row in rows[:_MAX_CLAIMS]]
 
 
-def _section_body(lines, header):
-    marker = "## {}".format(header)
-    if marker not in lines:
-        return []
-    start = lines.index(marker) + 1
-    end = start
-    while end < len(lines) and not lines[end].startswith("## "):
-        end += 1
-    body = lines[start:end]
-    while body and not body[-1].strip():
-        body.pop()
-    return body
-
-
 def _wrapped_section(title, body_lines):
     text = " ".join(body_lines)
     wrapped = textwrap.wrap(text, _LINE_MAX) or [""]
@@ -162,14 +147,18 @@ def _handoff_lines(ctx, party, generation):
         return ["handoff: none recorded"]
     raw_lines = sanitize.strip_control_sequences(content).splitlines()
     lines = ["handoff (generation {}):".format(generation - 1)]
-    next_body = _section_body(raw_lines, handoff_commands.NEXT_STEP_TITLE)
+    next_body = handoff_sections.section_body(raw_lines, handoff_sections.NEXT_STEP_TITLE)
     if next_body:
-        lines.extend(_wrapped_section(handoff_commands.NEXT_STEP_TITLE, next_body))
+        lines.extend(_wrapped_section(handoff_sections.NEXT_STEP_TITLE, next_body))
     lines.extend(
-        _wrapped_section(handoff_commands.IN_FLIGHT_TITLE, _section_body(raw_lines, handoff_commands.IN_FLIGHT_TITLE))
+        _wrapped_section(
+            handoff_sections.IN_FLIGHT_TITLE, handoff_sections.section_body(raw_lines, handoff_sections.IN_FLIGHT_TITLE)
+        )
     )
     lines.extend(
-        _wrapped_section(handoff_commands.LEARNED_TITLE, _section_body(raw_lines, handoff_commands.LEARNED_TITLE))
+        _wrapped_section(
+            handoff_sections.LEARNED_TITLE, handoff_sections.section_body(raw_lines, handoff_sections.LEARNED_TITLE)
+        )
     )
     return lines
 

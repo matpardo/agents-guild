@@ -78,7 +78,7 @@ def cd_destination(tokens, cwd):
 _SEGMENT_BREAKS = frozenset(("&&", "||", ";", ";;", "|", "|&", "&", "(", ")", "{", "}", "!", "$("))
 
 
-_REALM_WRAPPERS = ("nohup", "time", "exec", "xargs", "env", "command", "sudo", "timeout", "nice", "stdbuf")
+COMMAND_WRAPPERS = ("nohup", "time", "exec", "xargs", "env", "command", "sudo", "timeout", "nice", "stdbuf")
 
 
 _WRAPPER_VALUE_FLAGS = ("-s", "-k", "--signal", "--kill-after")
@@ -87,7 +87,7 @@ _WRAPPER_VALUE_FLAGS = ("-s", "-k", "--signal", "--kill-after")
 _WRAPPER_NUMBER_RE = re.compile(r"\d+(\.\d+)?[smhd]?")
 
 
-_REALM_SHELLS = ("bash", "sh", "zsh", "dash")
+SHELLS = ("bash", "sh", "zsh", "dash")
 
 
 def _skip_wrappers(tokens):
@@ -95,7 +95,7 @@ def _skip_wrappers(tokens):
         if ASSIGNMENT_TOKEN_RE.match(tokens[0]):
             tokens = tokens[1:]
             continue
-        if Path(tokens[0]).name not in _REALM_WRAPPERS:
+        if Path(tokens[0]).name not in COMMAND_WRAPPERS:
             return tokens
         tokens = tokens[1:]
         while tokens and (tokens[0].startswith("-") or _WRAPPER_NUMBER_RE.fullmatch(tokens[0])):
@@ -107,7 +107,7 @@ def _is_shell_c_cluster(token):
     return token.startswith("-") and not token.startswith("--") and "c" in token[1:]
 
 
-def hook_segments(command):
+def command_segments(command):
     segments = []
     current = []
     for token in tokenize_command(command) + [";"]:
@@ -116,14 +116,26 @@ def hook_segments(command):
             current = []
             continue
         current.append(token.lstrip("`"))
+    return segments
+
+
+def shell_script(tokens):
+    if len(tokens) < 3 or Path(tokens[0]).name not in SHELLS:
+        return None
+    cluster = next((index for index, token in enumerate(tokens[1:], 1) if _is_shell_c_cluster(token)), None)
+    if cluster is None or cluster + 1 >= len(tokens):
+        return None
+    return tokens[cluster + 1]
+
+
+def hook_segments(command):
     expanded = []
-    for raw in segments:
+    for raw in command_segments(command):
         tokens = _skip_wrappers(raw)
-        if len(tokens) >= 3 and Path(tokens[0]).name in _REALM_SHELLS:
-            cluster = next((index for index, token in enumerate(tokens[1:], 1) if _is_shell_c_cluster(token)), None)
-            if cluster is not None and cluster + 1 < len(tokens):
-                expanded.extend(hook_segments(tokens[cluster + 1]))
-                continue
+        script = shell_script(tokens)
+        if script is not None:
+            expanded.extend(hook_segments(script))
+            continue
         expanded.append(tokens)
     return expanded
 

@@ -1344,6 +1344,7 @@ guild export --visibility guild
 
 ```
 guild migrate export <folder> [--allow-live]
+guild migrate import <folder> [--dry-run] [--rename [KIND:]OLD=NEW ...]
 ```
 
 Writes the work of this computer into a package folder ([format](data.md#migration-package), [procedure](moving.md)). It records no event and writes nothing in the guild data, config or Claude folders. A session may run it.
@@ -1354,3 +1355,16 @@ Writes the work of this computer into a package folder ([format](data.md#migrati
 - It copies each project's [`state_paths`](configuration.md#state_paths). One that does not exist is only a warning; one that overlaps the guild data or config folders or the destination stops the export before anything is written.
 - A clone that cannot be packed (shallow, partial, unreadable file) does not stop the rest: the package is kept, marked incomplete, and the command exits 1.
 - It prints counts, warnings, possible secrets and the next step, `check-move.sh`. Read `REPORT.md` in the package. Keep the package on an encrypted drive.
+
+`import` rebuilds the active work of a package in this guild ([procedure](moving.md#on-the-new-computer)). Nothing that is here is replaced, removed or renumbered. Inside a session only `--dry-run` runs. Applying needs a terminal on both input and output: it prints the plan and the counts and writes nothing unless you type `import`. It also stops if the plan changes while you read it. It starts no session and runs nothing from the package.
+
+- It first checks the package against `SHA256SUMS` (a changed, missing, extra or linked file is refused), that every bundle is a git bundle, and validates `state.json`: control or invisible characters in names, refs and ids, a `state.json` over 64 MB, a text or handoff over 1 MB, data nested too deep and a date outside 2000-2100 are refused.
+- Text that is one line by nature (goal, titles, next step and the like) is flattened to one line. Any text over its limit is cut and listed under `review`; the full text stays in the package.
+- For each party it creates, the plan shows the folder, permission mode and next step. Only the modes `default`, `acceptEdits` and `plan` are carried; choose any other when you start the party. A party whose folder is not here, or is outside every registered clone, starts in a clone of its project, and a warning says so. With no clone at all the import stops and names the repository to clone.
+- An item counts as already here only when its id belongs to the event that created that same item, or to the record of its earlier import. Any other match stops the import.
+- `--dry-run` prints the plan and changes nothing. A real run prints the same plan.
+- Nothing is written while there is a problem, and they are listed together: a party, quest or dungeon name already in use (`--rename old=new`, repeatable, with `party:`, `quest:` or `dungeon:` when the name is shared), a project that is not registered or lacks a repo, or memory or handoff files left over for a new party's name.
+- Order after you confirm: a copy of the database (`guild.db.pre-import-<time>` in the data folder), a `git fetch` of each bundle into `refs/migration/<time>/` of the local clone (local branches, tags, index and files are not touched), one database transaction, then the memory files. A failed fetch stops before the database is written.
+- Parties arrive handed off, ready for `guild revive`. Asks, ideas and loot get new numbers. An adventurer becomes an idea. PRs of adventurers are listed, not tracked. A memory that reads like a permission is marked as old.
+- Running it again writes nothing new; a newer package adds only the new items and lists the changed ones, which are not updated. A party's memory is written once: an item you removed does not come back and memory added later is only reported as a change. If memory files failed, running it again completes them.
+- Config, Claude memory and project state are not applied: the plan says where they are in the package.

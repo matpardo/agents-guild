@@ -22,6 +22,7 @@ from guild.commands import claim as claim_commands
 from guild.commands import memory as memory_commands
 from guild.commands import next as next_commands
 from guild.errors import GuildError
+from guild.handoff_sections import IN_FLIGHT_TITLE, LEARNED_TITLE, NEXT_STEP_TITLE
 
 _AUTO_LEARNED = "none (automatic handoff)"
 
@@ -31,10 +32,6 @@ _BOUND = "bound"
 _PARTY_GONE = "party-gone"
 _WINDOW_GONE = "window-gone"
 _TIMED_OUT = "timed-out"
-
-NEXT_STEP_TITLE = "Next step"
-IN_FLIGHT_TITLE = "In flight"
-LEARNED_TITLE = "Learned"
 
 
 def _section(title, lines):

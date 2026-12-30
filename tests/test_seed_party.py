@@ -51,6 +51,18 @@ class SeedPartyTests(GuildTestCase):
         finally:
             conn.close()
 
+    def test_no_sdd_task_without_title_and_blocked_pr_without_lifecycle(self):
+        quest = {"slug": "house", "project": "acme", "party": "alpha", "title": "H"}
+        pr = {"repo": "acme/app", "number": 1, "party": "alpha", "what": "w", "blocked_external": "legal"}
+
+        code, _, err = self._seed({"quests": [{**quest, "tasks": [{"tid": "T01", "no_sdd": True}]}], "prs": [pr]})
+
+        self.assertEqual(code, 0, err)
+        self.assertEqual(
+            self._query("SELECT title, no_sdd FROM quest_tasks WHERE quest = 'house'"), [{"title": "T01", "no_sdd": 1}]
+        )
+        self.assertEqual(self._query("SELECT blocked_external FROM prs"), [{"blocked_external": "legal"}])
+
     def test_full_party_is_ready_to_revive(self):
         code, _, err = self._seed({"parties": [self._full_party()]})
         self.assertEqual(code, 0, err)

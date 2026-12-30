@@ -49,3 +49,24 @@ updated: 2026-12-30
 - [x] A missing path is a warning; one overlapping the guild data or config folders or the destination stops the export.
 - [x] The report lists the paths, and asks about state outside guild when a project with jobs or commands names none.
 - [x] `check-move.sh` blocks when a configured path is not in the package or differs from it.
+
+## T04 — Import a package into a guild in use
+
+**Depends on:** T03
+**Status:** [x] done
+
+**What:** `guild migrate import <folder> [--dry-run] [--rename old=new]` rebuilds the active work of a package without replacing or renumbering anything that is there.
+
+**Acceptance:**
+- [x] Two parties, their memory and an open quest arrive; `guild revive --list` shows both ready and none running.
+- [x] A changed, extra, linked or malformed package is refused; every problem is listed at once and nothing is written.
+- [x] `--dry-run` changes nothing; inside a session only `--dry-run` runs.
+- [x] A second run writes nothing, a newer package adds only what is new, and an interrupted memory copy completes.
+- [x] Branches arrive under `refs/migration/`; local branches, index and files stay as they were.
+- [x] Applying needs a terminal and a typed confirmation, and stops if the plan changed; wrapped and redirected forms are denied to a session.
+- [x] Imported single-line text is one line and within its limit; cuts are listed.
+- [x] Only `default`, `acceptEdits` and `plan` are carried, no folder outside a registered clone is used, and both are shown per party.
+- [x] Every party of a registered project gets a folder to start in, or the import stops and names what to clone.
+- [x] Memory with personal data or secret patterns is listed for review without its value.
+- [x] An id that matches a different local item stops the import, and no reference lands on a local quest that was not imported.
+- [x] A party's memory is written once.

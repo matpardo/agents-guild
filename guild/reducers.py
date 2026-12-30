@@ -1244,6 +1244,14 @@ def _retired(conn, event):
     return None
 
 
+def _migration_imported(conn, event):
+    payload = event["payload"]
+    return (payload["uid"], payload["kind"], payload["old"], payload["new"], payload["digest"], payload["source"])
+
+
+_REDUCERS["migration.imported"] = _migration_imported
+
+
 _REDUCERS.update(
     {
         "officer.kept": _officer_kept,
@@ -1394,6 +1402,8 @@ _REQUIRED_KEYS = {
     "resources.sampled": ("items", "machine"),
     "db.compacted": (),
 }
+
+_REQUIRED_KEYS["migration.imported"] = ("uid", "kind", "old", "new", "digest", "source")
 
 _REQUIRED_KEYS.update(
     {

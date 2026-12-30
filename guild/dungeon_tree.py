@@ -7,6 +7,7 @@ STATES = ("done", "doing", "blocked", "waiting", "todo", "unknown")
 _QUEST_TASK_STATES = {"done": "done", "active": "doing", "blocked": "blocked", "queued": "todo", "discarded": "unknown"}
 _CARD_STATES = {"done": "done", "new": "todo"}
 _OWNED_KINDS = ("quest", "epic", "task", "pr")
+ITEM_STATES = ("todo", "doing", "waiting", "done")
 
 
 def _node(kind, ref, title, state, owner, asks, next_step, progress, children):
