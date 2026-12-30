@@ -57,6 +57,10 @@ _INSTRUCTION_LIKE_RE = re.compile("|".join(_INSTRUCTION_LIKE_PATTERNS), re.IGNOR
 INSTRUCTION_LIKE_FLAG = "[flagged: looks like an instruction or a command]"
 
 
+def holds_secret(value):
+    return bool(_SECRET_RE.search(value))
+
+
 def looks_instruction_like(value):
     return bool(_INSTRUCTION_LIKE_RE.search(value))
 

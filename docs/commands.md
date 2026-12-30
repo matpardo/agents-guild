@@ -14,7 +14,7 @@ Every guild command, grouped by what you want to do. `guild --help` lists every 
 - [Ideas](#ideas): `idea`, `ideas`
 - [Background jobs](#background-jobs): health jobs, solo players, the job table
 - [Web board](#web-board): `guild web`
-- [History and maintenance](#history-and-maintenance): `history`, `cost`, `compact`, `resources`, hooks, data commands
+- [History and maintenance](#history-and-maintenance): `history`, `cost`, `compact`, `resources`, hooks, data commands, `migrate`
 
 ## Conventions
 
@@ -1339,3 +1339,17 @@ guild export --visibility guild
 ```
 
 - `seed` writes events from a JSON file, and can create a party that is ready for `guild revive` (goal, folder, memory, next step, open quests). `rebuild` drops the projections and replays the events. `export --visibility guild` exports the guild-visible events. See [Data](data.md).
+
+### `guild migrate`
+
+```
+guild migrate export <folder> [--allow-live]
+```
+
+Writes the work of this computer into a package folder ([format](data.md#migration-package), [procedure](moving.md)). It records no event and writes nothing in the guild data, config or Claude folders. A session may run it.
+
+- It refuses while other sessions are live and names them: run `guild handoff` there first. `--allow-live` skips this and the report lists them. A solo player that is not paused is only a warning.
+- It packs every clone of every registered project, up to 4 at a time, and can take several minutes. It first checks that the drive has room for the git object folders.
+- The package is built next to the destination and swapped in when complete, so a failure leaves an earlier package as it was. Only an earlier package or an empty folder is replaced. A package with files added or edited by hand is refused, so nothing of yours is deleted. The folder cannot be one inside a registered clone or the guild or Claude folders.
+- A clone that cannot be packed (shallow, partial, unreadable file) does not stop the rest: the package is kept, marked incomplete, and the command exits 1.
+- It prints counts, warnings, possible secrets and the next step, `check-move.sh`. Read `REPORT.md` in the package. Keep the package on an encrypted drive.

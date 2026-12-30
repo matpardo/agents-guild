@@ -137,15 +137,19 @@ def backup_path():
     return paths.data_dir() / _BACKUP_NAME
 
 
+def copy_database(conn, target):
+    destination = sqlite3.connect(str(target))
+    try:
+        conn.backup(destination)
+    finally:
+        destination.close()
+
+
 def _write_backup(conn):
     target = backup_path()
     try:
         target.unlink(missing_ok=True)
-        destination = sqlite3.connect(str(target))
-        try:
-            conn.backup(destination)
-        finally:
-            destination.close()
+        copy_database(conn, target)
         target.chmod(0o600)
         return target
     except (sqlite3.Error, OSError) as error:

@@ -69,6 +69,14 @@ def _handle_export(ctx, args):
     return 0
 
 
+def _handle_migrate_export(ctx, args):
+    from guild.commands import migrate as migrate_commands
+
+    text, exit_code = migrate_commands.export(ctx, args.folder, args.allow_live)
+    cli_common.print_text(text)
+    return exit_code
+
+
 def _handle_web(ctx, args):
     from guild.commands import web as web_commands
 
@@ -131,6 +139,15 @@ def add_export_parser(subparsers):
     export = subparsers.add_parser("export", help="export guild-visible data")
     export.add_argument("--visibility", required=True, choices=["guild"], help="visibility to export")
     export.set_defaults(handler=_handle_export)
+
+
+def add_migrate_parser(subparsers):
+    migrate = subparsers.add_parser("migrate", help="move the active work to another computer")
+    actions = migrate.add_subparsers(dest="migrate_action", required=True, metavar="<subcommand>")
+    export = actions.add_parser("export", help="write a migration package in a folder; reads guild, changes nothing")
+    export.add_argument("folder", help="folder of the package; only an earlier package is replaced")
+    export.add_argument("--allow-live", action="store_true", help="export while other sessions are live")
+    export.set_defaults(handler=_handle_migrate_export)
 
 
 def add_web_parser(subparsers):
