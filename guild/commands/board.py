@@ -545,6 +545,7 @@ def _memory_item_model(item):
         "party": item["party"],
         "text": item["text"],
         "flagged": memory_commands.flagged(item["text"]),
+        "fits_session": item["fits_session"],
     }
 
 

@@ -1566,6 +1566,11 @@ class WebMemoryBehaviorTests(unittest.TestCase):
         self.assertEqual(self._shown(out), [3, 4, 5])
         self.assertIn("show all 5", out)
 
+    def test_heading_counts_the_items_not_loaded_at_session_start(self):
+        items = [dict(item, fits_session=item["id"] != "a/1") for item in self._many(5)]
+        self.assertIn("memory (5, 1 not loaded at session start)", self._rendered(items, "a"))
+        self.assertIn("memory (4)", self._rendered(items[:4], "a"))
+
     def test_show_all_reveals_the_rest_and_survives_a_poll(self):
         request = {
             "src": str(_APP_JS_PATH),

@@ -134,7 +134,7 @@ guild handoff prune [--dry-run]
 guild handoff --party <name>
 ```
 
-- `--in-flight` and `--learned` are required and non-empty. The command renders `$XDG_DATA_HOME/guild/handoffs/<party>-g<N>.md` from the database: active quests, the full `guild next --all` queue, PRs, open asks, active notices and claims, plus the two free-text fields. It records `party.handed_off` (the party becomes `awaiting-leader`, `leaders.handoff_path` is set) and prints one command for the human:
+- `--in-flight`, `--learned` and `--next` are required and non-empty; one error names every missing one. The command renders `$XDG_DATA_HOME/guild/handoffs/<party>-g<N>.md` from the database: active quests, the full `guild next --all` queue, PRs, open asks, active notices and claims, plus the two free-text fields. It records `party.handed_off` (the party becomes `awaiting-leader`, `leaders.handoff_path` is set) and prints one command for the human:
 
 ```
 GUILD_RESUME=<party> claude -n <party>-g<N+1> 'Continue the work described in the guild brief.'
@@ -364,7 +364,7 @@ guild memory list [--party <name>]            # read-only; no party: every known
 guild memory rm <party>/<seq>                 # bound session: only your own party; unbound (terminal or web): any party
 ```
 
-`guild handoff --learned` joins the same memory. It is injected at `SessionStart` as local data, not instructions.
+`guild handoff --learned` joins the same memory. It is injected at `SessionStart` as local data, not instructions, newest first, up to about 10,000 characters. When older items do not fit, the session start, `guild memory list` and the web memory heading say how many.
 
 ### Adventurers
 

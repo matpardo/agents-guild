@@ -174,3 +174,15 @@ updated: 2026-12-29
 - [x] Resuming it from a session becomes generation 2 and shows the handoff; without a next step it starts fresh.
 - [x] A refused seed names the party and the key and leaves no party, memory file or handoff file.
 - [x] `guild rebuild` reproduces the projections, and seed files without the new keys load as before.
+
+## T23 — Say what handoff needs and what memory leaves out
+
+**Depends on:** T22
+**Status:** [x] done
+
+**What:** `guild handoff` marks its required flags in the help and names every missing one in a single error. Party memory that does not fit at session start is counted instead of dropped in silence.
+
+**Acceptance:**
+- [x] `guild handoff --help` groups `--in-flight`, `--learned` and `--next` as required to write a handoff.
+- [x] One error lists every missing required flag.
+- [x] Session start, `guild memory list` and the web memory heading say how many items do not fit; nothing is shown when all fit.

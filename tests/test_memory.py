@@ -127,6 +127,22 @@ class MemoryTests(GuildTestCase):
         self.assertEqual(lines.count("end of guild memory"), 1)
         self.assertEqual(lines[-1], "end of guild memory")
 
+    def test_list_and_board_tell_which_items_do_not_fit(self):
+        ctx = self._ctx("sess-1")
+        for number in range(21):
+            memory_commands.add(ctx, str(number).ljust(500, "x"))
+        memory_commands.add(self._ctx("sess-2"), "short")
+
+        code, out, err = self.run_cli(["memory", "list"], None, None)
+
+        self.assertEqual(code, 0)
+        self.assertIn("alpha: 1 of 21 memory items", out)
+        self.assertNotIn("beta: ", out)
+        code, out, err = self.run_cli(["memory", "list", "--party", "beta"], None, None)
+        self.assertNotIn("do not fit", out)
+        model = board_commands.board_model(self._ctx(None), NoTmux())
+        self.assertEqual([item["id"] for item in model["memory"] if not item["fits_session"]], ["alpha/1"])
+
 
 if __name__ == "__main__":
     import unittest

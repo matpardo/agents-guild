@@ -200,7 +200,13 @@ class SessionStartHookTests(GuildTestCase):
         letters = string.ascii_lowercase[:21]
         for letter in letters:
             self.run_cli(["memory", "add", letter * 500], "sess-2", repo_dir)
-        item_lines = memory_commands.framed_memory("alpha")[1:-2]
+        framed = memory_commands.framed_memory("alpha")
+        self.assertEqual(
+            framed[-1],
+            "alpha: 2 of 22 memory items, the oldest, do not fit at session start;"
+            " read them with `guild memory list --party alpha`",
+        )
+        item_lines = framed[1:-3]
         self.assertEqual(item_lines, [letter * 500 for letter in reversed(letters[1:])])
         self.assertLessEqual(sum(len(line) for line in item_lines), 10000)
         code, out, err = self.run_hook("session-start", {"session_id": "sess-2", "cwd": str(repo_dir)})
@@ -208,6 +214,7 @@ class SessionStartHookTests(GuildTestCase):
         self.assertIn(letters[-1] * 500, block)
         self.assertNotIn(letters[0] * 500, block)
         self.assertNotIn("watch ci flakes", block)
+        self.assertIn("alpha: 2 of 22 memory items", block)
 
     def test_resume_memory_flags_instruction_like_item(self):
         repo_dir = self.register_project("acme", ["acme/app"])

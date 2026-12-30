@@ -47,6 +47,13 @@ def _authorize_party(ctx, party, seq):
         )
 
 
+def _injected_text(text):
+    framed = sanitize.drop_frame_lines(text, (_MEMORY_HEADER, _MEMORY_END))
+    if flagged(framed):
+        return "{} {}".format(framed, pii.INSTRUCTION_LIKE_FLAG)
+    return framed
+
+
 def list_items(party):
     party_dir = _party_dir(party)
     if not party_dir.is_dir():
@@ -65,6 +72,10 @@ def list_items(party):
             }
         )
     items.sort(key=lambda item: item["seq"], reverse=True)
+    total = 0
+    for position, item in enumerate(items):
+        total += len(_injected_text(item["text"]))
+        item["fits_session"] = position == 0 or total <= _MEMORY_CAP
     return items
 
 
@@ -87,21 +98,25 @@ def flagged(text):
     return pii.looks_instruction_like(text)
 
 
+def overflow_lines(items):
+    lines = []
+    for party in sorted({item["party"] for item in items}):
+        fits = [item["fits_session"] for item in items if item["party"] == party]
+        if all(fits):
+            continue
+        lines.append(
+            "{0}: {1} of {2} memory items, the oldest, do not fit at session start;"
+            " read them with `guild memory list --party {0}`".format(party, fits.count(False), len(fits))
+        )
+    return lines
+
+
 def framed_memory(party):
     items = list_items(party)
     if not items:
         return []
-    kept = []
-    total = 0
-    for item in items:
-        text = sanitize.drop_frame_lines(item["text"], (_MEMORY_HEADER, _MEMORY_END))
-        if flagged(text):
-            text = "{} {}".format(text, pii.INSTRUCTION_LIKE_FLAG)
-        if kept and total + len(text) > _MEMORY_CAP:
-            break
-        kept.append(text)
-        total += len(text)
-    return [_MEMORY_HEADER] + kept + ["", _MEMORY_END]
+    kept = [_injected_text(item["text"]) for item in items if item["fits_session"]]
+    return [_MEMORY_HEADER] + kept + ["", _MEMORY_END] + overflow_lines(items)
 
 
 def write_item(party, text):
