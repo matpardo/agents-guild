@@ -70,3 +70,23 @@ updated: 2026-12-30
 - [x] Memory with personal data or secret patterns is listed for review without its value.
 - [x] An id that matches a different local item stops the import, and no reference lands on a local quest that was not imported.
 - [x] A party's memory is written once.
+
+## T05 — Restore a package into an empty guild
+
+**Depends on:** T04
+**Status:** [x] done
+
+**What:** the same `guild migrate import <folder>`, run in an empty guild, restores the database with its history, handoffs, memory and config; in a guild in use it behaves as in T04.
+
+**Acceptance:**
+- [x] The plan says which way was chosen; housekeeping events only still count as empty, and one party, idea, memory or handoff file makes the guild in use.
+- [x] Every table keeps its history except the listed fixes for this computer, and `guild rebuild` gives the same projections.
+- [x] `guild revive --list` shows valid commands with folders that exist here, and the handoff is injected on resume.
+- [x] A missing clone, a corrupt database, a trigger or view, a wrong last event and a newer schema or event are refused with nothing written.
+- [x] A failure before the commit leaves the database as it was and removes the created files that did not change; after the commit nothing is overwritten or removed; work recorded meanwhile is never overwritten; a database locked for 30 seconds stops the restore.
+- [x] The package's schema is never adopted: rows are copied into a new database, unknown columns and tables with data are refused, and an older schema restores.
+- [x] Only `guild.json` without `outputs_dir` and `projects/<name>.json` are restored, and every restored project config is validated and its commands and paths are listed.
+- [x] Control characters are removed from every text and event, and `guild rebuild` still gives the same projections.
+- [x] A run killed before the database was loaded can be repeated.
+- [x] The live database file is not replaced, and a connection opened before sees the restored data.
+- [x] An existing config is kept and listed; a second run writes nothing.

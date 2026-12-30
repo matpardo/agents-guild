@@ -11,10 +11,14 @@ Move the work of one computer to another and know when the old one can be wiped.
 
 ## Choose the way
 
-| New computer | Do |
+One command, `guild migrate import`, looks at the guild of the new computer and chooses:
+
+| New computer | What it does |
 |---|---|
-| Guild already in use there | Run `guild migrate import`. Never merge or replace `guild.db`: both databases number asks, ideas and adventurers from 1 |
-| No guild data | Restore `guild.db`, the `handoffs` and `memory` directories and `~/.config/guild`. This way has not been rehearsed: try it before you wipe anything |
+| Empty guild | [Full restore](commands.md#full-restore-in-an-empty-guild): the database with its history, handoffs, memory and config |
+| Guild already in use | Adds only the active work. Never merge or replace `guild.db` by hand: both databases number asks, ideas and adventurers from 1 |
+
+A full restore trusts the package: its project configs hold commands and prompts. Restore only a package you made yourself, and read the commands the plan lists.
 
 ## On the old computer
 
@@ -34,7 +38,7 @@ Without the command, a package made by hand holds the same names: `bundles/<repo
 ## On the new computer
 
 1. Check the sums and copy the folder to disk.
-2. Install guild, clone the repositories and register each project: `config/projects/<name>.json` of the package is the old config; fix its paths.
+2. Install guild and clone the repositories. In a guild in use, register each project: `config/projects/<name>.json` of the package is the old config; fix its paths. An empty guild takes the config from the package: register a project yourself only when its `paths` do not find the clones here.
 3. Read the plan, then apply it from your own terminal ([`guild migrate`](commands.md#guild-migrate)):
 
    ```
@@ -42,11 +46,11 @@ Without the command, a package made by hand holds the same names: `bundles/<repo
    guild migrate import <folder>
    ```
 
-   The second command shows the plan again and applies it only when you type `import`. Read the folder, permission mode and next step of each party first. On a name clash, add `--rename old=new`. The bundles are fetched into `refs/migration/<time>/`, so they do not clutter `git branch`. Never merge or replace a `guild.db` that is in use.
+   The second command shows the plan again and applies it only when you type `import`. Read which way was chosen, at the top, and the folder, permission mode and next step of each party. In a guild in use, on a name clash add `--rename old=new`. The bundles are fetched into `refs/migration/<time>/`, so they do not clutter `git branch`. Never merge or replace a `guild.db` by hand.
 4. Run `guild sync --source sdd`, then compare every item with GitHub and the tracker: the package is already old.
 5. Start the parties with `guild revive`.
 6. Add Claude memory files and index lines; never replace `MEMORY.md`. Leave out facts about the old machine, replaced rules and old permissions, such as a leave to merge.
-7. Copy the project state back and recreate credentials, timers and solo players. A job meant for one computer must be off on the old one first.
+7. Copy the project state back and recreate credentials, the realm files, timers and solo players (after a full restore they are paused: `guild solo resume`). A job meant for one computer must be off on the old one first.
 
 Without the command, fetch each bundle with `git fetch <folder>/bundles/<repo>.bundle 'refs/heads/*:refs/migration/<date>/*'`, rebuild each party with `guild seed` ([Seed schema](data.md#seed-schema)) and create work with no party with `guild quest add --open`.
 

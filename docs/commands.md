@@ -1356,10 +1356,13 @@ Writes the work of this computer into a package folder ([format](data.md#migrati
 - A clone that cannot be packed (shallow, partial, unreadable file) does not stop the rest: the package is kept, marked incomplete, and the command exits 1.
 - It prints counts, warnings, possible secrets and the next step, `check-move.sh`. Read `REPORT.md` in the package. Keep the package on an encrypted drive.
 
-`import` rebuilds the active work of a package in this guild ([procedure](moving.md#on-the-new-computer)). Nothing that is here is replaced, removed or renumbered. Inside a session only `--dry-run` runs. Applying needs a terminal on both input and output: it prints the plan and the counts and writes nothing unless you type `import`. It also stops if the plan changes while you read it. It starts no session and runs nothing from the package.
+`import` brings a package into this guild ([procedure](moving.md#on-the-new-computer)). It chooses the way by itself and says which and why at the top of the plan. An empty guild (no events other than `session.*`, `*.synced`, `main.status_synced`, `dependabot.announced`, `cost.sampled`, `resources.sampled` and `db.compacted`, and no handoff or memory file other than one identical to the package's at the same path) gets a [full restore](#full-restore-in-an-empty-guild). A guild in use gets only the active work, and nothing that is there is replaced, removed or renumbered. Inside a session only `--dry-run` runs. Applying needs a terminal on both input and output: it prints the plan and the counts and writes nothing unless you type `import`. It also stops if the plan changes while you read it. It starts no session and runs nothing from the package.
 
 - It first checks the package against `SHA256SUMS` (a changed, missing, extra or linked file is refused), that every bundle is a git bundle, and validates `state.json`: control or invisible characters in names, refs and ids, a `state.json` over 64 MB, a text or handoff over 1 MB, data nested too deep and a date outside 2000-2100 are refused.
 - Text that is one line by nature (goal, titles, next step and the like) is flattened to one line. Any text over its limit is cut and listed under `review`; the full text stays in the package.
+
+In a guild in use:
+
 - For each party it creates, the plan shows the folder, permission mode and next step. Only the modes `default`, `acceptEdits` and `plan` are carried; choose any other when you start the party. A party whose folder is not here, or is outside every registered clone, starts in a clone of its project, and a warning says so. With no clone at all the import stops and names the repository to clone.
 - An item counts as already here only when its id belongs to the event that created that same item, or to the record of its earlier import. Any other match stops the import.
 - `--dry-run` prints the plan and changes nothing. A real run prints the same plan.
@@ -1368,3 +1371,18 @@ Writes the work of this computer into a package folder ([format](data.md#migrati
 - Parties arrive handed off, ready for `guild revive`. Asks, ideas and loot get new numbers. An adventurer becomes an idea. PRs of adventurers are listed, not tracked. A memory that reads like a permission is marked as old.
 - Running it again writes nothing new; a newer package adds only the new items and lists the changed ones, which are not updated. A party's memory is written once: an item you removed does not come back and memory added later is only reported as a change. If memory files failed, running it again completes them.
 - Config, Claude memory and project state are not applied: the plan says where they are in the package.
+
+#### Full restore in an empty guild
+
+**A full restore trusts the package:** its project configs hold commands and prompts that run on this computer. Restore only a package you made yourself, and read the commands the plan lists. `SHA256SUMS` shows that the files did not change, not who made them.
+
+The database of the package replaces the content of this one, with its history, and the handoffs, memory and config files are copied. `--rename` is refused: every name is kept.
+
+- Nothing is written while there is a problem, and they are listed together.
+- The schema of the package is never used. Guild creates a new database with its own schema and copies the rows into it, column by column. The package's `guild.db` must pass `integrity_check`, hold only tables and indexes, only ordinary tables, belong to `state.json` (same last event and active parties) and have event payloads that parse. An unknown column or table with no data is ignored, as are retired ones; one that holds data, or an unknown event kind, means a newer guild made the package: update guild here first. A package of an older schema restores. Control and invisible characters are removed from every text and event.
+- The projects are those of the package plus those registered here, with `~` in their `paths` meaning this home folder. Every active party needs a clone to start in. If the package holds absolute paths of the old computer, write the config here with this computer's paths before importing.
+- Of the config only `guild.json` and `projects/<name>.json` are restored; other files are listed as not restored. `outputs_dir` is left out of `guild.json`, because guild deletes folders there. A config file that is here with other content is kept and listed. The plan lists, for each project config of the package, the commands it runs, its `paths` and its `state_paths`.
+- Changed for this computer, recorded as events where it applies: handoff paths point to this data folder, each active party gets its folder and permission mode found here, claims are released, solo players are paused, and tmux windows, session status, read cursors and resource samples are removed. Active adventurers stay and are listed: their sessions cannot be resumed here.
+- Order after you confirm: a copy of the database (`guild.db.pre-import-<time>`), the `git fetch`, the new files (never over an existing one), and last the database, loaded into the live file with the SQLite backup API. If another process records work meanwhile, or keeps the database locked for 30 seconds, the restore stops.
+- If a step fails before the database is committed, it stays as it was and the files this run created are removed, unless they changed meanwhile. A run that was killed can be repeated: files identical to the package's are accepted.
+- At the end it checks the live database. If that check fails, nothing is overwritten or removed: the command exits 1 with the finding and the path of the copy from before.

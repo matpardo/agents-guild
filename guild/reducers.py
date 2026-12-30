@@ -1430,6 +1430,10 @@ _REQUIRED_KEYS.update(
 )
 
 
+def known_kinds():
+    return frozenset(_REDUCERS)
+
+
 def required_keys(kind):
     if kind not in _REQUIRED_KEYS:
         raise GuildError("unknown event kind: {}".format(kind), 1)

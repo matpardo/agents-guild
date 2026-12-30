@@ -4,6 +4,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from guild import localbase, timeutil
+from guild.migrate_fields import one_line
+
+_CARRIED_MODES = ("default", "acceptEdits", "plan")
 
 
 class Fetch(NamedTuple):
@@ -75,6 +78,34 @@ def is_same_place(party, old_home, cwd):
     if place is not None:
         return os.path.normpath(cwd).endswith(os.path.normpath("/" + place["path"])) or place["path"] == "."
     return _rehomed(party["cwd"], old_home) == Path(cwd)
+
+
+def start_folder(plan, name, party):
+    project = plan.projects.get(party["project"])
+    repos = [] if project is None else project["github"]["repos"]
+    cwd = party_cwd(party, plan.state["home"], plan.clones, repos)
+    if cwd is None and project is not None:
+        plan.problems.append(
+            f"party {name}: no clone of its project here to start in: clone {' or '.join(repos)}"
+            f" where the paths of project {project['name']} find it ({', '.join(project['paths'])})"
+        )
+    elif cwd is None:
+        plan.warnings.append(f"party {name}: it has no project and no folder: guild revive cannot start it")
+    elif party["cwd"] is not None and not is_same_place(party, plan.state["home"], cwd):
+        plan.warnings.append(f"party {name}: it starts in {cwd}, not in {party['cwd']}")
+    return cwd
+
+
+def carried_mode(plan, name, party, cwd):
+    mode = party["permission_mode"]
+    if mode is None:
+        return None
+    if cwd is not None and mode in _CARRIED_MODES:
+        return mode
+    plan.warnings.append(
+        f"party {name}: permission mode {one_line(mode)} is not carried over, choose the mode when you start it"
+    )
+    return None
 
 
 def fetches(package, clones):

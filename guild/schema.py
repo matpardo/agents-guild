@@ -42,7 +42,14 @@ PROJECTION_TABLES = (
     "officer_resolved",
 )
 
-_RETIRED_TABLES = ("dispatch_pause", "dispatch_decisions", "dispatch_cursors")
+RETIRED_TABLES = ("dispatch_pause", "dispatch_decisions", "dispatch_cursors")
+
+RETIRED_COLUMNS = (
+    ("parties", "keeper"),
+    ("raid_members", "lead"),
+    ("prs", "fix_requested_at"),
+    ("prs", "behind_by"),
+)
 
 _RAID_MEMBERS_TABLE = """
     CREATE TABLE IF NOT EXISTS raid_members (
@@ -734,7 +741,7 @@ def _default_fix_marks(conn):
 
 
 def create_all(conn):
-    for table in _RETIRED_TABLES:
+    for table in RETIRED_TABLES:
         conn.execute("DROP TABLE IF EXISTS {}".format(table))
     for statement in _CREATE_STATEMENTS:
         conn.execute(statement)

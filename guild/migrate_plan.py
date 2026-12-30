@@ -5,7 +5,6 @@ from guild.migrate_fields import LABEL_MAX_LENGTH, Trimmer, cut, one_line
 _IMPORTED_NEXT = "read the handoff, then run guild next"
 _IMPORTED_IN_FLIGHT = "nothing runs: the party was imported"
 _IMPORTED_LEARNED = "none (imported party)"
-_CARRIED_MODES = ("default", "acceptEdits", "plan")
 _UNTITLED_MAX_LENGTH = pii.REASON_MAX_LENGTH
 
 
@@ -82,17 +81,6 @@ class Plan:
         quest, _, tid = ref.partition("/")
         return f"{self._quest_name(quest)}/{tid}"
 
-    def _permission_mode(self, name, party, cwd):
-        mode = party["permission_mode"]
-        if mode is None:
-            return None
-        if cwd is not None and mode in _CARRIED_MODES:
-            return mode
-        self.warnings.append(
-            f"party {name}: permission mode {one_line(mode)} is not carried over, choose the mode when you start it"
-        )
-        return None
-
     def _handoff(self, name, party):
         filename = party["handoff"]
         if filename is None:
@@ -112,25 +100,10 @@ class Plan:
             texts.append(self.trim.block(where, body, pii.HANDOFF_FIELD_MAX_LENGTH) or fallback)
         return self.package.root / "handoffs" / filename, *texts
 
-    def _folder(self, name, party):
-        project = self.projects.get(party["project"])
-        repos = [] if project is None else project["github"]["repos"]
-        cwd = migrate_places.party_cwd(party, self.state["home"], self.clones, repos)
-        if cwd is None and project is not None:
-            self.problems.append(
-                f"party {name}: no clone of its project here to start in: clone {' or '.join(repos)}"
-                f" where the paths of project {project['name']} find it"
-            )
-        elif cwd is None:
-            self.warnings.append(f"party {name}: it has no project and no folder: guild revive cannot start it")
-        elif party["cwd"] is not None and not migrate_places.is_same_place(party, self.state["home"], cwd):
-            self.warnings.append(f"party {name}: it starts in {cwd}, not in {party['cwd']}")
-        return cwd
-
     def _plan_parties(self):
         for party in self.new["party"]:
             name = self.names["party"][party["name"]]
-            cwd = self._folder(name, party)
+            cwd = migrate_places.start_folder(self, name, party)
             handoff, in_flight, learned = self._handoff(name, party)
             texts = {
                 field: self.trim.line(f"party {name} {field}", party[field], pii.REASON_MAX_LENGTH)
@@ -144,7 +117,7 @@ class Plan:
                     "session_name": None,
                     **texts,
                     "cwd": cwd,
-                    "permission_mode": self._permission_mode(name, party, cwd),
+                    "permission_mode": migrate_places.carried_mode(self, name, party, cwd),
                     "starred": party["starred"],
                     "handoff": handoff,
                     "in_flight": in_flight,
