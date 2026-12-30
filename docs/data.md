@@ -93,12 +93,30 @@ Sanitizing:
 `guild seed <file.json>` loads state through the normal event path, so `guild rebuild` reproduces it.
 
 - Seeded PRs skip the `gh` existence check (payload flag `seeded: true`).
+- A party needs only `name`; `project` and `session_name` are optional. Unknown keys are refused, and every party is checked before anything is written.
+- `goal`, `done_when` and `reason` are the party's goal fields.
+- `cwd` is an absolute path of an existing directory: `guild revive` starts the party there. `permission_mode` needs `cwd` and is one of `default`, `acceptEdits`, `plan`, `auto` or `dontAsk`.
+- `next` is one line. With it the party is handed off: `guild revive --list` shows it and the new session receives the handoff. Without it the party has no leader yet and `guild revive` starts it fresh.
+- `memory` is a list of strings, oldest first. It is refused when memory files already exist for that name.
+- `take` lists open quests of the same project for the party to take, after the file's quests are loaded.
 - Seeded epic-quest tasks skip the "tid must exist in the synced `tasks` table" check that `guild quest add --epic ...` enforces (seed writes `quest.added` events directly, bypassing that command).
 
 ```json
 {
   "parties": [
-    {"name": "alpha", "project": "acme", "session_name": "2026-01-10-billing"}
+    {
+      "name": "alpha",
+      "project": "acme",
+      "session_name": "2026-01-10-billing",
+      "goal": "Ship the billing revamp",
+      "done_when": "every wave is merged",
+      "reason": "moved from the old computer",
+      "cwd": "/home/dev/acme",
+      "permission_mode": "acceptEdits",
+      "next": "check the open PR, then start T04",
+      "memory": ["invoice numbering is per tenant"],
+      "take": ["billing-followups"]
+    }
   ],
   "quests": [
     {

@@ -45,7 +45,7 @@ def framed_handoff(content):
     return [_HANDOFF_HEADER, body, "", _HANDOFF_END]
 
 
-def record_location(ctx, party, project, generation, session_id, permission_mode):
+def record_location(ctx, party, project, generation, session_id, permission_mode, cwd):
     events.record(
         ctx.conn,
         ctx.now,
@@ -59,7 +59,7 @@ def record_location(ctx, party, project, generation, session_id, permission_mode
             "party": party,
             "generation": generation,
             "session_id": session_id,
-            "cwd": str(ctx.cwd),
+            "cwd": str(cwd),
             "permission_mode": permission_mode,
         },
     )
@@ -77,7 +77,7 @@ def locate_if_changed(ctx, binding, permission_mode):
         return
     with db.writing(ctx.conn):
         record_location(
-            ctx, binding["party"], binding["project"], binding["generation"], ctx.session_id, effective_mode
+            ctx, binding["party"], binding["project"], binding["generation"], ctx.session_id, effective_mode, ctx.cwd
         )
 
 
@@ -123,7 +123,7 @@ def record_started(ctx, name, project, reason, goal, done_when, from_adventurer)
             "from_adventurer": from_adventurer,
         },
     )
-    record_location(ctx, name, project, 1, ctx.session_id, None)
+    record_location(ctx, name, project, 1, ctx.session_id, None, ctx.cwd)
 
 
 def validate_goal_field(value, field_name, projects_dir, project):
@@ -205,7 +205,7 @@ def resume(ctx, name, session_name, permission_mode):
             {"party": name, "generation": generation, "session_name": resolved_session_name},
         )
         if ctx.session_id is not None:
-            record_location(ctx, name, row["project"], generation, session_id, permission_mode)
+            record_location(ctx, name, row["project"], generation, session_id, permission_mode, ctx.cwd)
     lines = ["party '{}' resumed, generation {}".format(name, generation)]
     handoff_content = previous_handoff_content(ctx.conn, name, generation)
     if handoff_content is not None:

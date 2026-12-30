@@ -284,24 +284,28 @@ def _load_quest(conn, slug):
     return row
 
 
+def take_open(ctx, slug, party, project):
+    row = _load_quest(ctx.conn, slug)
+    if row["party"] is not None or row["state"] != "active":
+        raise GuildError("quest '{}' is not open".format(slug), 1)
+    if row["project"] != project:
+        raise GuildError("quest '{}' belongs to project '{}'".format(slug, row["project"]), 1)
+    events.record(
+        ctx.conn,
+        ctx.now,
+        ctx.origin,
+        party,
+        ctx.session_id,
+        project,
+        "quest.taken",
+        "local",
+        {"slug": slug, "party": party},
+    )
+
+
 def _take(ctx, slug, party, project):
     with db.writing(ctx.conn):
-        row = _load_quest(ctx.conn, slug)
-        if row["party"] is not None or row["state"] != "active":
-            raise GuildError("quest '{}' is not open".format(slug), 1)
-        if row["project"] != project:
-            raise GuildError("quest '{}' belongs to project '{}'".format(slug, row["project"]), 1)
-        events.record(
-            ctx.conn,
-            ctx.now,
-            ctx.origin,
-            party,
-            ctx.session_id,
-            project,
-            "quest.taken",
-            "local",
-            {"slug": slug, "party": party},
-        )
+        take_open(ctx, slug, party, project)
     return "quest '{}' taken".format(slug)
 
 

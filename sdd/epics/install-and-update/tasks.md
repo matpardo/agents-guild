@@ -161,3 +161,16 @@ updated: 2026-12-29
 - [x] Ignored files are listed for review, except known caches, with `.env` files grouped per repo.
 - [x] Repos at any depth are found, a repo without a remote is listed, and pending commits name their refs.
 - [x] The home folder, the places that are easy to forget and the other disks are listed with sizes.
+
+## T22 — Seed a full party
+
+**Depends on:** T21
+**Status:** [x] done
+
+**What:** `guild seed` creates a party that is ready for `guild revive`: goal, folder, permission mode, next step, memory and open quests, so work can be rebuilt on a computer whose guild is already in use.
+
+**Acceptance:**
+- [x] A seeded party is listed by `guild revive --list` with its goal, next step, folder and tab command, next to the parties already there.
+- [x] Resuming it from a session becomes generation 2 and shows the handoff; without a next step it starts fresh.
+- [x] A refused seed names the party and the key and leaves no party, memory file or handoff file.
+- [x] `guild rebuild` reproduces the projections, and seed files without the new keys load as before.

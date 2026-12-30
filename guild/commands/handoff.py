@@ -92,7 +92,7 @@ def _with_reminder(text):
     return "{}\n{}".format(text, pii.BROADCAST_REMINDER)
 
 
-def _write_handoff(ctx, binding, in_flight, learned, auto, parked, next_step):
+def record_handoff(ctx, binding, in_flight, learned, auto, parked, next_step):
     party, generation = binding["party"], binding["generation"]
     content = _render_handoff(ctx, binding, in_flight, learned, next_step)
     handoffs_dir = paths.handoffs_dir()
@@ -105,18 +105,22 @@ def _write_handoff(ctx, binding, in_flight, learned, auto, parked, next_step):
         payload["parked"] = parked
     if next_step is not None:
         payload["next"] = next_step
+    events.record(
+        ctx.conn,
+        ctx.now,
+        ctx.origin,
+        party,
+        ctx.session_id,
+        binding["project"],
+        "party.handed_off",
+        "local",
+        payload,
+    )
+
+
+def _write_handoff(ctx, binding, in_flight, learned, auto, parked, next_step):
     with db.writing(ctx.conn):
-        events.record(
-            ctx.conn,
-            ctx.now,
-            ctx.origin,
-            party,
-            ctx.session_id,
-            binding["project"],
-            "party.handed_off",
-            "local",
-            payload,
-        )
+        record_handoff(ctx, binding, in_flight, learned, auto, parked, next_step)
 
 
 def stored_next_step(conn, party_row):
@@ -254,15 +258,19 @@ def _respawn(ctx, binding, model, recorded_window, tmux, tmux_pane, sleep):
     return _with_reminder("respawned: {} bound in window {}; closing this pane".format(label, recorded_window)), pane
 
 
+def require_next_line(next_step):
+    if not next_step.strip():
+        raise GuildError("--next must not be empty", 1)
+    if "\n" in next_step or "\r" in next_step:
+        raise GuildError("--next must be one line", 1)
+
+
 def run(ctx, in_flight, learned, next_step, parked, model, respawn, close, tmux, tmux_pane, sleep):
     if not in_flight.strip():
         raise GuildError("--in-flight must not be empty", 1)
     if not learned.strip():
         raise GuildError("--learned must not be empty", 1)
-    if not next_step.strip():
-        raise GuildError("--next must not be empty", 1)
-    if "\n" in next_step or "\r" in next_step:
-        raise GuildError("--next must be one line", 1)
+    require_next_line(next_step)
     if respawn and close:
         raise GuildError("--respawn and --close cannot be combined", 1)
     binding = identity.require_binding(ctx.conn, ctx.session_id)
