@@ -1793,6 +1793,30 @@ progress.dungeon-bar {
   text-align: left;
 }
 
+.move-part label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.move-part label.move-check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.move-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.move-output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .confirm-dialog {
   max-width: 28rem;
   color: var(--fg);

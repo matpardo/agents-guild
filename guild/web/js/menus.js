@@ -72,6 +72,14 @@ export function confirmDialog(options) {
     appendAll(forceLabel, [force, textEl("span", "force")]);
     dialog.appendChild(forceLabel);
   }
+  var word = null;
+  if (options.askWord !== undefined) {
+    word = el("input");
+    word.type = "text";
+    word.placeholder = "type " + options.askWord;
+    word.ariaLabel = "type " + options.askWord;
+    dialog.appendChild(word);
+  }
   var error = classedText("p", "", "ask-status");
   dialog.appendChild(error);
   var actions = el("div");
@@ -90,7 +98,11 @@ export function confirmDialog(options) {
       return;
     }
     dialog.close();
-    options.onConfirm({ reason: reason === null ? "" : reason.value, force: force !== null && force.checked });
+    options.onConfirm({
+      reason: reason === null ? "" : reason.value,
+      force: force !== null && force.checked,
+      word: word === null ? "" : word.value,
+    });
   });
   appendAll(actions, [cancel, confirm]);
   dialog.appendChild(actions);

@@ -263,6 +263,7 @@ export function renderSidebar(model, currentHash) {
   top.appendChild(sidebarItem(sidebarLink("triage", "triage (" + model.triage + ")", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("activity", "activity", currentHash)));
   top.appendChild(sidebarItem(sidebarLink("overview", "overview (" + model.newNotices + " new)", currentHash)));
+  top.appendChild(sidebarItem(sidebarLink("move", "move", currentHash)));
   if (model.starred.length > 0) {
     var starred = el("li");
     starred.className = "sidebar-group";

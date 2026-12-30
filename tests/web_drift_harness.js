@@ -94,7 +94,7 @@ async function render({ src, data, hash, outId, mode, responses, open, click, ch
     if (action.click !== undefined) await clickButtons([out], action.click);
     else if (action.clickDialog !== undefined) await clickButtons([doc.body], action.clickDialog);
     else if (action.fill !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "text") node.value = action.fill; }
-    else if (action.check !== undefined) { for (const node of walk(doc.body)) if (node.tag === "input" && node.type === "checkbox") node.checked = action.check; }
+    else if (action.check !== undefined) { for (const node of walk(doc.body).concat(walk(out))) if (node.tag === "input" && node.type === "checkbox") { node.checked = action.check; if (node.h && node.h.change) node.h.change(); } }
     else if (action.choose !== undefined) { const radio = walk(out).filter((n) => n.tag === "input" && n.type === "radio")[action.choose]; radio.checked = true; radio.h.change(); await tick(); await tick(); }
     else if (action.type !== undefined) { const area = walk(out).find((n) => n.tag === "textarea"); area.value = action.type; area.h.input(); await tick(); await tick(); }
     else if (action.open !== undefined) await openDetails(out, action.open);

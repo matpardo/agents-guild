@@ -2,7 +2,7 @@
 epic: migrate
 type: spec
 title: Move the work of one computer to another
-status: active
+status: done
 owner: matpardo
 created: 2026-12-30
 updated: 2026-12-30
@@ -37,10 +37,10 @@ Tasks after T01 are added by their PRs.
 
 ## Success criteria
 
-- [ ] Two parties, their memories and an open quest move into a guild in use, and `guild revive --list` shows both ready and none running.
-- [ ] A restore into an empty guild is tested.
-- [ ] Import works from the CLI and the web.
-- [ ] `check-move.sh` accepts an exported package and blocks when something is missing from it.
+- [x] Two parties, their memories and an open quest move into a guild in use, and `guild revive --list` shows both ready and none running.
+- [x] A restore into an empty guild is tested.
+- [x] Import works from the CLI and the web.
+- [x] `check-move.sh` accepts an exported package and blocks when something is missing from it.
 
 ## Security and data
 

@@ -25,6 +25,7 @@ from guild import (
     timeutil,
 )
 from guild.commands import memory as memory_commands
+from guild.commands import migrate_common
 from guild.commands import solo as solo_commands
 from guild.errors import GuildError
 
@@ -37,6 +38,11 @@ _UNSAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
 
 
 def export(ctx, folder, allow_live):
+    with migrate_common.exclusive(ctx):
+        return _export(ctx, folder, allow_live)
+
+
+def _export(ctx, folder, allow_live):
     projects = config.load_all_projects(ctx.projects_dir)
     clones = _clones(projects)
     destination = _destination(ctx, folder, clones)

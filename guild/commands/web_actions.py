@@ -1,3 +1,6 @@
+import functools
+import hashlib
+import os
 import secrets
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -14,6 +17,8 @@ from guild.commands import history as history_commands
 from guild.commands import idea as idea_commands
 from guild.commands import loot as loot_commands
 from guild.commands import memory as memory_commands
+from guild.commands import migrate as migrate_commands
+from guild.commands import migrate_import as migrate_import_commands
 from guild.commands import notice as notice_commands
 from guild.commands import officer as officer_commands
 from guild.commands import party as party_commands
@@ -29,6 +34,7 @@ from guild.errors import GuildError
 from guild.resources import report as resources_report
 
 _RESOURCES_SINCE = "1d"
+_STALE_PLAN = "the plan changed since the preview: nothing was written; preview again"
 
 
 def board_context():
@@ -495,3 +501,56 @@ def run_pr_action(action, ref, payload):
         return pr_commands.unblock_external(ctx, ref)
     finally:
         ctx.conn.close()
+
+
+def start_migration(migrations, action, payload):
+    folder = os.path.expanduser(payload["folder"])
+    if "\0" in folder or not os.path.isabs(folder):
+        raise GuildError("folder must be an absolute path or start with ~", 1)
+    if action == "export":
+        work = functools.partial(_run_migrate_export, folder, payload["allow_live"])
+        migrations.start("export", action, payload["folder"], [], work)
+    elif action == "preview":
+        work = functools.partial(_run_migrate_preview, folder, payload["renames"])
+        migrations.start("import", action, payload["folder"], payload["renames"], work)
+    else:
+        work = functools.partial(_run_migrate_import, folder, payload["renames"], payload["confirm"], payload["plan"])
+        migrations.start("import", action, payload["folder"], payload["renames"], work)
+    return {"ok": True}
+
+
+def _plan_digest(text):
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def _run_migrate_export(folder, allow_live):
+    ctx = _action_context()
+    try:
+        text, exit_code = migrate_commands.export(ctx, folder, allow_live)
+    finally:
+        ctx.conn.close()
+    return text, exit_code == 0, None
+
+
+def _run_migrate_preview(folder, renames):
+    ctx = _action_context()
+    try:
+        text, exit_code = migrate_import_commands.run(ctx, folder, True, renames, None)
+    finally:
+        ctx.conn.close()
+    return text, exit_code == 0, _plan_digest(text)
+
+
+def _run_migrate_import(folder, renames, typed, previewed):
+    ctx = _action_context()
+
+    def confirm(_shown):
+        if _plan_digest(migrate_import_commands.dry_run_text(ctx, folder, renames)) != previewed:
+            raise GuildError(_STALE_PLAN, 1)
+        return typed
+
+    try:
+        text, exit_code = migrate_import_commands.run(ctx, folder, False, renames, confirm)
+    finally:
+        ctx.conn.close()
+    return text, exit_code == 0, None

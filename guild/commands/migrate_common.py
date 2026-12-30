@@ -1,9 +1,20 @@
+import contextlib
 import os
 import sqlite3
 
-from guild import compact, migrate_repos, paths
+from guild import compact, locking, migrate_repos, paths
 from guild.errors import GuildError
 from guild.migrate_fields import one_line
+
+BUSY = "another migration export or import is running on this computer: nothing was started"
+
+
+@contextlib.contextmanager
+def exclusive(ctx):
+    with locking.try_lock(ctx.state_dir / "migrate", "migrate.lock") as acquired:
+        if not acquired:
+            raise GuildError(BUSY, 1)
+        yield
 
 
 def backup(ctx):

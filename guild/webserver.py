@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from guild import ask_detail, due_jobs, tmux_windows, web_process
 from guild.commands import board as board_commands
-from guild.commands import web_actions
+from guild.commands import web_actions, web_migrate
 from guild.errors import GuildError
 from guild.realm import hub as realm_hub
 
@@ -39,6 +39,7 @@ _STATIC_FILES.update(
 _PAGE_FILES = ("index.html", "history.html", "progress.html")
 
 _MAX_BODY_BYTES = 16384
+_MIGRATE_ACTION_RE = re.compile(r"^/api/migrate/(export|preview|import)$")
 _PASTED_FILE_ACTIONS = ("import-idea", "confirm-export-idea")
 _INTERNAL_ERROR = {"error": "internal error"}
 _ASK_ACTION_RE = re.compile(r"^/api/asks/([^/]+)/(answer|dismiss)$")
@@ -262,6 +263,19 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             if not isinstance(payload.get(key), str):
                 raise _RequestRejected(400, "{} must be a string".format(key))
 
+    def _check_migrate_payload(self, action, payload):
+        required = ("folder", "confirm", "plan") if action == "migrate-import" else ("folder",)
+        for key in required:
+            if not isinstance(payload.get(key), str):
+                raise _RequestRejected(400, "{} must be a string".format(key))
+        if action == "migrate-export":
+            if not isinstance(payload.get("allow_live"), bool):
+                raise _RequestRejected(400, "allow_live must be a boolean")
+            return
+        renames = payload.get("renames")
+        if not isinstance(renames, list) or not all(isinstance(value, str) for value in renames):
+            raise _RequestRejected(400, "renames must be a list of strings")
+
     def _read_action_payload(self, action):
         limit = realm_hub.INBOX_MAX_BODY if action in _PASTED_FILE_ACTIONS else _MAX_BODY_BYTES
         payload = self._read_json_object(limit)
@@ -273,6 +287,8 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
             self._check_idea_payload(action, payload)
         if action in ("export-idea", "export-project-idea", "import-idea", "confirm-export-idea"):
             self._check_idea_transfer_payload(action, payload)
+        if action.startswith("migrate-"):
+            self._check_migrate_payload(action, payload)
         if action == "create-quest":
             self._check_quest_payload(payload)
         if action.endswith("-dungeon"):
@@ -328,6 +344,13 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
 
     def _route_post(self):
         path = urlsplit(self.path).path
+        migrate_match = _MIGRATE_ACTION_RE.match(path)
+        if migrate_match is not None:
+            action = migrate_match.group(1)
+            return self._post_payload(
+                "migrate-" + action,
+                lambda payload: web_actions.start_migration(self.server.migrations, action, payload),
+            )
         ask_match = _ASK_ACTION_RE.match(path)
         if ask_match is not None:
             ask_id, action = ask_match.groups()
@@ -537,7 +560,11 @@ class BoardRequestHandler(http_server.BaseHTTPRequestHandler):
         if (path in _API_GET_PATHS or ask_match is not None) and not self._token_valid():
             return self._write_json(403, {"error": "invalid session token"})
         if path == "/api/board":
-            return self._serve_model(lambda ctx: board_commands.board_model(ctx, tmux_windows.Tmux()))
+            return self._serve_model(
+                lambda ctx: dict(
+                    board_commands.board_model(ctx, tmux_windows.Tmux()), migration=self.server.migrations.snapshot()
+                )
+            )
         if path == _ANSWERED_ASKS_PATH:
             return self._serve_model(web_actions.answered_asks_model(parts.query))
         if ask_match is not None:
@@ -608,6 +635,7 @@ def _load_or_create_session_token(state_dir):
 def start(port, state_dir):
     server = http_server.ThreadingHTTPServer(("127.0.0.1", port), BoardRequestHandler)
     server.daemon_threads = True
+    server.migrations = web_migrate.Migrations()
     server.session_token = _load_or_create_session_token(state_dir)
     names = _PAGE_FILES + tuple(name for name, _ in _STATIC_FILES.values())
     server.static_bodies = {name: (_WEB_DIR / name).read_bytes() for name in names}
