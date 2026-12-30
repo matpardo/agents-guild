@@ -8,6 +8,13 @@ fi
 package=$(cd "$1" && pwd)
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 blocking=0
+housekeeping=(
+  cost.sampled resources.sampled epic.synced tracker.synced pr.synced dependabot.synced main.status_synced
+  dependabot.announced handoff.pruned db.compacted lifecycle.ran leader.located leader.window_launched
+  leader.window_recorded health_window.launched session.waiting session.stopped session.working
+  solo.launched solo.paused solo.resumed notice.seen notice.unseen pr.comments_acknowledged
+)
+caches=(node_modules .venv venv __pycache__ .pytest_cache .ruff_cache .mypy_cache .tox .next .turbo .parcel-cache .gradle '*.pyc' .DS_Store)
 
 block() { blocking=$((blocking + 1)); echo "  BLOCK  $*"; }
 review() { echo "  REVIEW $*"; }
@@ -25,42 +32,99 @@ stash_is_packaged() {
   return 1
 }
 
+is_cache() {
+  local path=$1 cache
+  for cache in "${caches[@]}"; do
+    [[ /$path/ == */$cache/* ]] && return 0
+  done
+  return 1
+}
+
+check_worktree() {
+  local worktree=$1 status line path changed=0
+  if ! status=$(git -c core.quotePath=false -C "$worktree" status --porcelain --untracked-files=normal --ignored=matching); then
+    block "cannot read the status of $worktree"
+    return
+  fi
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    if [[ $line != '!! '* ]]; then
+      changed=$((changed + 1))
+      continue
+    fi
+    path=${line:3}
+    path=${path#\"}
+    path=${path%\"}
+    path=${path%/}
+    is_cache "$path" && continue
+    if [[ ${path##*/} == .env* ]]; then
+      env_files+=("$path")
+    else
+      review "ignored: $worktree/$path"
+    fi
+  done <<< "$status"
+  if [ "$changed" -gt 0 ]; then
+    block "$changed uncommitted or untracked files in $worktree"
+  fi
+}
+
 check_repo() {
-  local repo=$1 known=() commit pending worktree status entry
+  local repo=$1 known=() env_files=() commit pending refs remote remotes tips published="" worktree entry
   echo "- $repo"
+  remotes=$(git -C "$repo" remote)
+  [ -n "$remotes" ] || review "$repo has no remote: the package is its only other copy"
+  while read -r remote; do
+    [ -n "$remote" ] || continue
+    if GIT_TERMINAL_PROMPT=0 timeout 60 git -C "$repo" fetch --quiet --no-prune --no-tags --no-auto-gc \
+      --no-recurse-submodules --no-write-fetch-head --refmap= "$remote" "+refs/heads/*:refs/remotes/$remote/*" < /dev/null \
+      && tips=$(GIT_TERMINAL_PROMPT=0 timeout 60 git -C "$repo" ls-remote --heads "$remote" < /dev/null); then
+      published+=$(cut -f1 <<< "$tips")$'\n'
+    else
+      review "$remote of $repo could not be refreshed: its branches are not counted as safe"
+    fi
+  done <<< "$remotes"
   while read -r commit; do
     [ -n "$commit" ] && git -C "$repo" cat-file -e "$commit^{commit}" 2>/dev/null && known+=("$commit")
-  done <<< "$packaged_commits"
-  if ! pending=$(git -C "$repo" rev-list --count --exclude=refs/stash --all --not --remotes "${known[@]}"); then
+  done <<< "$published$packaged_commits"
+  if ! pending=$(git -C "$repo" log --no-show-signature --format=%S --exclude=refs/stash --all --not "${known[@]}"); then
     block "cannot read the history of $repo"
     return
   fi
-  [ "$pending" -gt 0 ] && block "$pending commits are neither on a remote nor in the package"
+  if [ -n "$pending" ]; then
+    refs=$(sort <<< "$pending" | uniq -c | awk '{ printf "%s%s %s", separator, $2, $1; separator = ", " }')
+    block "$(wc -l <<< "$pending") commits are neither on a remote nor in the package: $refs"
+  fi
   while read -r worktree; do
     [ -d "$worktree" ] || continue
-    if ! status=$(git -C "$worktree" status --porcelain); then
-      block "cannot read the status of $worktree"
-      continue
-    fi
-    [ -n "$status" ] && block "$(wc -l <<< "$status") uncommitted or untracked files in $worktree"
+    check_worktree "$worktree"
   done < <(git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p')
   while read -r entry; do
     [ -n "$entry" ] || continue
     stash_is_packaged "$repo" "$entry" || block "$entry is not in the package"
     git -C "$repo" rev-parse -q --verify "$entry^3" > /dev/null && block "$entry also holds untracked files"
   done < <(git -C "$repo" stash list --format=%gd)
+  if [ ${#env_files[@]} -gt 0 ]; then
+    review "${#env_files[@]} ignored .env files in $repo: $(printf '%s\n' "${env_files[@]}" | LC_ALL=C sort -u | paste -sd, | sed 's/,/, /g')"
+  fi
 }
 
 late_events() {
-  python3 -I - "$data_home/guild/guild.db" "$package/guild.db" <<'PY'
+  python3 -I - "$data_home/guild/guild.db" "$package/guild.db" "${housekeeping[@]}" <<'PY'
 import sqlite3
 import sys
 
 live = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
 copied = sqlite3.connect(f"file:{sys.argv[2]}?mode=ro&immutable=1", uri=True)
 last = copied.execute("select coalesce(max(seq), 0) from events").fetchone()[0]
-query = "select count(*) from events where seq > ? and kind not like '%.sampled' and kind not like '%.synced'"
-print(live.execute(query, (last,)).fetchone()[0])
+ignored = sys.argv[3:]
+query = (
+    f"select kind, count(*) from events where seq > ? and kind not in ({','.join('?' * len(ignored))})"
+    " group by kind order by min(seq)"
+)
+late = live.execute(query, (last, *ignored)).fetchall()
+if late:
+    kinds = ", ".join(f"{kind} {count}" for kind, count in late)
+    print(f"{sum(count for _, count in late)} guild events are newer than the package: {kinds}")
 PY
 }
 
@@ -68,16 +132,18 @@ echo "== Package"
 (cd "$package" && sha256sum -c --quiet SHA256SUMS) || block "the package does not match SHA256SUMS"
 
 echo "== Git repositories"
+echo "  not searched: node_modules, ~/.cache, ~/.claude/plugins and .claude/worktrees folders"
+echo "  ignored caches not listed: ${caches[*]}"
 while IFS= read -r -d '' git_dir; do
   check_repo "$(dirname "$git_dir")"
-done < <(find "$HOME" -maxdepth 7 \( -name node_modules -o -path "$HOME/.cache" -o -path "$HOME/.claude/plugins" -o -path '*/.claude/worktrees' \) -prune -o -type d -name .git -print0 2>/dev/null)
+done < <(find "$HOME" \( -name node_modules -o -path "$HOME/.cache" -o -path "$HOME/.claude/plugins" -o -path '*/.claude/worktrees' \) -prune -o -type d -name .git -prune -print0)
 
 echo "== Guild database"
 if [ -f "$data_home/guild/guild.db" ]; then
   if ! late=$(late_events); then
     block "cannot compare guild.db with the package"
-  elif [ "$late" -gt 0 ]; then
-    block "$late guild events are newer than the package"
+  elif [ -n "$late" ]; then
+    block "$late"
   fi
 fi
 
@@ -89,8 +155,20 @@ while IFS= read -r -d '' memory; do
 done < <(find "$HOME/.claude/projects" -mindepth 2 -maxdepth 2 -type d -name memory -print0 2>/dev/null)
 
 echo "== By hand"
-review "Desktop, Documents, Downloads, guild-outputs and ~/.claude/plans"
-review "sessions and solo players still running, user timers and crontab"
+review "everything in $HOME, largest first:"
+find "$HOME" -mindepth 1 -maxdepth 1 -print0 | du -sh --files0-from=- | sort -rh | sed 's/^/    /'
+for name in .ssh .gnupg .local/share/keyrings .mozilla .config/google-chrome .config/chromium .config/BraveSoftware \
+  .config/microsoft-edge snap/firefox .var/app .local/share/Trash .claude/plans .claude/skills .claude/agents \
+  .config/systemd/user guild-outputs; do
+  if [ -e "$HOME/$name" ]; then
+    review "$(du -shD "$HOME/$name" | cut -f1) ~/$name"
+  fi
+done
+if command -v lsblk > /dev/null; then
+  review "other disks are not checked:"
+  lsblk -e7 -o NAME,SIZE,FSTYPE,MOUNTPOINTS | sed 's/^/    /'
+fi
+review "sessions and solo players still running (confirm with guild solo list), user timers and crontab"
 review "credentials: revoke or recreate them, never copy them"
 review "Docker volumes and Claude transcripts: lost unless copied"
 

@@ -146,4 +146,18 @@ updated: 2026-12-29
 **Depends on:** T01
 **Status:** [x] done
 
-**What:** `docs/moving.md` explains how to package the work of one computer, rebuild it on another and when to restore or rebuild the database. `./check-move.sh <folder>` runs on the old computer, only reads, and exits 1 while commits, untracked files, stashes, newer guild events or Claude memory are missing from the package.
+**What:** `docs/moving.md` explains how to package the work of one computer, rebuild it on another and when to restore or rebuild the database. `./check-move.sh <folder>` runs on the old computer, changes no files or local branches, and exits 1 while commits, untracked files, stashes, newer guild events or Claude memory are missing from the package.
+
+## T21 — Move check misses nothing in silence
+
+**Depends on:** T20
+**Status:** [x] done
+
+**What:** `./check-move.sh <folder>` refreshes the remote-tracking refs before trusting them, lists what it cannot judge and says where the pending work is.
+
+**Acceptance:**
+- [x] Housekeeping guild events do not block, and the events that block are named with counts; unknown kinds block.
+- [x] Only the branches a remote has now count as safe, after a successful fetch that changes no local branch or tag and prunes nothing.
+- [x] Ignored files are listed for review, except known caches, with `.env` files grouped per repo.
+- [x] Repos at any depth are found, a repo without a remote is listed, and pending commits name their refs.
+- [x] The home folder, the places that are easy to forget and the other disks are listed with sizes.

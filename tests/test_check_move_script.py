@@ -1,10 +1,14 @@
 import hashlib
 import os
+import re
+import shutil
 import sqlite3
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from guild import reducers
 
 _SCRIPT = Path(__file__).resolve().parent.parent / "check-move.sh"
 
@@ -142,3 +146,142 @@ class CheckMoveScriptTests(unittest.TestCase):
         (copy / "fact.md").write_text("fact")
         self._seal()
         self.assertEqual(self._run().returncode, 0)
+
+    def _add_remote(self):
+        remote = Path(self.tmp.name) / "remote.git"
+        self._git("init", "-q", "--bare", str(remote))
+        self._git("remote", "add", "origin", str(remote))
+        self._git("push", "-q", "origin", "HEAD:refs/heads/main")
+        return remote
+
+    def _passes(self):
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_housekeeping_events_do_not_block_and_the_others_are_named(self):
+        self._bundle()
+        live = self.home / ".local" / "share" / "guild" / "guild.db"
+        self._database(self.package / "guild.db", [])
+        housekeeping = ["session.waiting", "session.stopped", "lifecycle.ran", "db.compacted", "notice.seen"]
+        self._database(live, housekeeping)
+        self._seal()
+        self._passes()
+        live.unlink()
+        self._database(live, [*housekeeping, "task.added", "quest.added", "unknown.synced"])
+        self._assert_blocks("3 guild events are newer than the package: task.added 1, quest.added 1, unknown.synced 1")
+
+    def test_housekeeping_kinds_are_known_events(self):
+        listed = re.search(r"^housekeeping=\((.*?)\)", _SCRIPT.read_text(), re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(listed)
+        self.assertEqual(set(listed.group(1).split()) - set(reducers._REDUCERS), set())
+
+    def test_branch_deleted_on_the_remote_blocks(self):
+        remote = self._add_remote()
+        self._bundle()
+        self._seal()
+        self._git("switch", "-qc", "gone")
+        self._git("commit", "-qm", "second", "--allow-empty")
+        self._git("push", "-q", "origin", "gone")
+        self._git("-C", str(remote), "branch", "-qD", "gone")
+        self._assert_blocks("1 commits are neither on a remote nor in the package: refs/heads/gone 1")
+
+    def test_commit_only_in_a_stale_remote_ref_blocks_on_every_run(self):
+        remote = self._add_remote()
+        self._bundle()
+        self._seal()
+        self._git("config", "fetch.prune", "true")
+        first = self._git("branch", "--show-current").decode().strip()
+        self._git("switch", "-qc", "gone")
+        self._git("commit", "-qm", "second", "--allow-empty")
+        self._git("push", "-q", "origin", "gone")
+        self._git("switch", "-q", first)
+        self._git("branch", "-qD", "gone")
+        self._git("-C", str(remote), "branch", "-qD", "gone")
+        for _ in range(2):
+            self._assert_blocks("1 commits are neither on a remote nor in the package: refs/remotes/origin/gone 1")
+
+    def test_unreachable_remote_is_not_counted_as_safe(self):
+        remote = self._add_remote()
+        self._git("fetch", "-q", "origin")
+        shutil.rmtree(remote)
+        (self.package / "START-HERE.md").write_text("notes")
+        self._seal()
+        self._assert_blocks("commits are neither on a remote nor in the package")
+        self.assertIn("could not be refreshed", self._run().stdout)
+        self._bundle()
+        self._seal()
+        self.assertIn("REVIEW origin of", self._passes())
+
+    def test_fetch_never_touches_local_branches(self):
+        self._add_remote()
+        self._git("config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
+        self._git("config", "remote.origin.prune", "true")
+        self._git("branch", "mine")
+        self._bundle()
+        self._seal()
+        self._passes()
+        self.assertIn(b"mine", self._git("branch", "--list", "mine"))
+
+    def test_pending_commits_name_their_refs(self):
+        self._bundle()
+        self._seal()
+        first = self._git("branch", "--show-current").decode().strip()
+        for branch in ("a", "b"):
+            self._git("switch", "-qc", branch, first)
+            self._git("commit", "-qm", branch, "--allow-empty")
+        self._assert_blocks("2 commits are neither on a remote nor in the package: refs/heads/a 1, refs/heads/b 1")
+
+    def test_repository_without_commits_does_not_block(self):
+        self._bundle()
+        self._git("init", "-q", str(self.home / "empty"))
+        self._seal()
+        self._passes()
+
+    def test_ignored_files_are_listed_for_review_without_caches(self):
+        (self.repo / ".gitignore").write_text("secret*\n.env*\nnode_modules/\n*.pyc\ndist/\n")
+        self._git("add", ".gitignore")
+        self._git("commit", "-qm", "ignore")
+        self._bundle()
+        self._seal()
+        worktree = self.home / "other"
+        self._git("worktree", "add", "-q", "--detach", str(worktree))
+        for name in ("secret key", "node_modules/x", "src/node_modules/x", "a.pyc", "dist/x", ".env", "app/.env.local"):
+            (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / name).write_text("x")
+        (worktree / ".env").write_text("x")
+        output = self._passes()
+        self.assertIn(f"REVIEW ignored: {self.repo}/secret key\n", output)
+        self.assertIn(f"REVIEW ignored: {self.repo}/dist\n", output)
+        self.assertIn(f"REVIEW 3 ignored .env files in {self.repo}: .env, app/.env.local\n", output)
+        self.assertNotIn(f"{self.repo}/node_modules", output)
+        self.assertNotIn("a.pyc", output)
+        self.assertNotIn("src/node_modules", output)
+
+    def test_deep_repository_without_remote_is_found(self):
+        self._bundle()
+        deep = self.home.joinpath(*"abcdefghij")
+        self._git("init", "-q", str(deep))
+        self._seal()
+        output = self._passes()
+        self.assertIn(f"- {deep}\n", output)
+        self.assertIn(f"REVIEW {deep} has no remote", output)
+        self.assertIn("not searched:", output)
+
+    def test_home_is_listed_by_size_for_review(self):
+        self._bundle()
+        (self.home / ".ssh").mkdir()
+        (self.home / "loose file").write_text("x" * 100_000)
+        stubs = Path(self.tmp.name) / "stubs"
+        stubs.mkdir()
+        (stubs / "lsblk").write_text("#!/bin/sh\nexit 1\n")
+        (stubs / "lsblk").chmod(0o755)
+        self.env["PATH"] = f"{stubs}:{self.env['PATH']}"
+        self._seal()
+        output = self._passes()
+        by_hand = output[output.index("== By hand") :]
+        self.assertLess(by_hand.index(f"{self.home}/loose file"), by_hand.index(f"{self.home}/.ssh"))
+        self.assertRegex(by_hand, r"REVIEW \S+\s+~/\.ssh\n")
+        self.assertNotIn("~/.gnupg", by_hand)
+        self.assertIn("other disks", by_hand)
+        self.assertIn("guild solo list", by_hand)

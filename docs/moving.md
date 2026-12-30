@@ -51,12 +51,19 @@ Commit or copy untracked files: neither a bundle nor a patch carries them. A bun
 
 ## Before wiping
 
-Run the check on the old computer. It only reads:
+Run the check on the old computer. It changes no files or local branches, but it fetches every remote, so it needs the network:
 
 ```
 ./check-move.sh <folder>
 ```
 
-It exits 1 while something would be lost: commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, or Claude memory. It cannot judge loose files, credentials, Docker volumes or transcripts, so it lists them to review by hand.
+It exits 1 while something would be lost (`BLOCK`): commits outside remotes and package, uncommitted or untracked files, stashes, newer guild events, or Claude memory. A branch deleted on the remote, or a remote that cannot be refreshed, does not count: its commits must be in the package.
+
+The rest is only listed for you to look at (`REVIEW`):
+
+- ignored files, except known caches, with `.env` files grouped per repo
+- repos without a remote
+- everything in the home folder with its size, keys, browser profiles and other places that are easy to forget, and the other disks
+- running sessions and solo players, timers, credentials, Docker volumes and transcripts
 
 Wipe the old computer only after the new one has verified what was rescued.
