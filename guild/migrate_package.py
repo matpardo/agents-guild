@@ -232,6 +232,7 @@ _STATE = {
     "origin": _text,
     "home": _text,
     "complete": _flag,
+    "last_seq": _number,
     "projects": [{"name": _name, "repos": [_repo], "state_paths": [{"path": _text, "copy": (_text,)}]}],
     "bundles": [{"repo": _repo, "path": _text, "bundle": (_bundle,), "error": (_text,)}],
     "solo_players": [{"project": _name, "repo": _repo, "job": _text}],

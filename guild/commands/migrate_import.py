@@ -1,9 +1,7 @@
-import os
 import sqlite3
 from pathlib import Path
 
 from guild import (
-    compact,
     config,
     db,
     events,
@@ -11,11 +9,13 @@ from guild import (
     migrate_import_report,
     migrate_package,
     migrate_plan,
-    migrate_repos,
+    migrate_restore,
     paths,
 )
 from guild.commands import handoff as handoff_commands
 from guild.commands import memory as memory_commands
+from guild.commands import migrate_common
+from guild.commands import migrate_restore as restore_commands
 from guild.commands import seed as seed_commands
 from guild.errors import GuildError
 from guild.migrate_fields import one_line
@@ -44,33 +44,6 @@ def _require_unchanged(plan, shown):
 def _counts(plan):
     memory = sum(len(items["texts"]) for items in plan.memory.values())
     return f"to apply: {len(plan.records)} items, {memory} memory items, {len(plan.fetches)} git fetches"
-
-
-def _backup(ctx):
-    target = paths.data_dir() / f"guild.db.pre-import-{ctx.now.strftime('%Y%m%dT%H%M%S%fZ')}"
-    try:
-        os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
-    except OSError as error:
-        raise GuildError(f"import aborted, the database copy {target} could not be made: {error}", 1) from error
-    try:
-        compact.copy_database(ctx.conn, target)
-    except (sqlite3.Error, OSError) as error:
-        target.unlink()
-        raise GuildError(f"import aborted, the database copy {target} could not be made: {error}", 1) from error
-    return target
-
-
-def _fetch(fetches):
-    failures = []
-    for fetch in fetches:
-        try:
-            migrate_repos.fetch_bundle(fetch.clone, fetch.bundle, fetch.namespace)
-        except (GuildError, OSError) as error:
-            reason = getattr(error, "message", error)
-            failures.append("- " + one_line(f"{fetch.repo} into {fetch.clone}: {reason}"))
-    if failures:
-        listed = "\n".join(failures)
-        raise GuildError(f"the database was not changed, these fetches failed:\n{listed}", 1)
 
 
 def _record(ctx, party, project, kind, payload):
@@ -196,7 +169,14 @@ def run(ctx, folder, dry_run, rename_values, confirm):
         _require_human(ctx, confirm)
     renames = migrate_identity.parse_renames(rename_values)
     package = migrate_package.load((Path(ctx.cwd) / Path(folder).expanduser()).resolve())
-    plan = _plan(ctx, package, renames)
+    if migrate_restore.is_empty(ctx.conn, package.root):
+        if renames:
+            raise GuildError("--rename does not apply to an empty guild: a full restore keeps every name", 1)
+        return restore_commands.run(ctx, package, dry_run, confirm)
+    try:
+        plan = _plan(ctx, package, renames)
+    except GuildError as error:
+        raise GuildError(f"{migrate_restore.IN_USE}\n{error.message}", error.exit_code) from None
     if dry_run:
         return migrate_import_report.render(plan, "migration import (dry run, nothing changed)"), 0
     shown = migrate_import_report.render(plan, _TITLE)
@@ -204,8 +184,8 @@ def run(ctx, folder, dry_run, rename_values, confirm):
         raise GuildError("not confirmed, nothing was written", 1)
     plan = _plan(ctx, package, renames)
     _require_unchanged(plan, shown)
-    backup = _backup(ctx) if plan.records else None
-    _fetch(plan.fetches)
+    backup = migrate_common.backup(ctx) if plan.records else None
+    migrate_common.fetch(plan.fetches)
     lines = []
     if backup is not None:
         lines.append(f"database copy from before the import: {backup}")

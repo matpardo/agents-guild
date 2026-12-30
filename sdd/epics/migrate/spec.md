@@ -48,3 +48,4 @@ Tasks after T01 are added by their PRs.
 - Untracked files that look like credentials are never packed and are listed as left out. Files already in git history, and stashes, are packed as they are.
 - Packing reads the source repository and writes nothing in it.
 - An imported package is data from another computer: it is checked against its sums, never starts a session, and nothing from it is written into project state paths.
+- A full restore trusts the package: its project configs hold commands and prompts. Restore only a package you made yourself, and read the commands the plan lists.
