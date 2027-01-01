@@ -243,3 +243,13 @@ updated: 2026-10-25
 
 **Acceptance:**
 - [x] `update.sh` fast-forwards main to `origin/main` when `FETCH_HEAD` lists more than one branch for merge.
+
+## T29 — uv 0.14.0
+
+**Depends on:** T28
+**Status:** [x] done
+
+**What:** `required-version` in `pyproject.toml` pins uv `==0.14.0`, the version Dependabot's `uv` job now bundles, so its updates run again (ADR `20261101_seven-day-dependency-cooldown.md`).
+
+**Acceptance:**
+- [x] `uv lock --locked` passes with uv 0.14.0.
